@@ -1,0 +1,38 @@
+﻿@model RMS.BLL.DTOs.CreateJobDto
+@using RMS.Core.Entities
+@using RMS.Web.ViewComponents
+@{
+    Layout = "~/Areas/Employer/Views/Shared/_EmployerLayout.cshtml";
+    ViewData["Title"] = "Đăng Tin Tuyển Dụng Mới";
+
+    var formModel = new EmployerJobFormModel
+    {
+        IsEdit = false,
+        Title = Model.Title,
+        LevelId = Model.LevelId,
+        JobType = Model.JobType ?? "FULL_TIME",
+        Quantity = Model.Quantity,
+        Deadline = Model.Deadline,
+        SalaryMin = Model.SalaryMin,
+        SalaryMax = Model.SalaryMax,
+        IsSalaryAgreement = Model.IsSalaryAgreement,
+        JobDescription = Model.JobDescription,
+        Benefits = Model.Benefits,
+        EducationLevel = Model.EducationLevel,
+        ExperienceRequired = Model.ExperienceRequired,
+        WorkProvince = Model.WorkProvince,
+        WorkWard = Model.WorkWard,
+        CustomCategoryName = Model.CustomCategoryName,
+        CategoryIds = Model.CategoryIds ?? new List<int>(),
+        SubCategoryIds = Model.SubCategoryIds ?? new List<int>(),
+        Categories = ViewBag.Categories as List<Category> ?? new List<Category>(),
+        SubCategories = ViewBag.SubCategories as List<SubCategory> ?? new List<SubCategory>(),
+        Levels = ViewBag.Levels as List<Level> ?? new List<Level>()
+    };
+}
+
+@Html.Partial("~/Views/Shared/Components/EmployerJobForm/Default.cshtml", formModel)
+
+@section Scripts {
+    <script src="~/js/employer-job-form.js"></script>
+}

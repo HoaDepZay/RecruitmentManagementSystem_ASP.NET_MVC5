@@ -1,0 +1,307 @@
+﻿@model RMS.Core.Entities.Company
+@using RMS.BLL.DTOs
+@using RMS.Core.Entities
+@{
+    ViewData["Title"] = Model.CompanyName;
+    var jobs = ViewBag.Jobs as List<Job> ?? new List<Job>();
+    var levels = ViewBag.Levels as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var jobLocations = ViewBag.JobLocations as List<JobLocation> ?? new List<JobLocation>();
+    var locations = ViewBag.Locations as Dictionary<int, string> ?? new Dictionary<int, string>();
+    bool isFollowing = ViewBag.IsFollowing ?? false;
+    bool hasApplied = ViewBag.HasApplied ?? false;
+    int followerCount = ViewBag.FollowerCount ?? 0;
+    int candidateId = ViewBag.CandidateId ?? 0;
+    var ratingSummary = ViewBag.RatingSummary as CompanyRatingSummaryDto ?? new CompanyRatingSummaryDto();
+    var reviews = ViewBag.Reviews as List<CompanyReviewDto> ?? new List<CompanyReviewDto>();
+    var candidateReview = ViewBag.CandidateReview as CompanyReviewDto;
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="{
+    isFollowing: @(isFollowing ? "true" : "false"),
+    followerCount: @followerCount,
+    showReviewModal: false,
+    showReportModal: false,
+    rating: @(candidateReview?.Rating ?? 5),
+    title: '@(candidateReview?.Title ?? "")',
+    content: '@(candidateReview?.Content ?? "")',
+    isAnonymous: @(candidateReview?.IsAnonymous == true ? "true" : "false"),
+    async toggleFollow() {
+        if (@(candidateId == 0 ? "true" : "false")) {
+            window.location.href = '/Auth/Login?returnUrl=/Company/Detail/@Model.Id';
+            return;
+        }
+        try {
+            const res = await fetch('/FollowCompany/Toggle?companyId=@Model.Id', { method: 'POST' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (data.success) {
+                this.isFollowing = data.isFollowing;
+                this.followerCount = this.isFollowing ? this.followerCount + 1 : Math.max(0, this.followerCount - 1);
+                if (typeof showToast === 'function') showToast(data.message || (this.isFollowing ? 'Đã theo dõi doanh nghiệp!' : 'Đã hủy theo dõi doanh nghiệp.'), 'success');
+            } else {
+                if (typeof showToast === 'function') showToast(data.message, 'error');
+                else alert(data.message);
+            }
+        } catch (err) {
+            if (typeof showToast === 'function') showToast('Không thể thực hiện thao tác lúc này.', 'error');
+            else alert('Không thể thực hiện thao tác lúc này.');
+        }
+    }
+}">
+    <!-- Company Cover & Header Card (With Index Emerald Dark Banner) -->
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden mb-8">
+        <div class="h-32 sm:h-40 bg-gradient-to-br from-[#063320] via-[#0b5835] to-[#084429] relative overflow-hidden">
+            <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-[#00b14f]/20 blur-3xl pointer-events-none"></div>
+            <div class="absolute left-10 bottom-0 w-48 h-48 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
+        </div>
+        <div class="p-6 sm:p-8 -mt-12 relative z-10">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div class="flex items-center gap-5">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-white bg-white p-2.5 flex items-center justify-center flex-shrink-0 shadow-md">
+                    @if (!string.IsNullOrEmpty(Model.LogoUrl))
+                    {
+                        <img src="@RMS.Web.Helpers.MediaUrlHelper.Resolve(Model.LogoUrl)" alt="@Model.CompanyName" class="max-h-full max-w-full object-contain" />
+                    }
+                    else
+                    {
+                        <i data-lucide="building-2" class="w-12 h-12 text-slate-400"></i>
+                    }
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">@Model.CompanyName</h1>
+                    <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500 font-semibold">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i>
+                            @Model.Address
+                        </span>
+                        @if (!string.IsNullOrEmpty(Model.Website))
+                        {
+                            <span class="flex items-center gap-1 text-primary">
+                                <i data-lucide="globe" class="w-4 h-4"></i>
+                                <a href="@Model.Website" target="_blank" class="hover:underline">@Model.Website</a>
+                            </span>
+                        }
+                        <span class="text-slate-400">MST: @Model.TaxCode</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions (Follow button & Review button) -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                <button type="button" x-on:click="toggleFollow" 
+                        class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-2xs"
+                        :class="isFollowing ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200' : 'bg-[#00b14f] border-[#00b14f] text-white hover:bg-[#009643]'">
+                    <i data-lucide="heart" class="w-4 h-4" :class="isFollowing ? 'fill-rose-500 text-rose-500' : ''"></i>
+                    <span x-text="isFollowing ? 'Đang theo dõi (' + followerCount + ')' : 'Theo dõi (' + followerCount + ')'"></span>
+                </button>
+
+                @if (hasApplied)
+                {
+                    <a href="@(candidateReview == null ? $"/CompanyReview/Create?companyId={Model.Id}" : $"/CompanyReview/Edit/{candidateReview.Id}")" 
+                       class="px-5 py-2.5 rounded-xl font-bold text-sm bg-amber-500 text-white hover:bg-amber-600 transition flex items-center gap-2 shadow-2xs">
+                        <i data-lucide="star" class="w-4 h-4 fill-white"></i>
+                        <span>@(candidateReview == null ? "Viết đánh giá" : "Sửa đánh giá của bạn")</span>
+                    </a>
+                }
+
+                <button type="button" @@click="showReportModal = true"
+                        class="px-4 py-2.5 rounded-xl font-bold text-sm border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition flex items-center gap-1.5">
+                    <i data-lucide="flag" class="w-4 h-4"></i>
+                    <span>Báo cáo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Rating Summary Bar -->
+        <div class="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+            <div class="p-3 bg-slate-50/80 rounded-2xl">
+                <p class="text-2xs font-bold text-slate-400 uppercase tracking-wider">Đánh giá chung</p>
+                <div class="flex items-center justify-center gap-1.5 mt-1">
+                    <span class="text-2xl font-black text-slate-900">@ratingSummary.AverageRating.ToString("0.0")</span>
+                    <i data-lucide="star" class="w-5 h-5 fill-amber-400 text-amber-400"></i>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">@ratingSummary.TotalReviews nhận xét</p>
+            </div>
+            <div class="p-3 bg-slate-50/80 rounded-2xl">
+                <p class="text-2xs font-bold text-slate-400 uppercase tracking-wider">Việc làm đang mở</p>
+                <p class="text-2xl font-black text-primary mt-1">@jobs.Count</p>
+                <p class="text-xs text-slate-500 mt-0.5">Vị trí tuyển dụng</p>
+            </div>
+            <div class="p-3 bg-slate-50/80 rounded-2xl">
+                <p class="text-2xs font-bold text-slate-400 uppercase tracking-wider">Người theo dõi</p>
+                <p class="text-2xl font-black text-slate-800 mt-1" x-text="followerCount"></p>
+                <p class="text-xs text-slate-500 mt-0.5">Ứng viên quan tâm</p>
+            </div>
+            <div class="p-3 bg-slate-50/80 rounded-2xl">
+                <p class="text-2xs font-bold text-slate-400 uppercase tracking-wider">Trạng thái xác thực</p>
+                <div class="flex items-center justify-center gap-1 mt-2 text-emerald-600 font-bold text-sm">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    <span>Đã chứng thực</span>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Main Content 2 Columns -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left: Description, Jobs List & Reviews -->
+        <div class="lg:col-span-2 space-y-8">
+            <!-- Section 0: Giới thiệu Doanh nghiệp -->
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8">
+                <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="building-2" class="w-5 h-5 text-primary"></i>
+                    <span>Giới thiệu về @Model.CompanyName</span>
+                </h2>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <div class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">@Model.Description</div>
+                }
+                else
+                {
+                    <p class="text-sm text-slate-400 italic">Doanh nghiệp chưa cập nhật mô tả giới thiệu chi tiết.</p>
+                }
+            </div>
+
+            <!-- Section 1: Tin tuyển dụng đang mở -->
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8">
+                <h2 class="text-lg font-bold text-slate-900 mb-6 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="briefcase" class="w-5 h-5 text-primary"></i>
+                        <span>Việc làm đang tuyển dụng</span>
+                    </span>
+                    <span class="text-xs font-semibold text-slate-400">(@jobs.Count vị trí)</span>
+                </h2>
+
+                @if (!jobs.Any())
+                {
+                    <div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                        <p class="text-sm text-slate-500">Hiện tại công ty chưa có tin tuyển dụng nào đang mở.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="space-y-4">
+                        @foreach (var job in jobs)
+                        {
+                            var locNames = jobLocations
+                                .Where(jl => jl.JobId == job.Id && locations.ContainsKey(jl.LocationId))
+                                .Select(jl => locations[jl.LocationId])
+                                .ToList();
+                            var locString = locNames.Any() ? string.Join(", ", locNames) : "Toàn quốc";
+
+                            <div class="p-5 border border-slate-200 rounded-2xl hover:border-blue-400 hover:shadow-xs transition bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <div>
+                                    <a href="/Job/Detail/@job.Id" class="text-base font-bold text-slate-900 hover:text-primary transition line-clamp-1">
+                                        @job.Title
+                                    </a>
+                                    <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                                        <span class="text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-lg">
+                                            @(job.IsSalaryAgreement ? "Thỏa thuận" : $"{job.SalaryMin:N0} - {job.SalaryMax:N0} đ")
+                                        </span>
+                                        <span class="text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                            @locString
+                                        </span>
+                                        @if (job.LevelId.HasValue && levels.ContainsKey(job.LevelId.Value))
+                                        {
+                                            <span class="text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg font-semibold">
+                                                @levels[job.LevelId.Value]
+                                            </span>
+                                        }
+                                        <span class="text-slate-400">Hạn: @job.Deadline.ToString("dd/MM/yyyy")</span>
+                                    </div>
+                                </div>
+                                <a href="/Job/Detail/@job.Id" class="inline-flex items-center gap-1.5 bg-[#00b14f] text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-[#009643] transition flex-shrink-0 shadow-xs">
+                                    <span>Xem chi tiết</span>
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Section 2: Đánh giá & Nhận xét của ứng viên -->
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8">
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="message-square" class="w-5 h-5 text-amber-500"></i>
+                            <span>Đánh giá từ Ứng viên (@reviews.Count)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1">Đánh giá thực tế từ các ứng viên đã nộp hồ sơ vào công ty.</p>
+                    </div>
+
+                    @if (hasApplied && candidateReview == null)
+                    {
+                        <a href="/CompanyReview/Create?companyId=@Model.Id" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Viết đánh giá của bạn</span>
+                        </a>
+                    }
+                </div>
+
+                @if (!reviews.Any())
+                {
+                    <div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                        <i data-lucide="star" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                        <p class="text-sm font-semibold text-slate-600">Chưa có đánh giá nào cho công ty này.</p>
+                        @if (hasApplied)
+                        {
+                            <p class="text-xs text-slate-400 mt-1">Là ứng viên đã ứng tuyển, hãy chia sẻ trải nghiệm đầu tiên của bạn!</p>
+                            <a href="/CompanyReview/Create?companyId=@Model.Id" class="mt-4 inline-flex items-center gap-1.5 bg-amber-500 text-white font-bold text-xs px-4 py-2 rounded-xl hover:bg-amber-600 transition">
+                                <span>Viết đánh giá ngay</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <p class="text-xs text-slate-400 mt-1">Bạn cần ứng tuyển vào công ty để có thể gửi đánh giá.</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="space-y-4">
+                        @foreach (var r in reviews)
+                        {
+                            <div class="p-5 border border-slate-100 bg-slate-50/40 rounded-2xl">
+                                <div class="flex items-start justify-between gap-3 mb-2">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold text-sm">
+                                            @(r.IsAnonymous ? "Ẩ" : (string.IsNullOrEmpty(r.CandidateName) ? "Ứ" : r.CandidateName.Substring(0, 1).ToUpper()))
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-slate-800 text-sm">
+                                                @(r.IsAnonymous ? "Ứng viên ẩn danh" : (r.CandidateName ?? "Ứng viên"))
+                                            </p>
+                                            <p class="text-2xs text-slate-400">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-200/50">
+                                        <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                                        <span>@r.Rating/5</span>
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(r.Title))
+                                {
+                                    <h4 class="font-bold text-slate-900 text-sm mt-3">@r.Title</h4>
+                                }
+
+                                @if (!string.IsNullOrEmpty(r.Content))
+                                {
+                                    <p class="text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-line">@r.Content</p>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @Html.Partial("~/Views/Shared/Components/CompanyDetailSidebar/Default.cshtml", Model)
+    </div>
+
+    @Html.Partial("_ReportTargetModal", new ViewDataDictionary(ViewData) { { "ReportTargetType", "COMPANY" }, { "ReportTargetId", Model.Id }, { "ReportTargetTitle", Model.CompanyName } })
+</div>

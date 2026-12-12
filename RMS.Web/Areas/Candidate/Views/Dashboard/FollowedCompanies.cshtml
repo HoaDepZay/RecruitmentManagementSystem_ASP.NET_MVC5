@@ -1,0 +1,87 @@
+﻿@using RMS.Core.Entities
+@{
+    ViewData["Title"] = "Công ty đang theo dõi";
+    var followed = ViewBag.Followed as List<CandidateFollowedCompany> ?? new List<CandidateFollowedCompany>();
+    var companies = ViewBag.Companies as Dictionary<int, Company> ?? new Dictionary<int, Company>();
+    var activeJobs = ViewBag.ActiveJobs as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8" x-data="{
+    async unfollow(companyId) {
+        if (!confirm('Bạn có chắc chắn muốn hủy theo dõi công ty này?')) return;
+        const res = await fetch('/Candidate/Dashboard/UnfollowCompany?companyId=' + companyId, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    }
+}">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-200">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="building" class="w-6 h-6 text-primary"></i>
+                <span>Công ty đang theo dõi</span>
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">Nhận thông báo tự động khi các doanh nghiệp yêu thích đăng tin tuyển dụng mới.</p>
+        </div>
+        <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+            Đang theo dõi: @followed.Count doanh nghiệp
+        </span>
+    </div>
+
+    @if (!followed.Any())
+    {
+        <div class="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+            <div class="w-16 h-16 rounded-2xl bg-blue-100/60 text-primary flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="building-2" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Chưa theo dõi công ty nào</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Khám phá các doanh nghiệp hàng đầu và bấm "Theo dõi" để không bỏ lỡ tin mới.</p>
+            <a href="/Company" class="inline-flex items-center gap-2 bg-primary text-white font-bold px-5 py-2.5 rounded-xl hover:bg-blue-700 transition text-sm shadow-xs">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Khám phá công ty</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @foreach (var item in followed)
+            {
+                if (!companies.ContainsKey(item.CompanyId)) { continue; }
+                var comp = companies[item.CompanyId];
+                int jobCount = activeJobs.ContainsKey(comp.Id) ? activeJobs[comp.Id] : 0;
+
+                <a href="/Company/Detail/@comp.Id" class="p-5 border border-slate-200 rounded-2xl hover:border-blue-300 hover:shadow-md transition bg-white flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="w-14 h-14 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-center p-2 flex-shrink-0">
+                                @if (!string.IsNullOrEmpty(comp.LogoUrl))
+                                {
+                                    <img src="@comp.LogoUrl" alt="logo" class="max-h-full max-w-full object-contain" />
+                                }
+                                else
+                                {
+                                    <i data-lucide="building-2" class="w-7 h-7 text-slate-400"></i>
+                                }
+                            </div>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                                @jobCount việc làm đang tuyển
+                            </span>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 group-hover:text-primary transition line-clamp-1">
+                            @comp.CompanyName
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span class="line-clamp-1">@comp.Address</span>
+                        </p>
+                    </div>
+                </a>
+            }
+        </div>
+        @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+    }
+</div>

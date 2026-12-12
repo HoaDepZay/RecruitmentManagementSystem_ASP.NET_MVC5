@@ -1,0 +1,105 @@
+@model RMS.Web.ViewModels.HomePageViewModel
+
+<!-- 9. SECTION: DUAL CTA BANNER (CANDIDATE & EMPLOYER) -->
+<section class="bg-gradient-to-r from-[#073a24] via-[#0c5e38] to-[#084429] text-white mt-10 py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-7">
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Cùng NexusTalent kiến tạo bước tiến sự nghiệp</h2>
+            <p class="text-emerald-100/90 text-xs sm:text-sm mt-1.5">Giải pháp kết nối nhân tài nhanh chóng cho cả Ứng viên và Nhà tuyển dụng</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-5xl mx-auto">
+            <div class="bg-white text-slate-800 rounded-2xl p-6 shadow-lg flex flex-col justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#009643] text-xs font-extrabold">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                        <span>Dành cho Ứng viên</span>
+                    </span>
+                    <h3 class="text-lg font-black text-slate-900 mt-3">Ứng tuyển thông minh chỉ trong vài giây</h3>
+                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                        Tải lên CV PDF của bạn, nhận thông báo việc làm phù hợp tự động và theo dõi tiến trình phỏng vấn mọi lúc mọi nơi.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                    <a href="/Candidate/Resume" class="inline-flex items-center gap-1.5 bg-[#00b14f] hover:bg-[#009643] text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                        <span>Tải CV ngay</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                    <a href="/Job" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                        <span>Tìm việc làm</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="bg-white text-slate-800 rounded-2xl p-6 shadow-lg flex flex-col justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold">
+                        <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                        <span>Dành cho Nhà tuyển dụng</span>
+                    </span>
+                    <h3 class="text-lg font-black text-slate-900 mt-3">Đăng tin tuyển dụng &amp; Quản trị hồ sơ ATS</h3>
+                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                        Tiếp cận đúng ứng viên mục tiêu, quản lý phễu ứng tuyển chuyên nghiệp và xây dựng trang thương hiệu tuyển dụng uy tín.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                    <a href="/Auth/Register?role=Employer" class="inline-flex items-center gap-1.5 bg-[#212f3f] hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                        <span>Đăng tuyển ngay</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                    <a href="/Employer/Dashboard" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition">
+                        <span>Vào Cổng Doanh nghiệp</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 10. QUICK SEARCH DIRECTORY -->
+<section class="bg-white border-t border-slate-200/80 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <h4 class="font-extrabold text-slate-800 mb-2.5">Việc làm theo Ngành nghề</h4>
+                <ul class="space-y-1.5 text-slate-600">
+                    @foreach (var cat in Model.Categories.Take(5))
+                    {
+                        <li><a href="/Job?categoryId=@cat.Id" class="hover:text-[#00b14f] transition">Việc làm @cat.Name</a></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <h4 class="font-extrabold text-slate-800 mb-2.5">Việc làm theo Khu vực</h4>
+                <ul class="space-y-1.5 text-slate-600">
+                    @foreach (var loc in Model.Locations.Take(5))
+                    {
+                        <li><a href="/Job?locationId=@loc.Id" class="hover:text-[#00b14f] transition">Việc làm tại @loc.Name</a></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <h4 class="font-extrabold text-slate-800 mb-2.5">Công ty Công nghệ hàng đầu</h4>
+                <ul class="space-y-1.5 text-slate-600">
+                    @foreach (var comp in Model.TopCompanies.Take(5))
+                    {
+                        <li><a href="/Company/Detail/@comp.Id" class="hover:text-[#00b14f] transition line-clamp-1">@comp.CompanyName</a></li>
+                    }
+                </ul>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <h4 class="font-extrabold text-slate-800 mb-2.5">Công cụ cho Ứng viên</h4>
+                <ul class="space-y-1.5 text-slate-600">
+                    <li><a href="/Candidate/Resume" class="hover:text-[#00b14f] transition">Quản lý &amp; Lưu trữ CV PDF</a></li>
+                    <li><a href="/Candidate/Profile" class="hover:text-[#00b14f] transition">Hồ sơ năng lực cá nhân</a></li>
+                    <li><a href="/JobAlert" class="hover:text-[#00b14f] transition">Đăng ký nhận thông báo việc làm</a></li>
+                    <li><a href="/Candidate/Dashboard/FollowedCompanies" class="hover:text-[#00b14f] transition">Doanh nghiệp đang theo dõi</a></li>
+                    <li><a href="/Job?jobType=REMOTE" class="hover:text-[#00b14f] transition">Việc làm Remote / Làm từ xa</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,432 @@
+﻿@model List<RMS.BLL.DTOs.JobDetailDto>
+@using RMS.Core.Entities
+@using RMS.Web.ViewModels
+@{
+    ViewData["Title"] = "Tìm Kiếm Việc Làm";
+    var categories = ViewBag.Categories as List<Category> ?? new List<Category>();
+    var subCategories = ViewBag.SubCategories as List<SubCategory> ?? new List<SubCategory>();
+    var locations = ViewBag.Locations as List<Location> ?? new List<Location>();
+    var levels = ViewBag.Levels as List<Level> ?? new List<Level>();
+
+    var keyword = (ViewBag.Keyword as string) ?? "";
+    var selectedCat = (int?)(ViewBag.SelectedCategory);
+    var selectedSubIds = ViewBag.SelectedSubCategoryIds as List<int> ?? new List<int>();
+    var selectedLoc = (int?)(ViewBag.SelectedLocation);
+    var selectedLvl = (int?)(ViewBag.SelectedLevel);
+    var selectedType = (ViewBag.SelectedJobType as string) ?? "";
+    var selectedSalary = (decimal?)(ViewBag.SelectedSalaryMin);
+    var selectedSort = (ViewBag.SelectedSortBy as string) ?? "priority";
+    int totalCount = (int)(ViewBag.TotalCount ?? (Model?.Count ?? 0));
+    var pagination = ViewBag.Pagination as RMS.Web.Models.PaginationViewModel;
+
+    int activeFilterCount =
+        (!string.IsNullOrWhiteSpace(keyword) ? 1 : 0)
+        + (selectedCat.HasValue ? 1 : 0)
+        + selectedSubIds.Count
+        + (selectedLoc.HasValue ? 1 : 0)
+        + (selectedLvl.HasValue ? 1 : 0)
+        + (!string.IsNullOrWhiteSpace(selectedType) ? 1 : 0)
+        + (selectedSalary.HasValue && selectedSalary.Value > 0 ? 1 : 0);
+}
+
+<!-- Search Hero Bar -->
+@Html.Partial("~/Views/Shared/Components/SearchBanner/Default.cshtml", new RMS.Web.ViewComponents.SearchBannerModel {
+    Title = "Tìm Kiếm Cơ Hội Nghề Nghiệp Tương Lai",
+    Subtitle = "Khám phá hàng nghìn tin tuyển dụng chất lượng cao từ các doanh nghiệp uy tín",
+    Keyword = keyword,
+    SelectedLocationId = selectedLoc,
+    SelectedCategoryId = selectedCat,
+    Compact = false,
+    Locations = locations,
+    Categories = categories
+})
+
+<!-- Main Job Listing -->
+<div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-8 mb-20 relative z-20">
+    <div class="flex flex-col lg:flex-row gap-7">
+        <!-- Sidebar Filters -->
+        <aside class="w-full lg:w-[380px] xl:w-[400px] shrink-0">
+            <form id="jobFilterForm" action="/Job" method="GET"
+                  x-data="{
+                      catQuery: '',
+                      selectedCat: '@(selectedCat?.ToString() ?? "")',
+                      openCats: {
+                          @foreach (var cat in categories)
+                          {
+                              var hasCheckedSub = subCategories.Any(s => s.CategoryId == cat.Id && selectedSubIds.Contains(s.Id));
+                              var isOpen = (selectedCat == cat.Id) || hasCheckedSub;
+                              @:'@cat.Id': @(isOpen ? "true" : "false"),
+                          }
+                      },
+                      toggleCat(id) {
+                          this.openCats[id] = !this.openCats[id];
+                      },
+                      matchesSearch(catName, subNames) {
+                          if (!this.catQuery.trim()) return true;
+                          const q = this.catQuery.trim().toLowerCase();
+                          if (catName.toLowerCase().includes(q)) return true;
+                          return subNames.some(s => s.toLowerCase().includes(q));
+                      }
+                  }"
+                  class="bg-white rounded-2xl shadow-sm border border-slate-200/90 sticky top-20 overflow-hidden">
+
+                <input type="hidden" name="q" value="@keyword" />
+                <input type="hidden" name="sortBy" value="@selectedSort" />
+                <input type="hidden" name="categoryId" :value="selectedCat" />
+
+                <!-- Filter Header -->
+                <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#00b14f]"></i>
+                        <h3 class="font-extrabold text-slate-900 text-sm">Bộ lọc nâng cao</h3>
+                        @if (activeFilterCount > 0)
+                        {
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#00b14f] text-white">@activeFilterCount</span>
+                        }
+                    </div>
+                    @if (activeFilterCount > 0)
+                    {
+                        <a href="/Job" class="text-xs text-rose-600 hover:underline font-bold">Xóa tất cả</a>
+                    }
+                </div>
+
+                <div class="p-6 space-y-6 max-h-[calc(100vh-11rem)] overflow-y-auto">
+                    <!-- 1. Categories & Sub-categories Accordion -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-600">Ngành nghề &amp; Chuyên môn</h4>
+                            <button type="button" x-show="selectedCat !== ''" x-on:click="selectedCat = ''" class="text-[11px] font-bold text-[#00b14f] hover:underline">Bỏ chọn ngành</button>
+                        </div>
+
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" x-model="catQuery" placeholder="Tìm nhanh ngành nghề, kỹ năng..."
+                                   class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#00b14f] focus:bg-white transition" />
+                        </div>
+
+                        <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                            @foreach (var cat in categories)
+                            {
+                                var catSubs = subCategories.Where(s => s.CategoryId == cat.Id).ToList();
+                                var subJson = System.Text.Json.JsonSerializer.Serialize(catSubs.Select(s => s.Name).ToList());
+                                var catIdStr = cat.Id.ToString();
+
+                                <div x-show='matchesSearch(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(cat.Name)), @Html.Raw(subJson))'
+                                     class="rounded-xl border transition-colors"
+                                     :class="selectedCat === '@catIdStr' ? 'border-[#00b14f]/60 bg-emerald-50/30' : 'border-slate-200/70 bg-white'">
+                                    <div class="flex items-center justify-between px-3 py-2 gap-2">
+                                        <button type="button"
+                                                x-on:click="selectedCat = (selectedCat === '@catIdStr' ? '' : '@catIdStr'); openCats['@catIdStr'] = true;"
+                                                class="flex-1 text-left flex items-center gap-2 min-w-0">
+                                            <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                                                  :class="selectedCat === '@catIdStr' ? 'border-[#00b14f] bg-[#00b14f]' : 'border-slate-300'">
+                                                <span x-show="selectedCat === '@catIdStr'" class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                            </span>
+                                            <span class="text-xs font-bold truncate"
+                                                  :class="selectedCat === '@catIdStr' ? 'text-[#009643]' : 'text-slate-800'">@cat.Name</span>
+                                        </button>
+
+                                        @if (catSubs.Any())
+                                        {
+                                            <button type="button" x-on:click="toggleCat('@catIdStr')"
+                                                    class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"
+                                                    title="Xem chuyên môn con">
+                                                <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="openCats['@catIdStr'] ? 'rotate-90 text-[#00b14f]' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    </div>
+
+                                    @if (catSubs.Any())
+                                    {
+                                        <div x-show="openCats['@catIdStr'] || catQuery.trim().length > 0" x-transition
+                                             class="px-3 pb-2.5 pt-1 border-t border-slate-100 space-y-1.5">
+                                            @foreach (var sub in catSubs)
+                                            {
+                                                var isSubChecked = selectedSubIds.Contains(sub.Id);
+                                                <label data-sub-name="@sub.Name.ToLowerInvariant()"
+                                                       data-cat-name="@cat.Name.ToLowerInvariant()"
+                                                       x-show="!catQuery.trim() || $el.dataset.subName.includes(catQuery.trim().toLowerCase()) || $el.dataset.catName.includes(catQuery.trim().toLowerCase())"
+                                                       class="flex items-center gap-2 py-0.5 text-xs cursor-pointer rounded-lg px-1.5 hover:bg-emerald-50/60 transition @(isSubChecked ? "text-[#009643] font-bold" : "text-slate-600")">
+                                                    <input type="checkbox" name="subCategoryIds" value="@sub.Id" checked="@isSubChecked"
+                                                           class="w-3.5 h-3.5 rounded text-[#00b14f] focus:ring-[#00b14f] border-slate-300 shrink-0" />
+                                                    <span class="truncate" title="@sub.Name">@sub.Name</span>
+                                                </label>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- 2. Địa điểm -->
+                    <div>
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-600 mb-2">Địa điểm làm việc</h4>
+                        @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                            Name = "locationId",
+                            Placeholder = "-- Tất cả địa điểm --",
+                            SelectedValue = selectedLoc?.ToString() ?? "",
+                            Size = "sm",
+                            Searchable = true,
+                            Items = new[] { new DropdownItemViewModel { Value = "", Text = "-- Tất cả địa điểm --" } }
+                                .Concat(locations.Select(loc => new DropdownItemViewModel { Value = loc.Id.ToString(), Text = loc.Name })).ToList()
+                        })
+                    </div>
+
+                    <!-- 3. Mức lương tối thiểu -->
+                    <div>
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-600 mb-2">Mức lương</h4>
+                        <div class="grid grid-cols-2 gap-1.5 text-xs">
+                            @{
+                                var salaryOptions = new (string Val, string Label)[]
+                                {
+                                    ("", "Tất cả"),
+                                    ("10000000", "Từ 10 triệu"),
+                                    ("15000000", "Từ 15 triệu"),
+                                    ("20000000", "Từ 20 triệu"),
+                                    ("30000000", "Từ 30 triệu"),
+                                    ("40000000", "Từ 40 triệu+")
+                                };
+                            }
+                            @foreach (var opt in salaryOptions)
+                            {
+                                bool isSalActive = (string.IsNullOrEmpty(opt.Val) && !selectedSalary.HasValue)
+                                    || (selectedSalary.HasValue && ((long)selectedSalary.Value).ToString() == opt.Val);
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="salaryMin" value="@opt.Val" checked="@isSalActive" class="sr-only peer" />
+                                    <span class="block text-center px-2.5 py-1.5 rounded-xl border font-semibold transition peer-checked:bg-emerald-50 peer-checked:border-[#00b14f] peer-checked:text-[#009643] border-slate-200 text-slate-600 hover:border-slate-300">
+                                        @opt.Label
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- 4. Hình thức làm việc -->
+                    <div>
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-600 mb-2">Hình thức làm việc</h4>
+                        <div class="grid grid-cols-2 gap-1.5 text-xs">
+                            @{
+                                var typeOptions = new (string Val, string Label)[]
+                                {
+                                    ("", "Tất cả"),
+                                    ("FULL_TIME", "Full-time"),
+                                    ("PART_TIME", "Part-time"),
+                                    ("REMOTE", "Remote")
+                                };
+                            }
+                            @foreach (var opt in typeOptions)
+                            {
+                                bool isTypeActive = string.Equals(selectedType, opt.Val, StringComparison.OrdinalIgnoreCase);
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="jobType" value="@opt.Val" checked="@isTypeActive" class="sr-only peer" />
+                                    <span class="block text-center px-2.5 py-1.5 rounded-xl border font-semibold transition peer-checked:bg-emerald-50 peer-checked:border-[#00b14f] peer-checked:text-[#009643] border-slate-200 text-slate-600 hover:border-slate-300">
+                                        @opt.Label
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- 5. Cấp bậc -->
+                    <div>
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-600 mb-2">Cấp bậc</h4>
+                        @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                            Name = "levelId",
+                            Placeholder = "-- Mọi cấp bậc --",
+                            SelectedValue = selectedLvl?.ToString() ?? "",
+                            Size = "sm",
+                            Searchable = false,
+                            Items = new[] { new DropdownItemViewModel { Value = "", Text = "-- Mọi cấp bậc --" } }
+                                .Concat(levels.Select(lvl => new DropdownItemViewModel { Value = lvl.Id.ToString(), Text = lvl.Name })).ToList()
+                        })
+                    </div>
+                </div>
+
+                <!-- Sticky Apply Footer -->
+                <div class="p-4 bg-slate-50 border-t border-slate-200/80 flex items-center gap-2">
+                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#00b14f] hover:bg-[#009643] text-white font-bold text-xs rounded-xl shadow-xs transition">
+                        <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                        <span>Áp dụng bộ lọc</span>
+                    </button>
+                    <a href="/Job" class="px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold text-xs rounded-xl transition">Đặt lại</a>
+                </div>
+            </form>
+        </aside>
+
+        <!-- Job Results Column -->
+        <div class="flex-1 min-w-0 space-y-4">
+            <!-- Results Header & Sort -->
+            <div class="bg-white px-5 py-3.5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-sm text-slate-600 font-semibold">
+                        Tìm thấy <b class="text-[#00b14f] text-base">@totalCount</b> việc làm phù hợp
+                    </div>
+
+                    <form action="/Job" method="GET" class="flex items-center gap-2">
+                        <input type="hidden" name="q" value="@keyword" />
+                        @if (selectedCat.HasValue) { <input type="hidden" name="categoryId" value="@selectedCat.Value" /> }
+                        @foreach (var sid in selectedSubIds) { <input type="hidden" name="subCategoryIds" value="@sid" /> }
+                        @if (selectedLoc.HasValue) { <input type="hidden" name="locationId" value="@selectedLoc.Value" /> }
+                        @if (selectedLvl.HasValue) { <input type="hidden" name="levelId" value="@selectedLvl.Value" /> }
+                        @if (!string.IsNullOrWhiteSpace(selectedType)) { <input type="hidden" name="jobType" value="@selectedType" /> }
+                        @if (selectedSalary.HasValue) { <input type="hidden" name="salaryMin" value="@((long)selectedSalary.Value)" /> }
+
+                        <span class="text-xs font-bold text-slate-500 whitespace-nowrap">Sắp xếp:</span>
+                        <div class="w-48">
+                            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                                Name = "sortBy",
+                                SelectedValue = selectedSort,
+                                AutoSubmit = true,
+                                Searchable = false,
+                                Size = "sm",
+                                Items = new List<DropdownItemViewModel> {
+                                    new DropdownItemViewModel { Value = "priority", Text = "Ưu tiên / Phù hợp nhất" },
+                                    new DropdownItemViewModel { Value = "newest", Text = "Mới đăng gần đây" },
+                                    new DropdownItemViewModel { Value = "salary_desc", Text = "Mức lương cao nhất" }
+                                }
+                            })
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Active Filter Chips -->
+                @if (activeFilterCount > 0)
+                {
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs">
+                        <span class="text-[11px] font-bold text-slate-400 mr-1">Đang lọc:</span>
+                        @if (!string.IsNullOrWhiteSpace(keyword))
+                        {
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-[#009643] font-semibold border border-emerald-200/70">Từ khóa: "@keyword"</span>
+                        }
+                        @if (selectedCat.HasValue)
+                        {
+                            var catName = categories.FirstOrDefault(c => c.Id == selectedCat.Value)?.Name;
+                            if (!string.IsNullOrEmpty(catName))
+                            {
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-[#009643] font-semibold border border-emerald-200/70">Ngành: @catName</span>
+                            }
+                        }
+                        @foreach (var sid in selectedSubIds)
+                        {
+                            var subName = subCategories.FirstOrDefault(s => s.Id == sid)?.Name;
+                            if (!string.IsNullOrEmpty(subName))
+                            {
+                                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200/70">@subName</span>
+                            }
+                        }
+                        @if (selectedLoc.HasValue)
+                        {
+                            var locName = locations.FirstOrDefault(l => l.Id == selectedLoc.Value)?.Name;
+                            if (!string.IsNullOrEmpty(locName))
+                            {
+                                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">Địa điểm: @locName</span>
+                            }
+                        }
+                        @if (selectedSalary.HasValue && selectedSalary.Value > 0)
+                        {
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-[#009643] font-semibold">Lương ≥ @((long)(selectedSalary.Value / 1000000m)) triệu</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(selectedType))
+                        {
+                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">@selectedType</span>
+                        }
+                        @if (selectedLvl.HasValue)
+                        {
+                            var lvlName = levels.FirstOrDefault(l => l.Id == selectedLvl.Value)?.Name;
+                            if (!string.IsNullOrEmpty(lvlName))
+                            {
+                                <span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 font-semibold">@lvlName</span>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="bg-white p-12 rounded-2xl shadow-xs text-center border border-slate-200/80">
+                    <div class="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-[#00b14f]">
+                        <i data-lucide="search-x" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Không tìm thấy công việc phù hợp</h3>
+                    <p class="text-sm text-slate-500 mb-6">Hãy thử tìm kiếm với từ khóa khác hoặc xóa bớt tiêu chí lọc.</p>
+                    <a href="/Job" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#00b14f] hover:bg-[#009643] text-white font-bold rounded-xl text-sm transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Xóa bộ lọc</span>
+                    </a>
+                </div>
+            }
+            else
+            {
+                foreach (var job in Model)
+                {
+                    string salaryDisplay = "Thỏa thuận";
+                    if (!job.IsSalaryAgreement && (job.SalaryMin.HasValue || job.SalaryMax.HasValue))
+                    {
+                        string Fmt(decimal v) => v >= 1000000m ? ((v / 1000000m) % 1 == 0 ? $"{v / 1000000m:0}" : $"{v / 1000000m:0.#}") : $"{v:N0}";
+                        salaryDisplay = job.SalaryMin.HasValue && job.SalaryMax.HasValue
+                            ? $"{Fmt(job.SalaryMin.Value)} - {Fmt(job.SalaryMax.Value)} triệu"
+                            : (job.SalaryMax.HasValue ? $"Tới {Fmt(job.SalaryMax.Value)} triệu" : $"Từ {Fmt(job.SalaryMin.Value)} triệu");
+                    }
+
+                    <div onclick="window.location.href='/Job/Detail/@job.Id'"
+                         class="cursor-pointer bg-white rounded-2xl p-5 shadow-xs border border-slate-200/90 hover:shadow-md hover:border-[#00b14f] transition-all duration-200 flex flex-col md:flex-row gap-4 items-start md:items-center group">
+                        <div class="w-16 h-16 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-center flex-shrink-0 overflow-hidden p-2">
+                            @if (!string.IsNullOrEmpty(job.CompanyLogoUrl) && job.CompanyLogoUrl != "/images/default-company.png")
+                            {
+                                <img src="@RMS.Web.Helpers.MediaUrlHelper.Resolve(job.CompanyLogoUrl)" alt="@job.CompanyName" class="max-h-full max-w-full object-contain" />
+                            }
+                            else
+                            {
+                                <i data-lucide="building-2" class="w-8 h-8 text-slate-400"></i>
+                            }
+                        </div>
+
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-base sm:text-lg text-slate-900 group-hover:text-[#00b14f] transition truncate">
+                                @job.Title
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-500 font-semibold uppercase tracking-tight truncate mt-0.5 mb-2.5">@job.CompanyName</p>
+
+                            <div class="flex flex-wrap gap-1.5 text-xs">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-[#009643] border border-emerald-200/70 rounded-full font-bold">
+                                    @salaryDisplay
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 rounded-full font-medium">
+                                    @(job.Locations.Any() ? string.Join(", ", job.Locations) : (!string.IsNullOrWhiteSpace(job.WorkProvince) ? job.WorkProvince : "Toàn quốc"))
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full font-medium">
+                                    @job.JobType
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(job.LevelName))
+                                {
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 text-purple-700 rounded-full font-medium">
+                                        @job.LevelName
+                                    </span>
+                                }
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 text-slate-500 rounded-full">
+                                    Hạn: @job.Deadline.ToString("dd/MM/yyyy")
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex md:flex-col gap-2 w-full md:w-auto mt-1 md:mt-0 flex-shrink-0" onclick="event.stopPropagation()">
+                            <a href="/Job/Detail/@job.Id" class="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 bg-[#00b14f] hover:bg-[#009643] text-white font-bold px-5 py-2.5 rounded-xl transition text-xs sm:text-sm shadow-xs">
+                                <span>Ứng tuyển</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                    </div>
+                }
+
+                if (pagination != null)
+                {
+                    @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", pagination)
+                }
+            }
+        </div>
+    </div>
+</div>

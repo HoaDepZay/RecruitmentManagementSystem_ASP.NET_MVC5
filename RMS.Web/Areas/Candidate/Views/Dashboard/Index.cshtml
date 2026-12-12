@@ -1,0 +1,276 @@
+﻿@using RMS.Core.Entities
+@using RMS.BLL.DTOs
+@{
+    Layout = "~/Areas/Candidate/Views/Shared/_CandidateLayout.cshtml";
+    ViewData["Title"] = "Tổng quan";
+    var candidate = ViewBag.Candidate as Candidate;
+    var appliedCount = (int)(ViewBag.AppliedCount ?? 0);
+    var viewedCount = (int)(ViewBag.ViewedCount ?? 0);
+    var interviewCount = (int)(ViewBag.InterviewCount ?? 0);
+    var savedCount = (int)(ViewBag.SavedCount ?? 0);
+    var followedCount = (int)(ViewBag.FollowedCount ?? 0);
+    var cvCount = (int)(ViewBag.CvCount ?? 0);
+    var recentApplications = ViewBag.RecentApplications as List<CandidateApplicationHistoryDto> ?? new List<CandidateApplicationHistoryDto>();
+    var recentJobs = ViewBag.RecentJobs as List<Job> ?? new List<Job>();
+    var companies = ViewBag.Companies as Dictionary<int, Company> ?? new Dictionary<int, Company>();
+}
+
+<div class="space-y-6">
+    <!-- Welcome Header Banner -->
+    <div class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold mb-3 border border-white/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>Hồ sơ tìm việc đang hoạt động</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+                Xin chào, @(candidate?.FullName ?? User.Identity.Name)! 👋
+            </h1>
+            <p class="text-blue-100 text-sm mt-2 leading-relaxed">
+                Chào mừng bạn quay trở lại. Hãy theo dõi tiến độ ứng tuyển, chuẩn bị sẵn sàng cho các lời mời phỏng vấn và khám phá các cơ hội nghề nghiệp mới nhất.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 mt-5">
+                <a href="/Job" class="inline-flex items-center gap-2 px-4 py-2 bg-white text-blue-700 hover:bg-blue-50 rounded-xl text-xs font-bold shadow-sm transition">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                    <span>Khám phá việc làm</span>
+                </a>
+                <a href="/Candidate/Profile" class="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold backdrop-blur-xs border border-white/20 transition">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Cập nhật hồ sơ</span>
+                </a>
+            </div>
+        </div>
+        <div class="absolute -right-8 -bottom-8 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+    </div>
+
+    <!-- 4 Stats Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Đã ứng tuyển -->
+        <a href="/Candidate/Dashboard/AppliedJobs" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:border-blue-300 hover:shadow-sm transition group">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Đã nộp đơn</span>
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-slate-900">@appliedCount</h3>
+            <p class="text-xs text-blue-600 font-semibold mt-1 flex items-center gap-1">
+                <span>Xem danh sách hồ sơ</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </p>
+        </a>
+
+        <!-- NTD đã xem -->
+        <a href="/Candidate/Dashboard/AppliedJobs" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:border-indigo-300 hover:shadow-sm transition group">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">NTD đã xem CV</span>
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-slate-900">@viewedCount</h3>
+            <p class="text-xs text-indigo-600 font-semibold mt-1 flex items-center gap-1">
+                <span>Hồ sơ được chú ý</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </p>
+        </a>
+
+        <!-- Mời phỏng vấn -->
+        <a href="/Candidate/Dashboard/AppliedJobs" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:border-emerald-300 hover:shadow-sm transition group">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mời phỏng vấn</span>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-slate-900">@interviewCount</h3>
+            <p class="text-xs text-emerald-600 font-semibold mt-1 flex items-center gap-1">
+                <span>Cơ hội tiềm năng</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </p>
+        </a>
+
+        <!-- Việc làm đã lưu -->
+        <a href="/Candidate/Dashboard/SavedJobs" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:border-amber-300 hover:shadow-sm transition group">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Việc đã lưu</span>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="bookmark" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-slate-900">@savedCount</h3>
+            <p class="text-xs text-amber-600 font-semibold mt-1 flex items-center gap-1">
+                <span>Xem việc đã lưu</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </p>
+        </a>
+    </div>
+
+    <!-- 2 Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left: Recent Applications (2 cols) -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="history" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-base font-bold text-slate-900">Hồ sơ ứng tuyển gần đây</h2>
+                    </div>
+                    <a href="/Candidate/Dashboard/AppliedJobs" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+                        <span>Xem tất cả (@appliedCount)</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                @if (!recentApplications.Any())
+                {
+                    <div class="text-center py-10">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-7 h-7"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-800">Bạn chưa nộp hồ sơ vào vị trí nào</h4>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Tìm kiếm việc làm phù hợp và nộp hồ sơ ngay hôm nay.</p>
+                        <a href="/Job" class="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition shadow-xs">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                            <span>Tìm việc làm</span>
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="divide-y divide-slate-100">
+                        @foreach (var app in recentApplications)
+                        {
+                            <div class="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+                                <div class="flex items-start gap-3 min-w-0">
+                                    <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 text-blue-600 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-50 transition">
+                                        <i data-lucide="building-2" class="w-5 h-5"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <a href="/Job/Detail/@app.JobId" class="text-sm font-bold text-slate-900 hover:text-primary transition truncate block" title="@app.JobTitle">
+                                            @app.JobTitle
+                                        </a>
+                                        <p class="text-xs text-slate-500 truncate mt-0.5">@app.CompanyName</p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5">Nộp ngày: @app.AppliedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0">
+                                    @if (app.Status == "PENDING")
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <i data-lucide="clock" class="w-3 h-3"></i>
+                                            <span>Chờ tiếp nhận</span>
+                                        </span>
+                                    }
+                                    else if (app.Status == "VIEWED")
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            <i data-lucide="eye" class="w-3 h-3"></i>
+                                            <span>Đã xem CV</span>
+                                        </span>
+                                    }
+                                    else if (app.Status == "INTERVIEW")
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse">
+                                            <i data-lucide="calendar" class="w-3 h-3"></i>
+                                            <span>Mời phỏng vấn</span>
+                                        </span>
+                                    }
+                                    else if (app.Status == "REJECTED")
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                            <i data-lucide="x-circle" class="w-3 h-3"></i>
+                                            <span>Chưa phù hợp</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                                            @app.Status
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Right: Profile & Recommended Jobs (1 col) -->
+        <div class="space-y-6">
+            <!-- CV Storage Quick Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="file-text" class="w-4 h-4 text-primary"></i>
+                        <span>Kho CV của bạn</span>
+                    </h3>
+                    <span class="text-xs font-bold text-primary bg-blue-50 px-2.5 py-0.5 rounded-full">@cvCount bản</span>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Đảm bảo bạn luôn có ít nhất một bản CV mặc định được cập nhật để sẵn sàng ứng tuyển nhanh chóng.
+                </p>
+                <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                    <a href="/Candidate/Resume" class="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 transition">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Quản lý & Tải lên CV</span>
+                    </a>
+                    <a href="/Candidate/Profile" class="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-primary rounded-xl text-xs font-bold transition">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>Chỉnh sửa hồ sơ cá nhân</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Cơ hội việc làm mới -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        <span>Việc làm mới mở</span>
+                    </h3>
+                    <a href="/Job" class="text-xs font-bold text-primary hover:underline">Xem thêm</a>
+                </div>
+
+                @if (!recentJobs.Any())
+                {
+                    <p class="text-xs text-slate-400 py-3 text-center">Hiện chưa có việc làm mới.</p>
+                }
+                else
+                {
+                    <div class="space-y-3">
+                        @foreach (var job in recentJobs)
+                        {
+                            var comp = companies.ContainsKey(job.CompanyId) ? companies[job.CompanyId] : null;
+                            <div class="p-3 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/40 transition">
+                                <a href="/Job/Detail/@job.Id" class="text-xs font-bold text-slate-900 hover:text-primary transition line-clamp-1 block">
+                                    @job.Title
+                                </a>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5">@(comp?.CompanyName ?? "Doanh nghiệp")</p>
+                                <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100/80 text-[11px]">
+                                    <span class="font-bold text-emerald-600">
+                                        @(job.IsSalaryAgreement ? "Thỏa thuận" : $"{job.SalaryMin:N0} - {job.SalaryMax:N0} đ")
+                                    </span>
+                                    <a href="/Job/Detail/@job.Id" class="text-primary font-bold hover:underline">Ứng tuyển</a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+}

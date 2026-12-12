@@ -1,0 +1,99 @@
+﻿@{
+    ViewData["Title"] = "Đăng nhập";
+}
+<div class="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-200/80">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 text-[#00b14f] mb-3 shadow-2xs">
+                <i data-lucide="log-in" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-3xl font-black text-slate-900 tracking-tight">Chào mừng trở lại!</h2>
+            <p class="mt-1 text-sm text-slate-500">Đăng nhập để tiếp tục tìm kiếm cơ hội của bạn.</p>
+        </div>
+        
+        @if (ViewBag.Error != null)
+        {
+            <div class="bg-rose-50 border border-rose-200 p-4 mb-6 rounded-2xl flex items-center text-rose-800 shadow-xs">
+                <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 mr-2.5 flex-shrink-0"></i>
+                <p class="text-sm font-semibold">@ViewBag.Error</p>
+            </div>
+        }
+        @if (ViewBag.Success != null)
+        {
+            <div class="bg-emerald-50 border border-emerald-200 p-4 mb-6 rounded-2xl flex items-center text-emerald-800 shadow-xs">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 mr-2.5 flex-shrink-0"></i>
+                <p class="text-sm font-semibold">@ViewBag.Success</p>
+            </div>
+        }
+
+        <form class="space-y-5" action="/Auth/Login" method="POST">
+            <input type="hidden" name="returnUrl" value="@(ViewBag.ReturnUrl ?? (Request.QueryString["returnUrl"] ?? ""))" />
+            <div>
+                <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
+                <div class="relative rounded-xl shadow-2xs">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input type="email" name="email" id="email" required class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="nguyenvan@example.com">
+                </div>
+            </div>
+            <div x-data="{ showPassword: false }">
+                <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mật khẩu</label>
+                <div class="relative rounded-xl shadow-2xs">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input x-bind:type="showPassword ? 'text' : 'password'" name="password" id="password" required class="block w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="••••••••">
+                    <button type="button" @@click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none">
+                        <i x-show="!showPassword" data-lucide="eye" class="w-4 h-4"></i>
+                        <i x-show="showPassword" data-lucide="eye-off" class="w-4 h-4" style="display: none;"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-slate-300 rounded">
+                    <label for="remember-me" class="ml-2 block text-xs font-medium text-slate-600 cursor-pointer">
+                        Ghi nhớ đăng nhập
+                    </label>
+                </div>
+                <div class="text-xs">
+                    <a href="/Auth/ForgotPassword" class="font-semibold text-primary hover:underline transition">
+                        Quên mật khẩu?
+                    </a>
+                </div>
+            </div>
+            <div>
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl shadow-xs text-sm font-bold text-white bg-[#00b14f] hover:bg-[#009643] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00b14f] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng nhập</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Google OAuth 2.0 Login -->
+        <div class="mt-6">
+            <div class="relative">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-slate-200"></div>
+                </div>
+                <div class="relative flex justify-center text-xs uppercase">
+                    <span class="bg-white px-3 text-slate-400 font-bold tracking-wider">Hoặc đăng nhập bằng</span>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                @Html.Partial("~/Views/Shared/Components/GoogleAuthButton/Default.cshtml", new RMS.Web.ViewComponents.GoogleAuthButtonModel {
+                    Label = "Tiếp tục với Google",
+                    ReturnUrl = ViewBag.ReturnUrl as string ?? (Request.QueryString["returnUrl"] ?? "")
+                })
+            </div>
+        </div>
+        <div class="mt-6 text-center border-t border-slate-100 pt-5">
+            <p class="text-sm text-slate-600">
+                Chưa có tài khoản? 
+                <a href="/Auth/Register" class="font-bold text-primary hover:underline transition">Đăng ký ngay</a>
+            </p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,124 @@
+﻿@model List<RMS.Web.Areas.Admin.Models.AdminEmployerListItemDto>
+@using RMS.Web.Helpers
+@using RMS.Web.ViewModels
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Danh sách Nhà tuyển dụng";
+    string currentStatus = ViewBag.CurrentStatus as string ?? "";
+    string search = ViewBag.Search as string ?? "";
+}
+
+<div class="space-y-6">
+    <!-- Header & Search -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="building-2" class="w-6 h-6 text-indigo-600"></i>
+                <span>Danh sách Nhà tuyển dụng (@(ViewBag.TotalCount ?? Model.Count))</span>
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">Bấm trực tiếp vào từng thẻ Nhà tuyển dụng để xem chi tiết doanh nghiệp và tài khoản.</p>
+        </div>
+
+        <form action="/Admin/UserManage/Employers" method="GET" class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <input type="text" name="search" value="@search" placeholder="Tìm tên công ty, MST, email..." class="px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-indigo-500" />
+            <div class="w-48">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "status",
+                    Placeholder = "-- Tất cả trạng thái --",
+                    SelectedValue = currentStatus,
+                    AutoSubmit = true,
+                    Size = "sm",
+                    Searchable = false,
+                    Items = new List<DropdownItemViewModel> {
+                        new DropdownItemViewModel { Value = "", Text = "-- Tất cả trạng thái --" },
+                        new DropdownItemViewModel { Value = "APPROVED", Text = "Đã duyệt (Approved)" },
+                        new DropdownItemViewModel { Value = "PENDING", Text = "Chờ duyệt (Pending)" },
+                        new DropdownItemViewModel { Value = "REJECTED", Text = "Từ chối (Rejected)" },
+                        new DropdownItemViewModel { Value = "BLOCKED", Text = "Đã khóa (Blocked)" }
+                    }
+                })
+            </div>
+            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">Tìm</button>
+        </form>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    @if (!Model.Any())
+    {
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm">
+            Không tìm thấy Nhà tuyển dụng nào phù hợp.
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            @foreach (var item in Model)
+            {
+                var logo = MediaUrlHelper.Resolve(item.LogoUrl);
+                <div onclick="window.location='/Admin/UserManage/Detail/@item.UserId'"
+                     class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col justify-between gap-4 group">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                @if (!string.IsNullOrEmpty(logo))
+                                {
+                                    <img src="@logo" alt="@item.CompanyName" class="w-12 h-12 rounded-xl object-contain border border-slate-200 bg-slate-50 p-1 flex-shrink-0" />
+                                }
+                                else
+                                {
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white font-black text-sm flex items-center justify-center flex-shrink-0">
+                                        @((item.CompanyName ?? "DN").Substring(0, Math.Min(2, (item.CompanyName ?? "DN").Length)).ToUpper())
+                                    </div>
+                                }
+                                <div class="min-w-0">
+                                    <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-indigo-600 transition" title="@item.CompanyName">@item.CompanyName</h3>
+                                    <p class="text-xs text-slate-500 truncate">@item.Email</p>
+                                </div>
+                            </div>
+
+                            @if (item.CompanyStatus == "APPROVED")
+                            {
+                                <span class="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đã duyệt</span>
+                            }
+                            else if (item.CompanyStatus == "PENDING")
+                            {
+                                <span class="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Chờ duyệt</span>
+                            }
+                            else
+                            {
+                                <span class="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">@item.CompanyStatus</span>
+                            }
+                        </div>
+
+                        <div class="text-xs text-slate-600 space-y-1 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p>MST: <strong class="font-mono text-slate-800">@(item.TaxCode ?? "Chưa có")</strong></p>
+                            <p class="truncate">Địa chỉ: <span class="text-slate-700">@(item.Address ?? "Chưa cập nhật")</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                        <div class="flex items-center gap-3 text-slate-500">
+                            <span><strong class="text-slate-800">@item.TotalJobs</strong> tin đăng</span>
+                            <span>•</span>
+                            <span class="font-semibold @(item.UserStatus == "ACTIVE" ? "text-emerald-600" : "text-rose-600")">
+                                @(item.UserStatus == "ACTIVE" ? "TK Hoạt động" : "TK " + item.UserStatus)
+                            </span>
+                        </div>
+
+                        <form action="@Url.Action("ToggleBlock", "UserManage", new { area = "Admin", id = item.UserId })" method="POST"
+                              onclick="event.stopPropagation();"
+                              onsubmit="return confirm('Thay đổi trạng thái khóa/mở tài khoản này?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="returnUrl" value="/Admin/UserManage/Employers" />
+                            <button type="submit" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition @(item.UserStatus == "BLOCKED" ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200")">
+                                @(item.UserStatus == "BLOCKED" ? "Mở khóa" : "Khóa TK")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+        @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+    }
+</div>

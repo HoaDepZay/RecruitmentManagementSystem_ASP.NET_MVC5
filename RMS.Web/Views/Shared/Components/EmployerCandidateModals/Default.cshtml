@@ -1,0 +1,182 @@
+﻿@model RMS.Web.Areas.Employer.ViewModels.EmployerCandidateDetailViewModel
+
+<!-- Modal Mời phỏng vấn -->
+<div x-show="showInterviewModal" style="display:none;" x-on:click.self="showInterviewModal = false" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl my-8">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="calendar-check" class="w-5 h-5 text-emerald-600"></i>
+                <span>Mời phỏng vấn: @Model.FullName</span>
+            </h3>
+            <button type="button" x-on:click="showInterviewModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form action="/Employer/Application/UpdateStatusFromDetail" method="POST" class="space-y-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ApplicationId" value="@Model.ApplicationId" />
+            <input type="hidden" name="NewStatus" value="INTERVIEW" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    @Html.Partial("_DatePicker", new RMS.Web.ViewModels.DatePickerViewModel {
+                        Name = "InterviewTime",
+                        Label = "Thời gian phỏng vấn",
+                        Required = true,
+                        EnableTime = true,
+                        Placeholder = "Chọn ngày & giờ phỏng vấn...",
+                        MinDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm")
+                    })
+                </div>
+
+                <div class="relative" x-on:click.outside="openType = false">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Hình thức <span class="text-rose-500">*</span></label>
+                    <input type="hidden" name="InterviewType" :value="interviewType" />
+                    <button type="button" x-on:click="openType = !openType"
+                            class="w-full flex items-center justify-between px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 shadow-sm hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="video" class="w-4 h-4 text-blue-600" x-show="interviewType === 'Online'"></i>
+                            <i data-lucide="building-2" class="w-4 h-4 text-emerald-600" x-show="interviewType === 'Trực tiếp'"></i>
+                            <span x-text="interviewType"></span>
+                        </span>
+                        <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': openType }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <div x-show="openType" x-transition style="display:none;"
+                         class="absolute z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden py-1">
+                        <button type="button" x-on:click="interviewType = 'Trực tiếp'; openType = false;"
+                                class="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                                :class="{ 'bg-blue-50 text-blue-700 font-bold': interviewType === 'Trực tiếp' }">
+                            <span class="flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4"></i> Trực tiếp (Tại văn phòng)</span>
+                            <svg x-show="interviewType === 'Trực tiếp'" class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                        </button>
+                        <button type="button" x-on:click="interviewType = 'Online'; openType = false;"
+                                class="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                                :class="{ 'bg-blue-50 text-blue-700 font-bold': interviewType === 'Online' }">
+                            <span class="flex items-center gap-2"><i data-lucide="video" class="w-4 h-4"></i> Online (Google Meet / Zoom)</span>
+                            <svg x-show="interviewType === 'Online'" class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3 p-4 bg-slate-50/80 border border-slate-200 rounded-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        <span x-text="interviewType === 'Online' ? 'Link phòng họp Online' : 'Địa điểm phỏng vấn'"></span>
+                        <span class="text-rose-500">*</span>
+                    </label>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.CompanyAddress))
+                    {
+                        <button type="button" x-show="interviewType === 'Trực tiếp'" x-on:click="useDefaultAddress()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200 rounded-xl text-[11px] font-bold transition">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                            <span>Dùng địa chỉ mặc định của công ty</span>
+                        </button>
+                    }
+                </div>
+
+                <div x-show="interviewType === 'Trực tiếp'" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="relative" x-on:click.outside="openProvince = false">
+                            <button type="button" x-on:click="openProvince = !openProvince"
+                                    class="w-full flex items-center justify-between px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-700 hover:border-blue-400 transition">
+                                <span class="truncate" :class="{ 'text-slate-400': !selectedProvince }" x-text="selectedProvince || '-- Tỉnh / Thành phố --'"></span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0 ml-1" :class="{ 'rotate-180': openProvince }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="openProvince" x-transition style="display:none;"
+                                 class="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden py-1">
+                                <div class="px-2 pb-1.5 pt-1 border-b border-slate-100">
+                                    <input type="text" x-model="provinceSearch" placeholder="Tìm Tỉnh/TP..." x-on:click.stop
+                                           class="w-full px-2.5 py-1 text-xs text-slate-800 placeholder-slate-400 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+                                </div>
+                                <div class="max-h-44 overflow-y-auto p-1 space-y-0.5">
+                                    <template x-for="p in filteredProvinces" :key="p.name">
+                                        <button type="button" x-on:click="selectProvince(p.name)"
+                                                class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                                                :class="{ 'bg-blue-50 text-blue-700 font-bold': selectedProvince === p.name }"
+                                                x-text="p.name"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative" x-on:click.outside="openWard = false">
+                            <button type="button" x-on:click="if(wardsList.length) openWard = !openWard" :disabled="!selectedProvince"
+                                    class="w-full flex items-center justify-between px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-700 hover:border-blue-400 transition disabled:bg-slate-100 disabled:cursor-not-allowed">
+                                <span class="truncate" :class="{ 'text-slate-400': !selectedWard }" x-text="selectedWard || (selectedProvince ? '-- Phường / Xã --' : '-- Chọn Tỉnh/TP trước --')"></span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0 ml-1" :class="{ 'rotate-180': openWard }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="openWard" x-transition style="display:none;"
+                                 class="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden py-1">
+                                <div class="px-2 pb-1.5 pt-1 border-b border-slate-100">
+                                    <input type="text" x-model="wardSearch" placeholder="Tìm Phường/Xã..." x-on:click.stop
+                                           class="w-full px-2.5 py-1 text-xs text-slate-800 placeholder-slate-400 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+                                </div>
+                                <div class="max-h-44 overflow-y-auto p-1 space-y-0.5">
+                                    <template x-for="w in filteredWards" :key="w">
+                                        <button type="button" x-on:click="selectWard(w)"
+                                                class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                                                :class="{ 'bg-blue-50 text-blue-700 font-bold': selectedWard === w }"
+                                                x-text="w"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="text" x-model="detailAddress" x-on:input="syncDirectLocation()"
+                           placeholder="Số nhà, tên đường, tòa nhà / phòng phỏng vấn..."
+                           class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none" />
+                </div>
+
+                <div>
+                    <input type="text" name="InterviewLocation" x-model="interviewLocation"
+                           :placeholder="interviewType === 'Online' ? 'VD: https://meet.google.com/xxx-yyyy-zzz' : 'Địa điểm phỏng vấn sẽ tự động tổng hợp hoặc nhập trực tiếp...'"
+                           class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none" required />
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú thêm cho ứng viên</label>
+                <textarea name="Note" rows="3" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs" placeholder="Chuẩn bị portfolio, laptop..."></textarea>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input type="checkbox" name="SendEmail" value="true" checked class="w-4 h-4 text-primary rounded" />
+                <span>Gửi email thông báo tự động cho ứng viên</span>
+            </label>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" x-on:click="showInterviewModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button type="submit" class="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Xác nhận mời phỏng vấn</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Từ chối -->
+<div x-show="showRejectModal" style="display:none;" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div x-on:click.away="showRejectModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="user-x" class="w-5 h-5 text-rose-600"></i>
+            <span>Từ chối hồ sơ: @Model.FullName</span>
+        </h3>
+        <form action="/Employer/Application/UpdateStatusFromDetail" method="POST" class="space-y-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ApplicationId" value="@Model.ApplicationId" />
+            <input type="hidden" name="NewStatus" value="REJECTED" />
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Lý do / Phản hồi gửi ứng viên</label>
+                <textarea name="Note" rows="3" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs" placeholder="Cảm ơn bạn đã quan tâm, hiện tại hồ sơ chưa phù hợp..."></textarea>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input type="checkbox" name="SendEmail" value="true" checked class="w-4 h-4 text-primary rounded" />
+                <span>Gửi email thông báo cho ứng viên</span>
+            </label>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" x-on:click="showRejectModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button type="submit" class="px-5 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">Xác nhận từ chối</button>
+            </div>
+        </form>
+    </div>
+</div>

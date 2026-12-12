@@ -1,0 +1,242 @@
+﻿@model RMS.BLL.DTOs.PermissionRequestBatchDto
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = $"Chi tiết Phiếu xin quyền {Model.BatchCode}";
+    bool canManage = (bool)(ViewBag.CanManage ?? false);
+    bool canReviewNow = canManage && Model.PendingCount > 0;
+
+    string StatusBadgeClass(string st) { switch (st) { case "APPROVED": return "bg-emerald-50 text-emerald-700 border border-emerald-200";
+case "PARTIAL": return "bg-blue-50 text-blue-700 border border-blue-200";
+case "PENDING": return "bg-amber-50 text-amber-700 border border-amber-200";
+default: return "bg-rose-50 text-rose-700 border border-rose-200";
+ } }
+
+    string StatusLabel(string st) { switch (st) { case "APPROVED": return "Đã duyệt hết";
+case "PARTIAL": return "Duyệt một phần";
+case "PENDING": return "Chờ duyệt";
+default: return "Từ chối";
+ } }
+
+    string ItemStatusLabel(string st) { switch (st) { case "APPROVED": return "Đã duyệt";
+case "PENDING": return "Chờ duyệt";
+default: return "Từ chối";
+ } }
+}
+
+<div class="space-y-6">
+    <a href="/Admin/PermissionRequest?tab=@(canManage ? "pending" : "my")"
+       class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Quay lại danh sách Yêu cầu Cấp quyền</span>
+    </a>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Header Summary Card -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h1 class="text-xl font-black text-slate-900">Phiếu Yêu cầu Cấp quyền</h1>
+                    <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">@Model.BatchCode</span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold @StatusBadgeClass(Model.OverallStatus)">
+                        @StatusLabel(Model.OverallStatus)
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1.5">
+                    Nhân viên gửi: <b class="text-slate-800">@Model.RequesterName</b> (@Model.RequesterEmail)
+                    · Ngày gửi: <b class="text-slate-700">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</b>
+                    · Thời hạn đề xuất: <b class="text-slate-700">@(Model.RequestedDays.HasValue ? $"{Model.RequestedDays} ngày" : "Vĩnh viễn")</b>
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">Tổng: @Model.TotalCount</span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700">Duyệt: @Model.ApprovedCount</span>
+                <span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700">Từ chối: @Model.RejectedCount</span>
+                @if (Model.PendingCount > 0)
+                {
+                    <span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700">Chờ: @Model.PendingCount</span>
+                }
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                <span class="block font-bold text-slate-500 uppercase text-[10px] mb-1">Lý do xin cấp quyền</span>
+                <p class="text-slate-800 leading-relaxed">@Model.RequestReason</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                <span class="block font-bold text-slate-500 uppercase text-[10px] mb-1">Phản hồi từ Admin</span>
+                <p class="text-slate-800 leading-relaxed">@(string.IsNullOrWhiteSpace(Model.ReviewNote) ? "Chưa có ghi chú phản hồi." : Model.ReviewNote)</p>
+                @if (Model.ReviewedAt.HasValue)
+                {
+                    <span class="block text-[11px] text-slate-400 mt-1">Cập nhật lúc: @Model.ReviewedAt.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Permission Items List -->
+    @if (canReviewNow)
+    {
+        <form method="POST" action="/Admin/PermissionRequest/ReviewBatch"
+              class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="anchorRequestId" value="@Model.Id" />
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Danh sách quyền nhân viên yêu cầu (@Model.TotalCount quyền)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Tick vào cột <b>Duyệt cấp</b> cho các quyền đồng ý cấp; các quyền bỏ tick sẽ chuyển sang Từ chối.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleAllApprove(true)"
+                            class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">
+                        Chọn duyệt tất cả
+                    </button>
+                    <button type="button" onclick="toggleAllApprove(false)"
+                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        Bỏ chọn tất cả
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase">
+                        <tr>
+                            <th class="p-3">Cụm</th>
+                            <th class="p-3">Quyền yêu cầu</th>
+                            <th class="p-3 text-center">NV xin ủy quyền</th>
+                            <th class="p-3 text-center">Duyệt cấp quyền</th>
+                            <th class="p-3 text-center">Cho phép ủy quyền (CanDelegate)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr class="hover:bg-slate-50/60 transition">
+                                <td class="p-3 font-mono text-[11px] text-slate-500">@item.ModuleGroup</td>
+                                <td class="p-3">
+                                    <span class="font-bold text-slate-900 block">@item.PermissionName</span>
+                                    <span class="text-[11px] font-mono text-slate-400">@item.PermissionCode</span>
+                                </td>
+                                <td class="p-3 text-center">
+                                    @if (item.RequestCanDelegate)
+                                    {
+                                        <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-[11px]">Có xin</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-slate-400">Không</span>
+                                    }
+                                </td>
+                                <td class="p-3 text-center">
+                                    @if (item.Status == "PENDING")
+                                    {
+                                        <input type="checkbox" name="approvedItemIds" value="@item.Id" checked
+                                               class="js-approve-chk w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-bold @StatusBadgeClass(item.Status)">@ItemStatusLabel(item.Status)</span>
+                                    }
+                                </td>
+                                <td class="p-3 text-center">
+                                    @if (item.Status == "PENDING")
+                                    {
+                                        <input type="checkbox" name="grantDelegateItemIds" value="@item.Id" @(item.RequestCanDelegate ? "checked" : "")
+                                               class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer" />
+                                    }
+                                    else
+                                    {
+                                        <span class="text-slate-400">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Số ngày cấp (trống = vĩnh viễn)</label>
+                    <input type="number" name="grantDays" min="1" max="365" value="@(Model.RequestedDays?.ToString() ?? "")" placeholder="VD: 7"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Ghi chú phản hồi cho nhân viên</label>
+                    <input type="text" name="reviewNote" maxlength="500" placeholder="VD: Đã cấp các quyền phục vụ chiến dịch tuần này..."
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <button type="submit" name="rejectAll" value="true"
+                        onclick="return confirm('Từ chối toàn bộ các quyền đang chờ trong phiếu này?')"
+                        class="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                    Từ chối tất cả
+                </button>
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                    <span>Lưu kết quả xét duyệt</span>
+                </button>
+            </div>
+        </form>
+
+        <script>
+            function toggleAllApprove(checked) {
+                document.querySelectorAll('.js-approve-chk').forEach(el => { el.checked = checked; });
+            }
+        </script>
+    }
+    else
+    {
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Chi tiết các quyền trong phiếu (@Model.TotalCount quyền)</h2>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase">
+                        <tr>
+                            <th class="p-3">Cụm</th>
+                            <th class="p-3">Quyền</th>
+                            <th class="p-3 text-center">Xin ủy quyền</th>
+                            <th class="p-3 text-center">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr class="hover:bg-slate-50/60">
+                                <td class="p-3 font-mono text-[11px] text-slate-500">@item.ModuleGroup</td>
+                                <td class="p-3">
+                                    <span class="font-bold text-slate-900 block">@item.PermissionName</span>
+                                    <span class="text-[11px] font-mono text-slate-400">@item.PermissionCode</span>
+                                </td>
+                                <td class="p-3 text-center">
+                                    @if (item.RequestCanDelegate)
+                                    {
+                                        <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-[11px]">Có xin</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-slate-400">Không</span>
+                                    }
+                                </td>
+                                <td class="p-3 text-center">
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold @StatusBadgeClass(item.Status)">
+                                        @ItemStatusLabel(item.Status)
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

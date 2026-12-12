@@ -1,0 +1,138 @@
+[
+  {
+    "name": "Thành phố Hà Nội",
+    "wards": ["Phường Hoàn Kiếm", "Phường Cửa Nam", "Phường Ba Đình", "Phường Ngọc Hà", "Phường Giảng Võ", "Phường Hai Bà Trưng", "Phường Bạch Mai", "Phường Vĩnh Tuy", "Phường Đống Đa", "Phường Kim Liên", "Phường Văn Miếu - Quốc Tử Giám", "Phường Láng", "Phường Ô Chợ Dừa", "Phường Cầu Giấy", "Phường Nghĩa Đô", "Phường Yên Hòa", "Phường Thanh Xuân", "Phường Khương Đình", "Phường Phương Liệt", "Phường Tây Hồ", "Phường Phú Thượng", "Phường Hoàng Mai", "Phường Định Công", "Phường Long Biên", "Phường Bồ Đề", "Phường Hà Đông", "Phường Dương Nội", "Phường Nam Từ Liêm", "Phường Mỹ Đình", "Phường Bắc Từ Liêm", "Xã Đông Anh", "Xã Gia Lâm", "Xã Thanh Trì", "Xã Hoài Đức", "Xã Thạch Thất"]
+  },
+  {
+    "name": "Thành phố Hồ Chí Minh",
+    "wards": ["Phường Sài Gòn", "Phường Bến Nghé", "Phường Bến Thành", "Phường Tân Định", "Phường Cầu Ông Lãnh", "Phường Xuân Hòa", "Phường Bàn Cờ", "Phường Nhiêu Lộc", "Phường Chợ Quán", "Phường An Đông", "Phường Chợ Lớn", "Phường Bình Tây", "Phường Phú Thọ", "Phường Hòa Hưng", "Phường Diên Hồng", "Phường Vườn Lài", "Phường Tân Sơn Hòa", "Phường Tân Bình", "Phường Bảy Hiền", "Phường Tân Phú", "Phường Phú Thọ Hòa", "Phường Bình Thạnh", "Phường Gia Định", "Phường Thạnh Mỹ Tây", "Phường Gò Vấp", "Phường Hạnh Thông", "Phường An Nhơn", "Phường Phú Nhuận", "Phường Đức Nhuận", "Phường Thủ Đức", "Phường Linh Xuân", "Phường Tăng Nhơn Phú", "Phường Long Bình", "Phường Thảo Điền", "Phường An Khánh", "Phường Tân Thuận", "Phường Phú Mỹ Hưng", "Phường Bình Thới", "Phường Bình Tân", "Phường An Lạc", "Phường Thủ Dầu Một", "Phường Thuận An", "Phường Dĩ An", "Phường Vũng Tàu", "Phường Tam Thắng", "Phường Bà Rịa", "Xã Nhà Bè", "Xã Củ Chi", "Xã Hóc Môn", "Xã Bình Chánh"]
+  },
+  {
+    "name": "Thành phố Đà Nẵng",
+    "wards": ["Phường Hải Châu", "Phường Hòa Cường", "Phường Thanh Khê", "Phường An Khê", "Phường Sơn Trà", "Phường An Hải", "Phường Ngũ Hành Sơn", "Phường Liên Chiểu", "Phường Hòa Khánh", "Phường Cẩm Lệ", "Phường Hòa Xuân", "Phường Tam Kỳ", "Phường Bàn Thạch", "Phường Hội An", "Phường Điện Bàn", "Xã Hòa Vang", "Xã Hòa Tiến"]
+  },
+  {
+    "name": "Thành phố Hải Phòng",
+    "wards": ["Phường Hồng Bàng", "Phường Ngô Quyền", "Phường Lê Chân", "Phường An Biên", "Phường Hải An", "Phường Đông Hải", "Phường Kiến An", "Phường Đồ Sơn", "Phường Dương Kinh", "Phường Thủy Nguyên", "Phường An Dương", "Phường Hải Dương", "Phường Lê Thanh Nghị", "Phường Chí Linh", "Xã An Lão", "Xã Kiến Thụy", "Xã Tiên Lãng", "Xã Vĩnh Bảo"]
+  },
+  {
+    "name": "Thành phố Cần Thơ",
+    "wards": ["Phường Ninh Kiều", "Phường Cái Khế", "Phường Tân An", "Phường An Bình", "Phường Bình Thủy", "Phường Long Tuyền", "Phường Cái Răng", "Phường Hưng Phú", "Phường Ô Môn", "Phường Thốt Nốt", "Phường Vị Thanh", "Phường Ngã Bảy", "Phường Sóc Trăng", "Xã Phong Điền", "Xã Cờ Đỏ", "Xã Vĩnh Thạnh"]
+  },
+  {
+    "name": "Thành phố Huế",
+    "wards": ["Phường Phú Xuân", "Phường Thuận Hóa", "Phường Kim Long", "Phường Hương An", "Phường Vỹ Dạ", "Phường Thủy Xuân", "Phường An Cựu", "Phường Hương Thủy", "Phường Hương Trà", "Phường Thuận An", "Xã Phú Vang", "Xã Phú Lộc", "Xã Phong Điền"]
+  },
+  {
+    "name": "Tỉnh An Giang",
+    "wards": ["Phường Long Xuyên", "Phường Bình Đức", "Phường Mỹ Thới", "Phường Châu Đốc", "Phường Vĩnh Tế", "Phường Rạch Giá", "Phường Vĩnh Thông", "Phường Hà Tiên", "Đặc khu Phú Quốc", "Xã Thoại Sơn", "Xã Chợ Mới", "Xã Tri Tôn"]
+  },
+  {
+    "name": "Tỉnh Bắc Ninh",
+    "wards": ["Phường Kinh Bắc", "Phường Võ Cường", "Phường Vũ Ninh", "Phường Từ Sơn", "Phường Đồng Nguyên", "Phường Quế Võ", "Phường Thuận Thành", "Phường Bắc Giang", "Phường Đa Mai", "Phường Tân Tiến", "Xã Yên Phong", "Xã Tiên Du", "Xã Việt Yên"]
+  },
+  {
+    "name": "Tỉnh Cà Mau",
+    "wards": ["Phường An Xuyên", "Phường Lý Văn Lâm", "Phường Tân Thành", "Phường Hòa Thành", "Phường Bạc Liêu", "Phường Vĩnh Trạch", "Phường Giá Rai", "Xã Năm Căn", "Xã Đầm Dơi", "Xã Sông Đốc"]
+  },
+  {
+    "name": "Tỉnh Cao Bằng",
+    "wards": ["Phường Thục Phán", "Phường Nùng Trí Cao", "Phường Tân Giang", "Xã Hòa An", "Xã Trùng Khánh", "Xã Quảng Hòa", "Xã Bảo Lạc"]
+  },
+  {
+    "name": "Tỉnh Đắk Lắk",
+    "wards": ["Phường Buôn Ma Thuột", "Phường Tân An", "Phường Tân Lập", "Phường Thành Nhất", "Phường Ea Kao", "Phường Buôn Hồ", "Phường Tuy Hòa", "Phường Phú Yên", "Phường Sông Cầu", "Xã Krông Pắc", "Xã Ea Kar", "Xã Cư M'gar"]
+  },
+  {
+    "name": "Tỉnh Điện Biên",
+    "wards": ["Phường Điện Biên Phủ", "Phường Mường Thanh", "Phường Mường Lay", "Xã Tuần Giáo", "Xã Mường Ảng", "Xã Mường Nhé"]
+  },
+  {
+    "name": "Tỉnh Đồng Nai",
+    "wards": ["Phường Trấn Biên", "Phường Tam Hiệp", "Phường Long Bình", "Phường Tân Triều", "Phường Biên Hòa", "Phường Hố Nai", "Phường Long Khánh", "Phường Bình Phước", "Phường Đồng Xoài", "Phường Chơn Thành", "Xã Long Thành", "Xã Nhơn Trạch", "Xã Trảng Bom"]
+  },
+  {
+    "name": "Tỉnh Đồng Tháp",
+    "wards": ["Phường Cao Lãnh", "Phường Mỹ Ngãi", "Phường Mỹ Trà", "Phường Sa Đéc", "Phường Hồng Ngự", "Phường Mỹ Tho", "Phường Đạo Thạnh", "Phường Gò Công", "Phường Cai Lậy", "Xã Lấp Vò", "Xã Lai Vung", "Xã Châu Thành"]
+  },
+  {
+    "name": "Tỉnh Gia Lai",
+    "wards": ["Phường Pleiku", "Phường Diên Hồng", "Phường Hội Phú", "Phường Thống Nhất", "Phường An Khê", "Phường Ayun Pa", "Phường Quy Nhơn", "Phường Quy Nhơn Nam", "Phường Quy Nhơn Bắc", "Phường An Nhơn", "Xã Chư Sê", "Xã Tây Sơn"]
+  },
+  {
+    "name": "Tỉnh Hà Tĩnh",
+    "wards": ["Phường Thành Sen", "Phường Trần Phú", "Phường Hà Huy Tập", "Phường Bắc Hồng Lĩnh", "Phường Sông Trí", "Phường Vũng Áng", "Xã Thạch Hà", "Xã Cẩm Xuyên", "Xã Nghi Xuân"]
+  },
+  {
+    "name": "Tỉnh Hưng Yên",
+    "wards": ["Phường Phố Hiến", "Phường Hồng Châu", "Phường Mỹ Hào", "Phường Đường Hào", "Phường Thái Bình", "Phường Trần Lãm", "Phường Trần Hưng Đạo", "Xã Văn Lâm", "Xã Văn Giang", "Xã Khoái Châu", "Xã Đông Hưng"]
+  },
+  {
+    "name": "Tỉnh Khánh Hòa",
+    "wards": ["Phường Nha Trang", "Phường Bắc Nha Trang", "Phường Tây Nha Trang", "Phường Nam Nha Trang", "Phường Cam Ranh", "Phường Ninh Hòa", "Phường Phan Rang", "Phường Bảo An", "Xã Diên Khánh", "Xã Cam Lâm", "Xã Vạn Ninh"]
+  },
+  {
+    "name": "Tỉnh Lai Châu",
+    "wards": ["Phường Tân Phong", "Phường Đoàn Kết", "Xã Phong Thổ", "Xã Tam Đường", "Xã Than Uyên"]
+  },
+  {
+    "name": "Tỉnh Lâm Đồng",
+    "wards": ["Phường Xuân Hương - Đà Lạt", "Phường Cam Ly - Đà Lạt", "Phường Lâm Viên - Đà Lạt", "Phường Bảo Lộc", "Phường B'Lao", "Phường Phan Thiết", "Phường Mũi Né", "Phường La Gi", "Phường Gia Nghĩa", "Xã Đức Trọng", "Xã Di Linh", "Xã Bảo Lâm"]
+  },
+  {
+    "name": "Tỉnh Lạng Sơn",
+    "wards": ["Phường Đông Kinh", "Phường Lương Văn Tri", "Phường Tam Thanh", "Phường Kỳ Lừa", "Xã Cao Lộc", "Xã Hữu Lũng", "Xã Chi Lăng"]
+  },
+  {
+    "name": "Tỉnh Lào Cai",
+    "wards": ["Phường Lào Cai", "Phường Cam Đường", "Phường Sa Pa", "Phường Yên Bái", "Phường Văn Phú", "Phường Nghĩa Lộ", "Xã Bảo Thắng", "Xã Bát Xát", "Xã Trấn Yên"]
+  },
+  {
+    "name": "Tỉnh Nghệ An",
+    "wards": ["Phường Trường Vinh", "Phường Thành Vinh", "Phường Vinh Hưng", "Phường Vinh Phú", "Phường Vinh Lộc", "Phường Cửa Lò", "Phường Thái Hòa", "Phường Hoàng Mai", "Xã Diễn Châu", "Xã Đô Lương", "Xã Quỳnh Lưu"]
+  },
+  {
+    "name": "Tỉnh Ninh Bình",
+    "wards": ["Phường Hoa Lư", "Phường Tây Hoa Lư", "Phường Nam Hoa Lư", "Phường Tam Điệp", "Phường Nam Định", "Phường Thiên Trường", "Phường Phủ Lý", "Phường Châu Sơn", "Phường Duy Tiên", "Xã Gia Viễn", "Xã Nho Quan", "Xã Hải Hậu"]
+  },
+  {
+    "name": "Tỉnh Phú Thọ",
+    "wards": ["Phường Việt Trì", "Phường Nông Trang", "Phường Thanh Miếu", "Phường Phú Thọ", "Phường Vĩnh Phúc", "Phường Vĩnh Yên", "Phường Phúc Yên", "Phường Hòa Bình", "Phường Kỳ Sơn", "Xã Lâm Thao", "Xã Phù Ninh", "Xã Bình Xuyên"]
+  },
+  {
+    "name": "Tỉnh Quảng Ngãi",
+    "wards": ["Phường Cẩm Thành", "Phường Nghĩa Lộ", "Phường Trương Quang Trọng", "Phường Đức Phổ", "Phường Kon Tum", "Phường Đăk Cấm", "Xã Bình Sơn", "Xã Sơn Tịnh", "Xã Mộ Đức", "Đặc khu Lý Sơn"]
+  },
+  {
+    "name": "Tỉnh Quảng Ninh",
+    "wards": ["Phường Hạ Long", "Phường Hồng Gai", "Phường Bãi Cháy", "Phường Cao Xanh", "Phường Cẩm Phả", "Phường Uông Bí", "Phường Móng Cái", "Phường Đông Triều", "Phường Quảng Yên", "Đặc khu Vân Đồn"]
+  },
+  {
+    "name": "Tỉnh Quảng Trị",
+    "wards": ["Phường Đông Hà", "Phường Nam Đông Hà", "Phường Quảng Trị", "Phường Đồng Hới", "Phường Đồng Thuận", "Phường Đồng Sơn", "Phường Ba Đồn", "Xã Gio Linh", "Xã Vĩnh Linh", "Xã Bố Trạch"]
+  },
+  {
+    "name": "Tỉnh Sơn La",
+    "wards": ["Phường Tô Hiệu", "Phường Chiềng An", "Phường Chiềng Cơi", "Phường Mộc Châu", "Phường Thảo Nguyên", "Xã Mai Sơn", "Xã Thuận Châu", "Xã Yên Châu"]
+  },
+  {
+    "name": "Tỉnh Tây Ninh",
+    "wards": ["Phường Tân Ninh", "Phường Bình Minh", "Phường Hòa Thành", "Phường Trảng Bàng", "Phường Long An", "Phường Tân An", "Phường Kiến Tường", "Xã Bến Lức", "Xã Đức Hòa", "Xã Cần Giuộc", "Xã Gò Dầu"]
+  },
+  {
+    "name": "Tỉnh Thái Nguyên",
+    "wards": ["Phường Phan Đình Phùng", "Phường Quyết Thắng", "Phường Gia Sàng", "Phường Tích Lương", "Phường Sông Công", "Phường Phổ Yên", "Phường Bắc Kạn", "Phường Đức Xuân", "Xã Đại Từ", "Xã Phú Bình", "Xã Đồng Hỷ"]
+  },
+  {
+    "name": "Tỉnh Thanh Hóa",
+    "wards": ["Phường Hạc Thành", "Phường Quảng Phú", "Phường Đông Quang", "Phường Hàm Rồng", "Phường Sầm Sơn", "Phường Bỉm Sơn", "Phường Nghi Sơn", "Xã Hoằng Hóa", "Xã Quảng Xương", "Xã Thọ Xuân"]
+  },
+  {
+    "name": "Tỉnh Tuyên Quang",
+    "wards": ["Phường Minh Xuân", "Phường Nông Tiến", "Phường An Tường", "Phường Hà Giang", "Phường Ngọc Đường", "Xã Sơn Dương", "Xã Yên Sơn", "Xã Chiêm Hóa"]
+  },
+  {
+    "name": "Tỉnh Vĩnh Long",
+    "wards": ["Phường Long Châu", "Phường Phước Hậu", "Phường Tân Ngãi", "Phường Bình Minh", "Phường Bến Tre", "Phường An Hội", "Phường Trà Vinh", "Phường Nguyệt Hóa", "Xã Long Hồ", "Xã Vũng Liêm", "Xã Châu Thành"]
+  }
+]

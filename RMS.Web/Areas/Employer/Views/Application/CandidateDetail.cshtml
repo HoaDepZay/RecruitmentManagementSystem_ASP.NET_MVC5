@@ -1,0 +1,337 @@
+﻿@model RMS.Web.Areas.Employer.ViewModels.EmployerCandidateDetailViewModel
+@{
+    Layout = "~/Areas/Employer/Views/Shared/_EmployerLayout.cshtml";
+    ViewData["Title"] = $"Hồ sơ ứng viên: {Model.FullName}";
+    string fallbackAvatar = $"https://ui-avatars.com/api/?name={System.Net.WebUtility.UrlEncode(Model.FullName ?? "UV")}&background=2563eb&color=fff&size=128";
+    string resolvedAvatar = RMS.Web.Helpers.MediaUrlHelper.Resolve(Model.AvatarUrl) ?? fallbackAvatar;
+    string resolvedAppliedCv = RMS.Web.Helpers.MediaUrlHelper.Resolve(Model.AppliedCvUrl) ?? Model.AppliedCvUrl;
+    string desiredLocation = !string.IsNullOrWhiteSpace(Model.DesiredProvince)
+        ? (string.IsNullOrWhiteSpace(Model.DesiredWard) ? Model.DesiredProvince : $"{Model.DesiredWard}, {Model.DesiredProvince}")
+        : (!string.IsNullOrWhiteSpace(Model.DesiredLocationName) ? Model.DesiredLocationName : "Chưa cập nhật");
+}
+
+<div class="space-y-6" x-data="interviewDetailHandler()">
+    <!-- Breadcrumb & Back -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <a href="/Employer/Candidates" class="hover:text-primary transition flex items-center gap-1">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Danh sách ứng viên</span>
+            </a>
+            <span>/</span>
+            <a href="/Employer/Job/Candidates/@Model.JobId" class="hover:text-primary transition truncate max-w-[200px]">@Model.JobTitle</a>
+            <span>/</span>
+            <span class="text-slate-800 font-bold">@Model.FullName</span>
+        </div>
+
+        <a href="/Employer/Job/Candidates/@Model.JobId" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition self-start sm:self-auto">
+            <i data-lucide="users" class="w-3.5 h-3.5 text-primary"></i>
+            <span>Xem tất cả ứng viên của tin này</span>
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-sm font-semibold text-emerald-800 flex items-center gap-2">
+            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i>
+            <span>@TempData["Success"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-sm font-semibold text-rose-800 flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600"></i>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
+
+    <!-- Candidate Header Card -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="flex items-start sm:items-center gap-5">
+                <img src="@resolvedAvatar" onerror="this.onerror=null;this.src='@fallbackAvatar';" alt="@Model.FullName"
+                     class="w-20 h-20 rounded-full border-4 border-white shadow-md object-cover bg-white flex-shrink-0" />
+                <div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h1 class="text-2xl font-black text-slate-900">@Model.FullName</h1>
+                        @if (Model.JobSearchStatus)
+                        {
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đang tìm việc</span>
+                        }
+                        else
+                        {
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">Tạm ngưng tìm việc</span>
+                        }
+                    </div>
+                    <p class="text-sm font-semibold text-primary mt-1">
+                        @(string.IsNullOrWhiteSpace(Model.Headline) ? "Ứng viên chưa cập nhật tiêu đề nghề nghiệp" : Model.Headline)
+                    </p>
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 mt-3 font-medium">
+                        <span class="flex items-center gap-1.5"><i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i> @Model.Email</span>
+                        <span class="flex items-center gap-1.5"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> @(string.IsNullOrWhiteSpace(Model.Phone) ? "Chưa cung cấp" : Model.Phone)</span>
+                        <span class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i> Ứng tuyển lúc: @Model.AppliedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ATS Actions -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                @if (Model.ApplicationStatus == "PENDING")
+                {
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Chờ duyệt</span>
+                }
+                else if (Model.ApplicationStatus == "VIEWED")
+                {
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Đã xem hồ sơ</span>
+                }
+                else if (Model.ApplicationStatus == "INTERVIEW")
+                {
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đã mời phỏng vấn</span>
+                }
+                else
+                {
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Từ chối</span>
+                }
+
+                @if (Model.ApplicationStatus != "INTERVIEW")
+                {
+                    <button type="button" x-on:click="showInterviewModal = true" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                        <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        <span>Mời phỏng vấn</span>
+                    </button>
+                }
+                @if (Model.ApplicationStatus != "REJECTED")
+                {
+                    <button type="button" x-on:click="showRejectModal = true" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition">
+                        <i data-lucide="user-x" class="w-4 h-4"></i>
+                        <span>Từ chối</span>
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Main 2-Column Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left 2 Columns: Full Profile Info -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- 1. Thông tin ứng tuyển & Thư giới thiệu -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
+                    <i data-lucide="briefcase" class="w-5 h-5 text-primary"></i>
+                    <span>Thông tin ứng tuyển</span>
+                </h2>
+                <div class="p-4 bg-blue-50/50 border border-blue-100 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Vị trí ứng tuyển</p>
+                        <a href="/Employer/Job/Candidates/@Model.JobId" class="text-sm font-bold text-primary hover:underline">@Model.JobTitle</a>
+                    </div>
+                    @if (!string.IsNullOrEmpty(resolvedAppliedCv) && resolvedAppliedCv != "#")
+                    {
+                        <a href="@resolvedAppliedCv" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition shadow-sm flex-shrink-0">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span>Xem CV đã nộp (@Model.AppliedCvName)</span>
+                        </a>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CoverLetter))
+                {
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Thư giới thiệu (Cover Letter)</p>
+                        <div class="p-4 bg-slate-50 rounded-xl text-sm text-slate-700 leading-relaxed whitespace-pre-line border border-slate-100">@Model.CoverLetter</div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.EmployerNote))
+                {
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Ghi chú tuyển dụng / Lịch phỏng vấn</p>
+                        <div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs text-emerald-900 leading-relaxed whitespace-pre-line">@Model.EmployerNote</div>
+                    </div>
+                }
+            </div>
+
+            <!-- 2. Kỹ năng chuyên môn -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <i data-lucide="award" class="w-5 h-5 text-primary"></i>
+                    <span>Kỹ năng chuyên môn</span>
+                </h2>
+                @if (Model.Skills.Any())
+                {
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (var s in Model.Skills)
+                        {
+                            <span class="px-3.5 py-1.5 bg-blue-50 text-blue-700 border border-blue-200/70 rounded-xl text-xs font-bold">@s.SkillName</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-xs text-slate-400 italic">Ứng viên chưa cập nhật danh sách kỹ năng.</p>
+                }
+            </div>
+
+            <!-- 3. Kinh nghiệm làm việc -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <i data-lucide="layers" class="w-5 h-5 text-primary"></i>
+                    <span>Kinh nghiệm làm việc</span>
+                </h2>
+                @if (Model.Experiences.Any())
+                {
+                    <div class="space-y-4">
+                        @foreach (var exp in Model.Experiences)
+                        {
+                            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="font-bold text-sm text-slate-900">@exp.Position</h4>
+                                    <span class="text-xs font-semibold text-slate-500">
+                                        @exp.StartDate.ToString("MM/yyyy") - @(exp.EndDate.HasValue ? exp.EndDate.Value.ToString("MM/yyyy") : "Hiện tại")
+                                    </span>
+                                </div>
+                                <p class="text-xs font-semibold text-primary mt-0.5">@exp.CompanyName</p>
+                                @if (!string.IsNullOrWhiteSpace(exp.Description))
+                                {
+                                    <p class="text-xs text-slate-600 mt-2 leading-relaxed whitespace-pre-line">@exp.Description</p>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-xs text-slate-400 italic">Ứng viên chưa cập nhật kinh nghiệm làm việc chi tiết trên hồ sơ.</p>
+                }
+            </div>
+
+            <!-- 4. Học vấn -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <i data-lucide="graduation-cap" class="w-5 h-5 text-primary"></i>
+                    <span>Trình độ học vấn</span>
+                </h2>
+                @if (Model.Educations.Any())
+                {
+                    <div class="space-y-3">
+                        @foreach (var edu in Model.Educations)
+                        {
+                            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="font-bold text-sm text-slate-900">@edu.SchoolName</h4>
+                                    <span class="text-xs font-semibold text-slate-500">
+                                        @edu.StartDate.ToString("MM/yyyy") - @(edu.EndDate.HasValue ? edu.EndDate.Value.ToString("MM/yyyy") : "Hiện tại")
+                                    </span>
+                                </div>
+                                <p class="text-xs font-semibold text-slate-600 mt-0.5">@edu.Major</p>
+                                @if (!string.IsNullOrWhiteSpace(edu.Description))
+                                {
+                                    <p class="text-xs text-slate-500 mt-1">@edu.Description</p>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-xs text-slate-400 italic">Ứng viên chưa cập nhật thông tin học vấn trên hồ sơ.</p>
+                }
+            </div>
+        </div>
+
+        <!-- Right Column: Career Expectation & All CVs -->
+        <div class="space-y-6">
+            <!-- Kỳ vọng nghề nghiệp -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <i data-lucide="compass" class="w-5 h-5 text-primary"></i>
+                    <span>Kỳ vọng nghề nghiệp</span>
+                </h2>
+                <dl class="space-y-3.5 text-xs">
+                    <div>
+                        <dt class="font-bold text-slate-400 uppercase tracking-wider text-[10px] mb-0.5">Mức lương mong muốn</dt>
+                        <dd class="font-bold text-emerald-700 text-sm">
+                            @if (Model.DesiredSalaryMin.HasValue || Model.DesiredSalaryMax.HasValue)
+                            {
+                                <span>@(Model.DesiredSalaryMin?.ToString("N0") ?? "0") - @(Model.DesiredSalaryMax?.ToString("N0") ?? "Thỏa thuận") VNĐ</span>
+                            }
+                            else
+                            {
+                                <span class="text-slate-500 font-medium">Chưa cập nhật</span>
+                            }
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="font-bold text-slate-400 uppercase tracking-wider text-[10px] mb-0.5">Hình thức làm việc</dt>
+                        <dd class="font-semibold text-slate-800">@(string.IsNullOrWhiteSpace(Model.DesiredJobType) ? "Chưa cập nhật" : Model.DesiredJobType)</dd>
+                    </div>
+                    <div>
+                        <dt class="font-bold text-slate-400 uppercase tracking-wider text-[10px] mb-0.5">Địa điểm mong muốn</dt>
+                        <dd class="font-semibold text-slate-800">@desiredLocation</dd>
+                    </div>
+                    <div>
+                        <dt class="font-bold text-slate-400 uppercase tracking-wider text-[10px] mb-0.5">Ngành nghề mong muốn</dt>
+                        <dd class="font-semibold text-slate-800">@(string.IsNullOrWhiteSpace(Model.DesiredCategoryName) ? "Chưa cập nhật" : Model.DesiredCategoryName)</dd>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.CareerSummary))
+                    {
+                        <div>
+                            <dt class="font-bold text-slate-400 uppercase tracking-wider text-[10px] mb-0.5">Định hướng bản thân</dt>
+                            <dd class="text-slate-600 leading-relaxed whitespace-pre-line">@Model.CareerSummary</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+
+            <!-- Danh sách tất cả CV trên hệ thống -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <i data-lucide="folder-open" class="w-5 h-5 text-primary"></i>
+                    <span>Tất cả CV trên hệ thống (@Model.AllCvs.Count)</span>
+                </h2>
+                @if (Model.AllCvs.Any())
+                {
+                    <div class="space-y-2.5">
+                        @foreach (var cv in Model.AllCvs)
+                        {
+                            var cvHref = RMS.Web.Helpers.MediaUrlHelper.Resolve(cv.FileUrl) ?? cv.FileUrl;
+                            <div class="p-3 rounded-xl border @(cv.Id == Model.AppliedCvId ? "border-blue-300 bg-blue-50/40" : "border-slate-200 bg-slate-50/50") flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-slate-800 truncate">@cv.CvName</p>
+                                    <p class="text-[11px] text-slate-400">
+                                        @cv.CreatedAt.ToString("dd/MM/yyyy")
+                                        @if (cv.Id == Model.AppliedCvId)
+                                        {
+                                            <span class="text-primary font-bold ml-1">• CV đã nộp</span>
+                                        }
+                                    </p>
+                                </div>
+                                <a href="@cvHref" target="_blank" class="px-3 py-1.5 bg-white border border-slate-200 hover:border-primary hover:text-primary rounded-lg text-xs font-bold text-slate-700 transition flex-shrink-0">
+                                    Xem CV
+                                </a>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-xs text-slate-400 italic">Không có CV nào khác.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/EmployerCandidateModals/Default.cshtml", Model)
+</div>
+
+@section Scripts {
+<script src="~/js/employer-candidate-detail.js"></script>
+<script>
+    window.interviewDetailHandler = (function (factory) {
+        return function () {
+            return factory('@Html.Raw((Model.CompanyAddress ?? "").Replace("'", "\\'"))');
+        };
+    })(window.interviewDetailHandler);
+</script>
+}

@@ -1,0 +1,98 @@
+﻿<!-- MODAL ĐĂNG NHẬP -->
+<div x-show="showLogin" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" style="display: none;" x-transition>
+    <div x-on:click.outside="showLogin = false" class="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full relative border border-slate-100">
+        <button x-on:click="showLogin = false" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div class="mb-6">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-[#00b14f] flex items-center justify-center mb-3">
+                <i data-lucide="log-in" class="w-6 h-6"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 tracking-tight">Chào mừng trở lại!</h2>
+            <p class="text-xs text-slate-500 mt-1">Đăng nhập để tiếp tục ứng tuyển và tìm kiếm cơ hội.</p>
+        </div>
+        <form action="/Auth/Login" method="post" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
+                <div class="relative rounded-xl shadow-2xs">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input type="email" name="email" required placeholder="Nhập email của bạn" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/40 focus:border-primary focus:outline-none text-sm text-slate-800 transition" />
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mật khẩu</label>
+                <div class="relative rounded-xl shadow-2xs">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input type="password" name="password" required placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/40 focus:border-primary focus:outline-none text-sm text-slate-800 transition" />
+                </div>
+            </div>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-[#00b14f] text-white font-bold py-2.5 rounded-xl hover:bg-[#009643] transition shadow-xs">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span>Đăng Nhập</span>
+            </button>
+        </form>
+        <div class="mt-4">
+            @Html.Partial("~/Views/Shared/Components/GoogleAuthButton/Default.cshtml", new RMS.Web.ViewComponents.GoogleAuthButtonModel {
+                Label = "Tiếp tục với Google",
+                Compact = true
+            })
+        </div>
+        <p class="text-center text-xs text-slate-500 mt-5 border-t border-slate-100 pt-4">Chưa có tài khoản? <button type="button" x-on:click="showLogin = false; showRegister = true" class="text-primary font-bold hover:underline">Đăng ký ngay</button></p>
+    </div>
+</div>
+
+<!-- MODAL ĐĂNG KÝ -->
+<div x-show="showRegister" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" style="display: none;" x-transition>
+    <div x-on:click.outside="showRegister = false" class="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full relative border border-slate-100">
+        <button x-on:click="showRegister = false" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div class="mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-[#00b14f] flex items-center justify-center mb-3">
+                <i data-lucide="user-plus" class="w-6 h-6"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 tracking-tight">Tạo tài khoản mới</h2>
+            <p class="text-xs text-slate-500 mt-1">Đăng ký thành viên để khám phá các cơ hội nghề nghiệp tốt nhất.</p>
+        </div>
+        <div class="flex p-1 bg-slate-100 rounded-xl mb-5">
+            <button x-on:click="regRole = 'Candidate'" :class="regRole === 'Candidate' ? 'bg-white shadow text-primary font-bold' : 'text-slate-500 hover:text-slate-700'" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition">
+                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                <span>Ứng viên</span>
+            </button>
+            <button x-on:click="regRole = 'Employer'" :class="regRole === 'Employer' ? 'bg-white shadow text-primary font-bold' : 'text-slate-500 hover:text-slate-700'" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition">
+                <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                <span>Nhà tuyển dụng</span>
+            </button>
+        </div>
+        <form action="/Auth/Register" method="post" class="space-y-4">
+            <input type="hidden" name="role" x-model="regRole" />
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
+                <div class="relative rounded-xl shadow-2xs">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input type="email" name="email" required placeholder="Nhập email của bạn" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/40 focus:border-primary focus:outline-none text-sm text-slate-800 transition" />
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mật khẩu</label>
+                <div class="relative rounded-xl shadow-2xs">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                    </div>
+                    <input type="password" name="password" required placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/40 focus:border-primary focus:outline-none text-sm text-slate-800 transition" />
+                </div>
+            </div>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-[#00b14f] text-white font-bold py-2.5 rounded-xl hover:bg-[#009643] transition shadow-xs">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span x-text="regRole === 'Candidate' ? 'Đăng ký Tìm Việc' : 'Đăng ký Tuyển Dụng'"></span>
+            </button>
+        </form>
+        <p class="text-center text-xs text-slate-500 mt-5 border-t border-slate-100 pt-4">Đã có tài khoản? <button type="button" x-on:click="showRegister = false; showLogin = true" class="text-primary font-bold hover:underline">Đăng nhập ngay</button></p>
+    </div>
+</div>

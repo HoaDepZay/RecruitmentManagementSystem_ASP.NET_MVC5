@@ -1,0 +1,165 @@
+﻿@model RMS.BLL.DTOs.TargetReportDetailDto
+@using System.Security.Claims
+@{ var PermissionService = System.Web.Mvc.DependencyResolver.Current.GetService<RMS.BLL.Services.IPermissionService>(); }
+@{
+    ViewData["Title"] = $"Chi tiết Báo cáo: {Model.TargetTitle}";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+
+    int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int uid);
+    bool canResolve = uid > 0 && PermissionService.HasPermission(uid, "REPORT.RESOLVE");
+    bool canBlacklist = uid > 0 && PermissionService.HasPermission(uid, "REPORT.BLACKLIST_COMPANY");
+}
+
+<div class="space-y-6" x-data="{ lightboxUrl: null }">
+    <div class="flex items-center justify-between">
+        <a href="/Admin/JobReport" class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-indigo-600 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Quay lại Danh sách Báo cáo</span>
+        </a>
+    </div>
+
+    <!-- Target Summary Card -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold @(Model.TargetType == "COMPANY" ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-700")">
+                        @(Model.TargetType == "COMPANY" ? "Doanh nghiệp" : "Tin tuyển dụng")
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold @(Model.TargetStatus == "UNDER_REVIEW" ? "bg-amber-100 text-amber-800" : Model.TargetStatus == "BLOCKED" ? "bg-rose-100 text-rose-700" : "bg-emerald-50 text-emerald-700")">
+                        Trạng thái: @Model.TargetStatus
+                    </span>
+                    @if (Model.PriorResolvedViolations > 0)
+                    {
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700">
+                            Đã từng vi phạm @Model.PriorResolvedViolations lần trước đây
+                        </span>
+                    }
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-900">@Model.TargetTitle</h1>
+                <div class="text-xs text-slate-500 space-y-1">
+                    <p>Công ty: <strong class="text-slate-800">@Model.CompanyName</strong> • MST: <span class="font-mono">@(Model.CompanyTaxCode ?? "N/A")</span> • Trạng thái DN: <strong>@Model.CompanyStatus</strong></p>
+                    <p>Tin đang mở của công ty: <strong>@Model.ActiveJobCount</strong> • Báo cáo chờ xử lý: <strong class="text-rose-600">@Model.PendingCount</strong> • Tổng trọng số chờ duyệt: <strong>@Model.TotalTrustWeight</strong></p>
+                </div>
+            </div>
+
+            <!-- 3-Level Moderation Actions -->
+            @if (canResolve || canBlacklist)
+            {
+                <div class="w-full lg:w-[420px] bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
+                    <p class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Quy trình Xử lý 3 Cấp độ</p>
+                    <textarea id="adminModerationNote" rows="2" placeholder="Nhập ghi chú kiểm duyệt / lý do xử lý (sẽ gửi tới NTD & ứng viên)..."
+                              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"></textarea>
+
+                    <div class="flex flex-wrap gap-2">
+                        @if (canResolve && Model.TargetType == "JOB")
+                        {
+                            <form method="post" action="/Admin/JobReport/BlockJob" onsubmit="this.adminNote.value = document.getElementById('adminModerationNote').value;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="jobId" value="@Model.TargetId" />
+                                <input type="hidden" name="adminNote" value="" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+                                    Mức 1: Khóa tin lẻ
+                                </button>
+                            </form>
+                        }
+
+                        @if (canBlacklist && Model.CompanyId.HasValue)
+                        {
+                            <form method="post" action="/Admin/JobReport/BlockCompanyCascade"
+                                  onsubmit="this.adminNote.value = document.getElementById('adminModerationNote').value; return confirm('XÁC NHẬN MỨC 2: Khóa toàn bộ doanh nghiệp, khóa tất cả tin tuyển dụng, gỡ gói/đề xuất và đưa MST/Domain vào Blacklist?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="companyId" value="@Model.CompanyId.Value" />
+                                <input type="hidden" name="returnType" value="@Model.TargetType" />
+                                <input type="hidden" name="returnId" value="@Model.TargetId" />
+                                <input type="hidden" name="addBlacklist" value="true" />
+                                <input type="hidden" name="adminNote" value="" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                                    Mức 2: Khóa DN &amp; Blacklist
+                                </button>
+                            </form>
+                        }
+
+                        @if (canResolve)
+                        {
+                            <form method="post" action="/Admin/JobReport/Dismiss" onsubmit="this.adminNote.value = document.getElementById('adminModerationNote').value;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="targetType" value="@Model.TargetType" />
+                                <input type="hidden" name="targetId" value="@Model.TargetId" />
+                                <input type="hidden" name="adminNote" value="" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
+                                    Mức 3: Bác bỏ / Khôi phục
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Individual Reports & Evidence Gallery -->
+    <div class="space-y-4">
+        <h2 class="text-base font-extrabold text-slate-900">Chi tiết các đơn phản ánh (@Model.Reports.Count)</h2>
+        @foreach (var r in Model.Reports)
+        {
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold @(r.IsScamCategory ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700")">@r.ReasonLabel</span>
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700">Trọng số: +@r.TrustWeight</span>
+                        @if (r.IsHighRisk)
+                        {
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600">Từ khóa rủi ro</span>
+                        }
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold @(r.Status == "RESOLVED" ? "bg-emerald-50 text-emerald-700" : r.Status == "DISMISSED" ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-700")">@r.Status</span>
+                    </div>
+                    <span class="text-xs text-slate-400">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+
+                <div class="text-xs text-slate-500 flex flex-wrap gap-4">
+                    <span>Người báo cáo: <strong class="text-slate-800">@r.ReporterName</strong> (@r.ReporterEmail)</span>
+                    @if (!string.IsNullOrWhiteSpace(r.SuspectContact))
+                    {
+                        <span>Liên hệ đối tượng: <strong class="text-rose-700 font-mono">@r.SuspectContact</strong></span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.MatchedKeywords))
+                    {
+                        <span>Từ khóa phát hiện: <strong class="text-amber-700">@r.MatchedKeywords</strong></span>
+                    }
+                </div>
+
+                <p class="text-sm text-slate-700 whitespace-pre-line bg-slate-50 p-3.5 rounded-xl border border-slate-100">@r.Description</p>
+
+                @if (r.Evidences.Any())
+                {
+                    <div>
+                        <p class="text-xs font-bold text-slate-600 mb-2">Ảnh bằng chứng đính kèm (@r.Evidences.Count):</p>
+                        <div class="flex flex-wrap gap-3">
+                            @foreach (var ev in r.Evidences)
+                            {
+                                var url = $"/ReportEvidence/View/{ev.Id}";
+                                <button type="button" @@click="lightboxUrl = '@url'" class="group relative w-28 h-28 rounded-xl overflow-hidden border border-slate-200 hover:border-indigo-500 transition shadow-2xs">
+                                    <img src="@url" alt="@ev.FileName" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(r.AdminNote))
+                {
+                    <div class="text-xs text-slate-600 bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
+                        <strong>Ghi chú xử lý (@(r.ActionTaken ?? r.Status)):</strong> @r.AdminNote
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div x-show="lightboxUrl" x-cloak @@click="lightboxUrl = null"
+         class="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4" style="display:none;">
+        <img :src="lightboxUrl" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl border border-white/10" @@click.stop />
+    </div>
+</div>

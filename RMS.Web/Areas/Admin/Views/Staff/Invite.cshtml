@@ -1,0 +1,76 @@
+﻿@model RMS.BLL.DTOs.InviteStaffDto
+@using RMS.BLL.DTOs
+@using RMS.Core.Entities
+@using RMS.Web.ViewModels
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Mời nhân viên NexusTalent";
+    var groups = ViewBag.Groups as List<PermissionGroupDto> ?? new List<PermissionGroupDto>();
+    var perms = ViewBag.Permissions as List<Permission> ?? new List<Permission>();
+}
+
+<div class="space-y-6">
+    <a href="/Admin/Staff" class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Quay lại Danh sách Nhân sự</span>
+    </a>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-6 h-6 text-indigo-600"></i>
+                <span>Mời Nhân viên Nội bộ NexusTalent</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Hệ thống sẽ gửi email kèm liên kết kích hoạt (hiệu lực <b>48 giờ</b>). Lưu ý: Không thể mời email đang thuộc tài khoản Nhà tuyển dụng hoặc Ứng viên.
+            </p>
+        </div>
+
+        <form method="POST" action="/Admin/Staff/Invite" class="space-y-6">
+            @Html.AntiForgeryToken()
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Email nhân viên *</label>
+                    <input type="email" name="Email" value="@Model.Email" required placeholder="nhanvien@nexustalent.vn"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Họ và tên *</label>
+                    <input type="text" name="FullName" value="@Model.FullName" required placeholder="Nguyễn Văn A"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Ghi chú bộ phận (tham khảo)</label>
+                    <input type="text" name="DepartmentNote" value="@Model.DepartmentNote" placeholder="VD: Team Kiểm duyệt / Growth"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500" />
+                </div>
+            </div>
+
+            <!-- Nhóm quyền & Quyền lẻ ban đầu (Component dùng chung) -->
+            <div class="pt-4 border-t border-slate-100">
+                @Html.Partial("~/Views/Shared/Components/PermissionMatrix/Default.cshtml", new PermissionMatrixViewModel {
+                    Permissions = perms,
+                    Groups = groups,
+                    ShowGroups = true,
+                    ShowDelegateColumn = true,
+                    GroupSectionTitle = "1. Chọn Nhóm quyền ban đầu",
+                    PermissionSectionTitle = "2. Quyền lẻ bổ sung & Quyền Ủy quyền (tùy chọn)",
+                    GroupInputName = "GroupIds",
+                    PermissionInputName = "PermissionIds",
+                    DelegateInputName = "DelegatablePermissionIds"
+                })
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <a href="/Admin/Staff" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</a>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Gửi Email Mời Nhân viên</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

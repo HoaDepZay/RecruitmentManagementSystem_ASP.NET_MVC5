@@ -1,0 +1,132 @@
+@model RMS.Web.ViewModels.JobAlertIndexViewModel
+@{
+    ViewData["Title"] = "Thông báo việc làm (Job Alerts)";
+    if (User.IsInRole("Candidate") || User.IsInRole("CANDIDATE"))
+    {
+        Layout = "~/Areas/Candidate/Views/Shared/_CandidateLayout.cshtml";
+    }
+}
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8" x-data="{
+    async toggleAlert(id) {
+        const res = await fetch('/JobAlert/Toggle/' + id, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    },
+    async deleteAlert(id) {
+        if (!confirm('Bạn có chắc chắn muốn xóa thông báo việc làm này?')) return;
+        const res = await fetch('/JobAlert/Delete/' + id, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    }
+}">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-200">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="bell-ring" class="w-6 h-6 text-primary"></i>
+                <span>Thông báo việc làm tự động</span>
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">Hệ thống sẽ tự động quét và gửi thông báo khi có việc làm mới khớp tiêu chí của bạn.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="text-xs font-bold px-3 py-1.5 rounded-xl border @(Model.CanCreateMore ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200")">
+                Đang kích hoạt: @Model.ActiveAlertCount/@Model.MaxAlerts
+            </span>
+            @if (Model.CanCreateMore)
+            {
+                <a href="/JobAlert/Create" class="inline-flex items-center gap-1.5 bg-[#00b14f] text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-[#009643] transition shadow-xs">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Tạo Alert mới</span>
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (!Model.Alerts.Any())
+    {
+        <div class="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+            <div class="w-16 h-16 rounded-2xl bg-blue-100/60 text-primary flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="bell-plus" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Bạn chưa thiết lập thông báo việc làm nào</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Tạo alert với tiêu chí ngành nghề, địa điểm và mức lương mong muốn ngay.</p>
+            <a href="/JobAlert/Create" class="inline-flex items-center gap-2 bg-[#00b14f] text-white font-bold px-5 py-2.5 rounded-xl hover:bg-[#009643] transition text-sm shadow-xs">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Tạo Job Alert ngay</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-4">
+            @foreach (var alert in Model.Alerts)
+            {
+                <div class="p-5 border rounded-2xl transition bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 @(alert.IsActive ? "border-slate-200 hover:border-blue-300" : "border-slate-100 bg-slate-50/50 opacity-70")">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="text-base font-bold text-slate-900">@alert.AlertName</h3>
+                            <span class="text-2xs font-bold px-2 py-0.5 rounded-md @(alert.IsActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600")">
+                                @(alert.IsActive ? "Đang hoạt động" : "Đã tạm dừng")
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                            @if (!string.IsNullOrEmpty(alert.Keywords))
+                            {
+                                <span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
+                                    <i data-lucide="tag" class="w-3 h-3"></i>
+                                    Từ khóa: @alert.Keywords
+                                </span>
+                            }
+                            @if (!string.IsNullOrEmpty(alert.CategoryName))
+                            {
+                                <span class="bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
+                                    <i data-lucide="layers" class="w-3 h-3"></i>
+                                    @alert.CategoryName
+                                </span>
+                            }
+                            @if (!string.IsNullOrEmpty(alert.LocationName))
+                            {
+                                <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i>
+                                    @alert.LocationName
+                                </span>
+                            }
+                            @if (alert.SalaryMin.HasValue || alert.SalaryMax.HasValue)
+                            {
+                                <span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg font-semibold">
+                                    @(alert.SalaryMin?.ToString("N0") ?? "0") - @(alert.SalaryMax?.ToString("N0") ?? "...") đ
+                                </span>
+                            }
+                            @if (!string.IsNullOrEmpty(alert.JobType))
+                            {
+                                <span class="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg font-semibold">
+                                    @alert.JobType
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                        <a href="/JobAlert/Matches/@alert.Id" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition">
+                            <i data-lucide="briefcase-business" class="w-4 h-4"></i>
+                            <span>Xem việc phù hợp</span>
+                        </a>
+                        <button type="button" x-on:click="toggleAlert(@alert.Id)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition @(alert.IsActive ? "border-amber-200 text-amber-700 hover:bg-amber-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50")">
+                            @(alert.IsActive ? "Tạm dừng" : "Kích hoạt")
+                        </button>
+                        <button type="button" x-on:click="deleteAlert(@alert.Id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition border border-slate-200" title="Xóa">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

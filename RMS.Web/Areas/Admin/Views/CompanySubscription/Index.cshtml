@@ -1,0 +1,334 @@
+﻿@using RMS.BLL.DTOs
+@using RMS.Core.Entities
+@{
+    ViewData["Title"] = "Quản lý Subscription Doanh nghiệp";
+    string tab = ViewBag.Tab as string ?? "subscriptions";
+    string currentStatus = ViewBag.CurrentStatus as string ?? "";
+    string search = ViewBag.Search as string ?? "";
+    var summary = ViewBag.Summary as SubscriptionRevenueSummaryDto ?? new SubscriptionRevenueSummaryDto();
+    var plans = ViewBag.Plans as List<SubscriptionPlanDto> ?? new List<SubscriptionPlanDto>();
+    var companies = ViewBag.Companies as List<Company> ?? new List<Company>();
+    var subs = ViewBag.Subscriptions as List<CompanySubscriptionDto> ?? new List<CompanySubscriptionDto>();
+    var txns = ViewBag.Transactions as List<SubscriptionTransactionDto> ?? new List<SubscriptionTransactionDto>();
+}
+
+<div class="space-y-6" x-data="{
+    showGrantModal: false,
+    showSubDetail: false,
+    selectedSub: null,
+    showTxnDetail: false,
+    selectedTxn: null,
+    openSubDetail(sub) {
+        this.selectedSub = sub;
+        this.showSubDetail = true;
+    },
+    openTxnDetail(txn) {
+        this.selectedTxn = txn;
+        this.showTxnDetail = true;
+    }
+}">
+    <!-- Header -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="credit-card" class="w-6 h-6 text-indigo-600"></i>
+                <span>Quản lý Subscription &amp; Giao dịch Nâng cấp</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Theo dõi gói cước đang hoạt động của Nhà tuyển dụng, duyệt yêu cầu thanh toán và cấp lượt Đẩy Top.</p>
+        </div>
+        <button type="button" @@click="showGrantModal = true" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="gift" class="w-4 h-4"></i>
+            <span>Cấp gói / Tặng Boost</span>
+        </button>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Revenue & Usage KPI -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Doanh thu tháng này</p>
+            <h3 class="text-2xl font-black text-indigo-700 mt-1">@summary.MonthlyRevenue.ToString("N0") đ</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng doanh thu</p>
+            <h3 class="text-2xl font-black text-emerald-700 mt-1">@summary.TotalRevenue.ToString("N0") đ</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">NTD đang dùng gói trả phí</p>
+            <h3 class="text-2xl font-black text-slate-900 mt-1">@summary.ActivePaidSubscriptions</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Giao dịch chờ duyệt</p>
+            <h3 class="text-2xl font-black text-amber-600 mt-1">@summary.PendingTransactionsCount</h3>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            <a href="/Admin/CompanySubscription?tab=subscriptions" class="px-4 py-2 rounded-lg transition @(tab != "transactions" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">
+                Gói đang dùng (@subs.Count)
+            </a>
+            <a href="/Admin/CompanySubscription?tab=transactions" class="px-4 py-2 rounded-lg transition @(tab == "transactions" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">
+                Giao dịch / Duyệt nâng cấp (@summary.PendingTransactionsCount chờ)
+            </a>
+        </div>
+
+        <form method="GET" action="/Admin/CompanySubscription" class="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="tab" value="@tab" />
+            <input type="text" name="search" value="@search" placeholder="Tìm tên công ty, MST..." class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold" />
+            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">Tìm</button>
+        </form>
+    </div>
+
+    @if (tab != "transactions")
+    {
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            @if (!subs.Any())
+            {
+                <div class="p-12 text-center text-slate-500 text-sm">Chưa có doanh nghiệp nào được cấp gói Subscription trả phí.</div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                            <tr>
+                                <th class="p-4">Doanh nghiệp</th>
+                                <th class="p-4">Gói dịch vụ</th>
+                                <th class="p-4">Lượt Đẩy Top còn</th>
+                                <th class="p-4">Hiệu lực</th>
+                                <th class="p-4">Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var s in subs)
+                            {
+                                <tr @@click='openSubDetail(@System.Text.Json.JsonSerializer.Serialize(new { id = s.Id, companyName = s.CompanyName, taxCode = s.TaxCode, planName = s.PlanName, remainingBoosts = s.RemainingBoosts, startDate = s.StartDate.ToString("dd/MM/yyyy"), endDate = s.EndDate.ToString("dd/MM/yyyy"), status = s.Status }))'
+                                    class="cursor-pointer hover:bg-indigo-50/40 transition group">
+                                    <td class="p-4">
+                                        <span class="font-bold text-slate-900 group-hover:text-indigo-700 transition block">@s.CompanyName</span>
+                                        <span class="text-xs text-slate-400">MST: @s.TaxCode</span>
+                                    </td>
+                                    <td class="p-4">
+                                        <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">@s.PlanName</span>
+                                    </td>
+                                    <td class="p-4 font-extrabold text-indigo-700">@s.RemainingBoosts lượt</td>
+                                    <td class="p-4 text-xs text-slate-600">
+                                        <div>Từ: @s.StartDate.ToString("dd/MM/yyyy")</div>
+                                        <div>Đến: @s.EndDate.ToString("dd/MM/yyyy")</div>
+                                    </td>
+                                    <td class="p-4">
+                                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold @(s.Status == "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")">@s.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            @if (!txns.Any())
+            {
+                <div class="p-12 text-center text-slate-500 text-sm">Chưa có giao dịch nào.</div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                            <tr>
+                                <th class="p-4">Mã GD / Doanh nghiệp</th>
+                                <th class="p-4">Gói đăng ký</th>
+                                <th class="p-4">Số tiền</th>
+                                <th class="p-4">Phương thức</th>
+                                <th class="p-4">Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var t in txns)
+                            {
+                                <tr @@click='openTxnDetail(@System.Text.Json.JsonSerializer.Serialize(new { id = t.Id, companyName = t.CompanyName, transactionCode = t.TransactionCode, createdAt = t.CreatedAt.ToString("dd/MM/yyyy HH:mm"), planName = t.PlanName, amount = t.Amount.ToString("N0") + " đ", paymentMethod = t.PaymentMethod, status = t.Status }))'
+                                    class="cursor-pointer hover:bg-indigo-50/40 transition group">
+                                    <td class="p-4">
+                                        <span class="font-bold text-slate-900 group-hover:text-indigo-700 transition block">@t.CompanyName</span>
+                                        <span class="text-xs font-mono text-slate-500">@t.TransactionCode | @t.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                                    </td>
+                                    <td class="p-4 font-bold text-indigo-700 text-xs">@t.PlanName</td>
+                                    <td class="p-4 font-black text-slate-900">@t.Amount.ToString("N0") đ</td>
+                                    <td class="p-4 text-xs text-slate-600">@t.PaymentMethod</td>
+                                    <td class="p-4">
+                                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold @(t.Status == "PAID" ? "bg-emerald-50 text-emerald-700" : (t.Status == "PENDING" ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700"))">
+                                            @t.Status
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+
+    @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+
+    <!-- Modal Grant Subscription -->
+    <div x-show="showGrantModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showGrantModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-black text-slate-900">Cấp gói / Tặng lượt Đẩy Top</h3>
+            <form action="@Url.Action("Grant", "CompanySubscription", new { area = "Admin" })" method="POST" class="space-y-3">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Doanh nghiệp</label>
+                    <select name="companyId" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold">
+                        @foreach (var c in companies)
+                        {
+                            <option value="@c.Id">@c.CompanyName (@c.TaxCode)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Gói dịch vụ</label>
+                    <select name="planId" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold">
+                        @foreach (var p in plans)
+                        {
+                            <option value="@p.Id">@p.Name (@p.BoostCreditsPerCycle lượt Boost / @p.DurationDays ngày)</option>
+                        }
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Số ngày (mặc định theo gói)</label>
+                        <input type="number" name="customDays" min="1" placeholder="30" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tặng thêm lượt Boost</label>
+                        <input type="number" name="bonusBoosts" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú</label>
+                    <input type="text" name="note" placeholder="Cấp gói đối tác chiến lược..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs" />
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" @@click="showGrantModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Cấp gói ngay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Subscription Detail -->
+    <div x-show="showSubDetail" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showSubDetail = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-black text-slate-900">Chi tiết Gói đang dùng</h3>
+                <button type="button" @@click="showSubDetail = false" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <template x-if="selectedSub">
+                <div class="space-y-3 text-sm">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase text-slate-400">Doanh nghiệp</span>
+                            <p class="font-bold text-slate-900" x-text="selectedSub.companyName"></p>
+                            <p class="text-xs text-slate-500">MST: <span x-text="selectedSub.taxCode"></span></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/60">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Gói dịch vụ</span>
+                                <p class="font-bold text-indigo-700" x-text="selectedSub.planName"></p>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Lượt Đẩy Top còn</span>
+                                <p class="font-extrabold text-indigo-700" x-text="selectedSub.remainingBoosts + ' lượt'"></p>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Ngày bắt đầu</span>
+                                <p class="font-semibold text-slate-700" x-text="selectedSub.startDate"></p>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Ngày kết thúc</span>
+                                <p class="font-semibold text-slate-700" x-text="selectedSub.endDate"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                        <template x-if="selectedSub.status === 'ACTIVE'">
+                            <form method="POST" :action="'/Admin/CompanySubscription/Cancel/' + selectedSub.id" onsubmit="return confirm('Hủy gói của doanh nghiệp này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">Hủy gói</button>
+                            </form>
+                        </template>
+                        <button type="button" @@click="showSubDetail = false" class="ml-auto px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- Modal Transaction Detail -->
+    <div x-show="showTxnDetail" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showTxnDetail = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-black text-slate-900">Chi tiết Giao dịch Nâng cấp</h3>
+                <button type="button" @@click="showTxnDetail = false" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <template x-if="selectedTxn">
+                <div class="space-y-3 text-sm">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase text-slate-400">Doanh nghiệp</span>
+                            <p class="font-bold text-slate-900" x-text="selectedTxn.companyName"></p>
+                            <p class="text-xs font-mono text-slate-500" x-text="selectedTxn.transactionCode + ' • ' + selectedTxn.createdAt"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/60">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Gói đăng ký</span>
+                                <p class="font-bold text-indigo-700" x-text="selectedTxn.planName"></p>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Số tiền</span>
+                                <p class="font-black text-slate-900" x-text="selectedTxn.amount"></p>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Phương thức</span>
+                                <p class="font-semibold text-slate-700" x-text="selectedTxn.paymentMethod"></p>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold uppercase text-slate-400">Trạng thái</span>
+                                <p class="font-bold text-slate-800" x-text="selectedTxn.status"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                        <template x-if="selectedTxn.status === 'PENDING'">
+                            <div class="flex items-center gap-2 mr-auto">
+                                <form method="POST" :action="'/Admin/CompanySubscription/ApproveTransaction/' + selectedTxn.id" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Duyệt kích hoạt</button>
+                                </form>
+                                <form method="POST" :action="'/Admin/CompanySubscription/RejectTransaction/' + selectedTxn.id" class="inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">Từ chối</button>
+                                </form>
+                            </div>
+                        </template>
+                        <button type="button" @@click="showTxnDetail = false" class="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,174 @@
+﻿@model RMS.BLL.DTOs.InvitationDetailDto
+@using RMS.BLL.DTOs
+@using RMS.Core.Entities
+@using System.Text.Json
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = $"Chi tiết Lời mời - {Model.FullName}";
+    var allGroups = ViewBag.AllGroups as List<PermissionGroupDto> ?? new List<PermissionGroupDto>();
+    var allPerms = ViewBag.AllPermissions as List<Permission> ?? new List<Permission>();
+    var directIds = Model.InitialPermissions.Select(p => p.PermissionId).ToHashSet();
+    var directDelegateIds = Model.InitialPermissions.Where(p => p.CanDelegate).Select(p => p.PermissionId).ToHashSet();
+    var groupPermsMap = allGroups.ToDictionary(
+        g => g.Id,
+        g => g.Items.Select(i => new { id = i.PermissionId, canDelegate = i.CanDelegate }).ToList()
+    );
+    bool canEdit = Model.Status == "PENDING" || Model.Status == "EXPIRED";
+}
+
+<div class="space-y-6" x-data='{
+    selectedGroupIds: @Html.Raw(JsonSerializer.Serialize(Model.GroupIds)),
+    groupMap: @Html.Raw(JsonSerializer.Serialize(groupPermsMap)),
+    isFromGroup(permId) {
+        return this.selectedGroupIds.some(gid => {
+            const items = this.groupMap[gid] || [];
+            return items.some(it => it.id === permId);
+        });
+    },
+    isDelegateFromGroup(permId) {
+        return this.selectedGroupIds.some(gid => {
+            const items = this.groupMap[gid] || [];
+            return items.some(it => it.id === permId && it.canDelegate);
+        });
+    }
+}'>
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="/Admin/Staff?tab=invitations" class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Quay lại Danh sách Lời mời</span>
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+            @if (Model.Status == "PENDING" || Model.Status == "EXPIRED")
+            {
+                <form method="POST" action="/Admin/Staff/ResendInvite/@Model.Id" class="inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Gửi lại Email mời (48h)</span>
+                    </button>
+                </form>
+            }
+            @if (Model.Status == "PENDING")
+            {
+                <form method="POST" action="/Admin/Staff/RevokeInvite/@Model.Id" class="inline" onsubmit="return confirm('Thu hồi lời mời này?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        <span>Thu hồi lời mời</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Summary Card -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl font-black text-slate-900">@Model.FullName</h1>
+                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold @(Model.Status == "PENDING" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-slate-100 text-slate-600")">
+                        @Model.Status
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                    Email: <b class="text-slate-700">@Model.Email</b>
+                    @if (!string.IsNullOrWhiteSpace(Model.DepartmentNote))
+                    {
+                        <span> • Bộ phận: <b class="text-slate-700">@Model.DepartmentNote</b></span>
+                    }
+                    <span> • Người mời: <b class="text-slate-700">@Model.InvitedByEmail</b></span>
+                    <span> • Hạn kích hoạt: <b class="text-slate-700">@Model.ExpiresAt.ToString("dd/MM/yyyy HH:mm")</b></span>
+                </p>
+            </div>
+        </div>
+        <p class="text-xs text-indigo-700 bg-indigo-50/70 border border-indigo-100 rounded-xl px-3.5 py-2.5">
+            Nhân viên chưa kích hoạt tài khoản. Bạn có thể điều chỉnh sẵn nhóm quyền &amp; quyền bên dưới; ngay khi nhân viên bấm link kích hoạt, hệ thống sẽ áp dụng cấu hình này.
+        </p>
+    </div>
+
+    <!-- Editable Initial Permissions -->
+    <form method="POST" action="/Admin/Staff/UpdateInvitationPermissions" class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-6">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="invitationId" value="@Model.Id" />
+
+        <div class="space-y-3">
+            <h2 class="text-sm font-bold text-slate-900">1. Nhóm quyền gán sẵn</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                @foreach (var g in allGroups.Where(x => x.IsActive))
+                {
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition"
+                           :class="selectedGroupIds.includes(@g.Id) ? 'border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'">
+                        <input type="checkbox" name="groupIds" value="@g.Id" x-model.number="selectedGroupIds" @(!canEdit ? "disabled" : "") class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+                        <div>
+                            <p class="text-xs font-bold text-slate-900">@g.Name</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">@g.Description (@g.Items.Count quyền)</p>
+                        </div>
+                    </label>
+                }
+            </div>
+        </div>
+
+        <div class="space-y-3 pt-4 border-t border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">2. Quyền lẻ &amp; Quyền Ủy quyền</h2>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase">
+                        <tr>
+                            <th class="p-3">Cụm</th>
+                            <th class="p-3">Quyền</th>
+                            <th class="p-3 text-center">Cấp quyền</th>
+                            <th class="p-3 text-center">Cho phép ủy quyền (CanDelegate)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var p in allPerms)
+                        {
+                            <tr class="transition-colors" :class="isFromGroup(@p.Id) ? 'bg-indigo-50/40' : 'hover:bg-slate-50/60'">
+                                <td class="p-3 font-mono text-[11px] text-slate-500">@p.ModuleGroup</td>
+                                <td class="p-3">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-slate-900">@p.Name</span>
+                                        <template x-if="isFromGroup(@p.Id)">
+                                            <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">Từ nhóm đã chọn</span>
+                                        </template>
+                                    </div>
+                                    <span class="block text-[11px] text-slate-400 font-mono">@p.Code</span>
+                                </td>
+                                <td class="p-3 text-center">
+                                    <template x-if="isFromGroup(@p.Id)">
+                                        <input type="checkbox" checked disabled class="rounded text-indigo-600 opacity-75 cursor-not-allowed" />
+                                    </template>
+                                    <template x-if="!isFromGroup(@p.Id)">
+                                        <input type="checkbox" name="permissionIds" value="@p.Id" @(directIds.Contains(p.Id) ? "checked" : "") @(!canEdit ? "disabled" : "") class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                    </template>
+                                </td>
+                                <td class="p-3 text-center">
+                                    <template x-if="isDelegateFromGroup(@p.Id)">
+                                        <input type="checkbox" checked disabled class="rounded text-amber-600 opacity-75 cursor-not-allowed" />
+                                    </template>
+                                    <template x-if="!isDelegateFromGroup(@p.Id)">
+                                        <input type="checkbox" name="delegatablePermissionIds" value="@p.Id" @(directDelegateIds.Contains(p.Id) ? "checked" : "") @(!canEdit ? "disabled" : "") class="rounded text-amber-600 focus:ring-amber-500" />
+                                    </template>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (canEdit)
+        {
+            <div class="flex justify-end pt-4 border-t border-slate-100">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                    Lưu cấu hình quyền lời mời
+                </button>
+            </div>
+        }
+    </form>
+</div>

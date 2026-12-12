@@ -1,0 +1,129 @@
+﻿@{
+    ViewBag.Title = "Tìm việc làm";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="w-full">
+    <!-- Search Section -->
+    <section class="w-full bg-surface-card shadow-sm mb-8">
+        <div class="max-w-[1200px] mx-auto px-4 py-8">
+            <h1 class="text-4xl font-bold text-text-primary mb-2">Khám phá công việc lý tưởng tiếp theo</h1>
+            <p class="text-text-secondary mb-6">Kết nối cơ hội việc làm xác thực từ các doanh nghiệp hàng đầu.</p>
+            
+            <div class="bg-surface-canvas p-4 rounded-xl shadow-sm flex flex-col md:flex-row gap-4">
+                <input class="flex-1 bg-surface-card rounded-lg px-4 py-3 border border-border-subtle focus:outline-none focus:border-primary" placeholder="Vị trí tuyển dụng, kỹ năng..." type="text" />
+                <button class="bg-primary text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-container">Tìm kiếm</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Job Feed Section -->
+    <section class="w-full max-w-[1200px] mx-auto px-4 pb-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Job List -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                
+                <!-- Single Job Card -->
+                <div class="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:-translate-y-1 transition-all cursor-pointer border-l-4 border-l-primary">
+                    <h3 class="font-bold text-lg text-primary">Senior Frontend Engineer (React/Next)</h3>
+                    <p class="text-text-secondary font-medium mt-1">VNG Tech Cloud</p>
+                    <div class="flex gap-2 mt-3">
+                        <span class="px-2 py-1 bg-status-published-bg text-status-published-text text-xs font-semibold rounded">30 - 45 triệu</span>
+                        <span class="px-2 py-1 bg-surface-subtle text-text-secondary text-xs rounded">HCM</span>
+                    </div>
+                </div>
+
+                <div class="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:-translate-y-1 transition-all cursor-pointer">
+                    <h3 class="font-bold text-lg text-text-primary">Backend Team Lead (Go/K8s)</h3>
+                    <p class="text-text-secondary font-medium mt-1">FPT Software</p>
+                    <div class="flex gap-2 mt-3">
+                        <span class="px-2 py-1 bg-status-published-bg text-status-published-text text-xs font-semibold rounded">45 - 60 triệu</span>
+                        <span class="px-2 py-1 bg-surface-subtle text-text-secondary text-xs rounded">Hà Nội</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Job Detail View -->
+            <div class="lg:col-span-7 bg-surface-card rounded-2xl shadow-sm border border-border-subtle p-8 sticky top-24">
+                <h2 class="text-3xl font-bold text-text-primary mb-2">Senior Frontend Engineer (React/Next)</h2>
+                <p class="text-text-secondary font-medium text-lg mb-6">VNG Tech Cloud Corporation</p>
+                
+                <div class="grid grid-cols-2 gap-4 bg-surface-canvas p-4 rounded-xl mb-6">
+                    <div>
+                        <span class="text-text-muted text-xs uppercase block">Mức lương</span>
+                        <span class="font-semibold text-secondary">30 - 45 Triệu VND</span>
+                    </div>
+                    <div>
+                        <span class="text-text-muted text-xs uppercase block">Hạn nộp</span>
+                        <span class="font-semibold text-error">15/11/2026</span>
+                    </div>
+                </div>
+
+                <button id="openApplyModalBtn" class="w-full bg-primary text-white font-semibold py-3 rounded-xl hover:bg-primary-container transition-all">
+                    Ứng tuyển ngay
+                </button>
+
+                <div class="mt-8">
+                    <h3 class="font-bold text-lg mb-2">Mô tả công việc</h3>
+                    <ul class="list-disc pl-5 text-text-secondary space-y-2">
+                        <li>Phát triển ứng dụng Web bằng Next.js và React.</li>
+                        <li>Xây dựng kiến trúc Micro-frontend.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Modal Nộp CV -->
+<div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 hidden backdrop-blur-sm" id="applyModal">
+    <div class="w-full max-w-lg bg-surface-card rounded-2xl p-6 shadow-xl">
+        <h3 class="text-2xl font-bold mb-4">Nộp hồ sơ ứng tuyển</h3>
+        <p class="text-text-secondary mb-6">Senior Frontend Engineer - VNG Tech Cloud</p>
+        
+        <form id="applyJobForm" action="/Candidate/ApplyJob" method="POST">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="JobId" value="job-123" />
+            <input type="hidden" name="CvId" value="cv-456" />
+
+            <div class="mb-4">
+                <label class="block font-semibold mb-2">Chọn CV đã tải lên</label>
+                <div class="p-4 border border-primary bg-surface-container-high rounded-xl cursor-pointer">
+                    <span class="font-bold text-primary">NguyenVanA_SeniorCV.pdf</span>
+                </div>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block font-semibold mb-2">Cover Letter</label>
+                <textarea name="CoverLetter" class="w-full border border-border-subtle rounded-xl p-3 focus:outline-none focus:border-primary" rows="3" placeholder="Giới thiệu bản thân..."></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button type="button" id="closeModalBtn" class="px-6 py-2 bg-surface-subtle text-text-secondary font-semibold rounded-xl">Hủy</button>
+                <button type="submit" class="px-6 py-2 bg-secondary text-white font-semibold rounded-xl hover:bg-opacity-90">Xác nhận nộp</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#openApplyModalBtn').click(function() {
+                $('#applyModal').removeClass('hidden');
+            });
+            $('#closeModalBtn').click(function() {
+                $('#applyModal').addClass('hidden');
+            });
+
+            // Ajax Form Submit Demo
+            $('#applyJobForm').submit(function(e) {
+                e.preventDefault();
+                alert('Đã gửi request ứng tuyển thành công! (SignalR đang push cho Employer...)');
+                $('#applyModal').addClass('hidden');
+            });
+        });
+    </script>
+}
+

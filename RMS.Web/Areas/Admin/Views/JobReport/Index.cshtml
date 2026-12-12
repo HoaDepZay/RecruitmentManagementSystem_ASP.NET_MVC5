@@ -1,0 +1,171 @@
+﻿@model List<RMS.BLL.DTOs.GroupedReportTargetDto>
+@using System.Security.Claims
+@{ var PermissionService = System.Web.Mvc.DependencyResolver.Current.GetService<RMS.BLL.Services.IPermissionService>(); }
+@{
+    ViewData["Title"] = "Kiểm duyệt Báo cáo Vi phạm (Trust & Safety)";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var pagination = ViewBag.Pagination as RMS.Web.Models.PaginationViewModel;
+    string currentStatus = ViewBag.CurrentStatus ?? "PENDING";
+    string currentType = ViewBag.CurrentTargetType ?? "ALL";
+    bool highRiskOnly = ViewBag.HighRiskOnly ?? false;
+    string search = ViewBag.SearchQuery ?? "";
+
+    int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int uid);
+    bool canManageSettings = uid > 0 && PermissionService.HasPermission(uid, "REPORT.SETTINGS_MANAGE");
+    bool canViewDashboard = uid > 0 && PermissionService.HasPermission(uid, "ANALYTICS.REPORT");
+}
+
+<div class="space-y-6">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </span>
+                <span>Kiểm duyệt Báo cáo Vi phạm (Gom nhóm Đối tượng)</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Báo cáo được gom nhóm theo Tin tuyển dụng hoặc Doanh nghiệp để xem toàn bộ bằng chứng và xử lý dây chuyền.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            @if (canViewDashboard)
+            {
+                <a href="/Admin/Dashboard/ReportAnalytics" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                    <span>Dashboard Báo cáo</span>
+                </a>
+            }
+            @if (canManageSettings)
+            {
+                <a href="/Admin/JobReport/Settings" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                    <span>Cấu hình ngưỡng</span>
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Status Tabs & Filters -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+            @{
+                var tabs = new[]
+                {
+                    ("PENDING", $"Chờ xử lý ({ViewBag.PendingTargetsCount ?? 0})"),
+                    ("UNDER_REVIEW", $"Đang tạm ẩn ({ViewBag.UnderReviewCount ?? 0})"),
+                    ("RESOLVED", $"Đã xử lý ({ViewBag.ResolvedTargetsCount ?? 0})"),
+                    ("DISMISSED", $"Đã bác bỏ ({ViewBag.DismissedTargetsCount ?? 0})"),
+                    ("ALL", $"Tất cả ({ViewBag.AllTargetsCount ?? 0})")
+                };
+            }
+            @foreach (var tab in tabs)
+            {
+                var active = currentStatus == tab.Item1;
+                <a href="@Url.Action("Index", new { status = tab.Item1, targetType = currentType, highRiskOnly, q = search })"
+                   class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition @(active ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200")">
+                    @tab.Item2
+                </a>
+            }
+        </div>
+
+        <form method="get" action="/Admin/JobReport" class="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="status" value="@currentStatus" />
+            <div class="flex-1 min-w-[220px]">
+                <input type="text" name="q" value="@search" placeholder="Tìm tên tin tuyển dụng, công ty, lý do vi phạm..."
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none" />
+            </div>
+            <div class="w-48">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new RMS.Web.ViewModels.DropdownViewModel {
+                    Name = "targetType",
+                    SelectedValue = currentType,
+                    Searchable = false,
+                    Size = "sm",
+                    Items = new List<RMS.Web.ViewModels.DropdownItemViewModel> {
+                        new DropdownItemViewModel { Value = "ALL", Text = "Tất cả đối tượng" },
+                        new DropdownItemViewModel { Value = "JOB", Text = "Tin tuyển dụng" },
+                        new DropdownItemViewModel { Value = "COMPANY", Text = "Doanh nghiệp" }
+                    }
+                })
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-rose-700 bg-rose-50/50 cursor-pointer">
+                <input type="checkbox" name="highRiskOnly" value="true" @(highRiskOnly ? "checked" : "") class="rounded text-rose-600" />
+                <span>Chỉ Rủi ro cao</span>
+            </label>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Lọc</button>
+        </form>
+    </div>
+
+    <!-- Grouped Targets List (Clickable Cards) -->
+    @if (!Model.Any())
+    {
+        <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <i data-lucide="shield-check" class="w-10 h-10 text-emerald-500 mx-auto mb-2"></i>
+            <p class="font-bold text-slate-700">Không có hồ sơ báo cáo nào khớp bộ lọc</p>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-3">
+            @foreach (var t in Model)
+            {
+                var detailUrl = Url.Action("TargetDetail", "JobReport", new { area = "Admin", type = t.TargetType, id = t.TargetId });
+                <div onclick="window.location.href='@detailUrl'"
+                     class="cursor-pointer bg-white rounded-2xl border @(t.AggregateStatus == "UNDER_REVIEW" ? "border-amber-300 bg-amber-50/20" : "border-slate-200/90") hover:border-indigo-400 hover:shadow-md p-5 transition">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold @(t.TargetType == "COMPANY" ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-700")">
+                                    @(t.TargetType == "COMPANY" ? "Doanh nghiệp" : "Tin tuyển dụng")
+                                </span>
+                                @if (t.AggregateStatus == "UNDER_REVIEW")
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800">⚠️ Auto-Quarantine (Đang tạm ẩn)</span>
+                                }
+                                else if (t.AggregateStatus == "RESOLVED")
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700">Đã xử lý</span>
+                                }
+                                else if (t.AggregateStatus == "DISMISSED")
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">Đã bác bỏ</span>
+                                }
+                                @if (t.HasHighRisk)
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-700">Rủi ro cao</span>
+                                }
+                                @if (t.EvidenceCount > 0)
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700">@t.EvidenceCount ảnh bằng chứng</span>
+                                }
+                            </div>
+                            <h3 class="font-extrabold text-slate-900 text-base">@t.TargetTitle</h3>
+                            <p class="text-xs text-slate-500">
+                                Doanh nghiệp: <span class="font-semibold text-slate-700">@t.CompanyName</span>
+                                • Lý do chính: <span class="font-semibold text-rose-600">@t.TopReasonLabel</span>
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-6 shrink-0">
+                            <div class="text-center">
+                                <p class="text-[11px] font-bold text-slate-400 uppercase">Chờ duyệt / Tổng</p>
+                                <p class="text-lg font-black text-indigo-700">@t.PendingCount <span class="text-xs font-semibold text-slate-400">/ @t.TotalReportCount</span></p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[11px] font-bold text-slate-400 uppercase">Trọng số</p>
+                                <p class="text-lg font-black @(t.TotalTrustWeight >= 7 ? "text-rose-600" : "text-slate-800")">@t.TotalTrustWeight</p>
+                            </div>
+                            <div class="text-right text-xs text-slate-400">
+                                <p>@t.LatestReportAt.ToString("dd/MM/yyyy")</p>
+                                <p>@t.LatestReportAt.ToString("HH:mm")</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        if (pagination != null)
+        {
+            @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", pagination)
+        }
+    }
+</div>

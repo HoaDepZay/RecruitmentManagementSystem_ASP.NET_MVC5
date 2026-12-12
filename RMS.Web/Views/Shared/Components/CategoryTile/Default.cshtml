@@ -1,0 +1,14 @@
+@model RMS.Web.ViewModels.CategorySummaryItem
+
+<a href="/Job?categoryId=@Model.Id"
+   class="bg-slate-50/80 hover:bg-white border border-slate-200/70 hover:border-[#00b14f] rounded-2xl p-5 flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-md group">
+    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-[#00b14f] group-hover:bg-[#00b14f] group-hover:text-white flex items-center justify-center mb-3.5 transition-colors duration-200 shadow-2xs">
+        <i data-lucide="@Model.IconName" class="w-7 h-7"></i>
+    </div>
+    <h3 class="text-sm font-bold text-slate-900 group-hover:text-[#00b14f] transition-colors line-clamp-1">
+        @Model.Name
+    </h3>
+    <p class="text-xs font-semibold text-[#009643] mt-1.5">
+        @Model.JobCount việc làm
+    </p>
+</a>

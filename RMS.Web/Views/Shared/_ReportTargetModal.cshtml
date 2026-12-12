@@ -1,0 +1,103 @@
+﻿@using RMS.BLL.DTOs
+@{
+    var targetType = (ViewData["ReportTargetType"] as string ?? "JOB").ToUpperInvariant();
+    var targetId = (int)(ViewData["ReportTargetId"] ?? 0);
+    var targetTitle = ViewData["ReportTargetTitle"] as string ?? "";
+    var actionUrl = targetType == "COMPANY" ? "/Company/Report" : "/Job/Report";
+    var hiddenField = targetType == "COMPANY" ? "companyId" : "jobId";
+    var eligibility = ViewBag.ReportEligibility as ReportEligibilityDto ?? new ReportEligibilityDto { CanReport = false, EligibilityDays = 7, Message = "Chỉ ứng viên đã ứng tuyển trong 7 ngày gần nhất mới được báo cáo." };
+    var reasons = ViewBag.ReportReasons as IReadOnlyList<ReportReasonInfo> ?? Array.Empty<ReportReasonInfo>();
+}
+
+<div x-show="showReportModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+    <div @@click.away="showReportModal = false" class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2.5 text-rose-600">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">
+                        @(targetType == "COMPANY" ? "Báo Cáo Doanh Nghiệp Vi Phạm" : "Báo Cáo Tin Tuyển Dụng Vi Phạm")
+                    </h3>
+                    <p class="text-xs text-slate-500 truncate max-w-sm">@targetTitle</p>
+                </div>
+            </div>
+            <button type="button" @@click="showReportModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+                <p class="font-bold">Khuyến cáo An toàn từ NexusTalent</p>
+                <p class="mt-0.5">NexusTalent nghiêm cấm nhà tuyển dụng thu phí hồ sơ, giữ chỗ, đồng phục hoặc yêu cầu đặt cọc dưới mọi hình thức. Nếu phát hiện dấu hiệu lừa đảo/đa cấp, hãy gửi kèm ảnh chụp màn hình để chúng tôi xử lý khẩn.</p>
+            </div>
+        </div>
+
+        @if (!eligibility.CanReport)
+        {
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 space-y-2">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="lock" class="w-4 h-4 text-rose-600"></i>
+                    <span>Chưa đủ điều kiện báo cáo</span>
+                </div>
+                <p class="text-xs leading-relaxed">@eligibility.Message</p>
+                <div class="pt-1 flex justify-end">
+                    <button type="button" @@click="showReportModal = false" class="px-4 py-2 text-xs font-bold bg-white border border-rose-200 text-rose-700 rounded-xl hover:bg-rose-100">Đóng</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <form action="@actionUrl" method="post" enctype="multipart/form-data" class="space-y-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="@hiddenField" value="@targetId" />
+
+                <div>
+                    @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new RMS.Web.ViewModels.DropdownViewModel {
+                        Name = "reason",
+                        Label = "Phân loại hành vi vi phạm *",
+                        Required = true,
+                        Searchable = false,
+                        SelectedValue = reasons.FirstOrDefault()?.Code ?? "SCAM_FEES",
+                        Items = reasons.Select(r => new RMS.Web.ViewModels.DropdownItemViewModel {
+                            Value = r.Code,
+                            Text = (r.IsScamCategory ? "⚠️ " : "") + r.Label
+                        }).ToList()
+                    })
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">SĐT / Zalo / Telegram đối tượng liên hệ (nếu có)</label>
+                    <input type="text" name="suspectContact" maxlength="255" placeholder="VD: 0987xxx... hoặc @("@")tuyen_dung_zalo"
+                           class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500/30 focus:border-rose-600 outline-none" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mô tả chi tiết hành vi vi phạm *</label>
+                    <textarea name="description" rows="3" required maxlength="2000"
+                              placeholder="Vui lòng mô tả rõ: đối tượng yêu cầu nộp tiền gì, hình thức lừa đảo/đa cấp, thời điểm xảy ra..."
+                              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500/30 focus:border-rose-600 outline-none transition"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ảnh bằng chứng (Tối đa 5 ảnh JPG/PNG/WEBP, mỗi ảnh ≤ 5MB)</label>
+                    <input type="file" name="evidenceFiles" multiple accept=".jpg,.jpeg,.png,.webp"
+                           onchange="if(this.files.length > 5){ alert('Chỉ được chọn tối đa 5 ảnh bằng chứng.'); this.value=''; }"
+                           class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100 border border-dashed border-slate-300 rounded-xl p-2" />
+                    <p class="text-[11px] text-slate-400 mt-1">Ảnh chụp màn hình tin nhắn, biên lai chuyển khoản... sẽ được lưu bảo mật trên MinIO để đội ngũ Trust &amp; Safety xác minh.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" @@click="showReportModal = false" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                    <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl shadow-xs hover:shadow transition">
+                        <i data-lucide="flag" class="w-4 h-4"></i>
+                        <span>Gửi báo cáo &amp; Bằng chứng</span>
+                    </button>
+                </div>
+            </form>
+        }
+    </div>
+</div>

@@ -1,0 +1,268 @@
+﻿@using RMS.BLL.DTOs
+@using RMS.Web.ViewModels
+@{
+    ViewData["Title"] = "Điều phối Đề xuất & Section";
+    string tab = ViewBag.Tab as string ?? "jobs";
+    string sectionCode = ViewBag.SectionCode as string ?? "";
+    string filter = ViewBag.Filter as string ?? "";
+    var allSections = ViewBag.AllSections as List<PlacementSectionDto> ?? new List<PlacementSectionDto>();
+    var jobSections = ViewBag.JobSections as List<PlacementSectionDto> ?? new List<PlacementSectionDto>();
+    var companySections = ViewBag.CompanySections as List<PlacementSectionDto> ?? new List<PlacementSectionDto>();
+    var jobPlacements = ViewBag.JobPlacements as List<JobPlacementItemDto> ?? new List<JobPlacementItemDto>();
+    var companyPlacements = ViewBag.CompanyPlacements as List<CompanyPlacementItemDto> ?? new List<CompanyPlacementItemDto>();
+
+    var sectionDropdownItems = new List<DropdownItemViewModel>
+    {
+        new DropdownItemViewModel { Value = "", Text = "-- Tất cả Section --" }
+    };
+    sectionDropdownItems.AddRange((tab == "companies" ? companySections : jobSections)
+        .Select(s => new DropdownItemViewModel { Value = s.Code, Text = s.Name }));
+}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-6 h-6 text-indigo-600"></i>
+                <span>Điều phối Đề xuất Tin &amp; Nhà tuyển dụng (Top / Section)</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Chọn tin tuyển dụng hoặc doanh nghiệp đưa vào từng Section trên Trang chủ và ghim Top đầu trang tìm kiếm.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/Admin/Curation/CreateJob"
+               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Đề xuất Tin tuyển dụng</span>
+            </a>
+            <a href="/Admin/Curation/CreateCompany"
+               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="building-2" class="w-4 h-4"></i>
+                <span>Đề xuất Nhà tuyển dụng</span>
+            </a>
+        </div>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Section Summary Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        @foreach (var sec in allSections)
+        {
+            <a href="/Admin/Curation?tab=@(sec.TargetType == "COMPANY" ? "companies" : "jobs")&section=@sec.Code"
+               class="bg-white p-4 rounded-2xl border @(sectionCode == sec.Code ? "border-indigo-500 ring-2 ring-indigo-100" : "border-slate-200/80 hover:border-indigo-300") transition shadow-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase @(sec.TargetType == "JOB" ? "bg-blue-50 text-blue-700" : "bg-emerald-50 text-emerald-700")">
+                        @sec.TargetType
+                    </span>
+                    <span class="text-xs font-black text-indigo-700">
+                        @sec.ActiveCount@(sec.MaxSlots > 0 ? $"/{sec.MaxSlots}" : "") đang chạy
+                    </span>
+                </div>
+                <p class="font-bold text-slate-900 text-xs mt-2 line-clamp-1">@sec.Name</p>
+                <p class="text-[11px] text-slate-400 font-mono mt-0.5">@sec.Code</p>
+            </a>
+        }
+    </div>
+
+    <!-- Tabs & Filter -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            <a href="/Admin/Curation?tab=jobs" class="px-4 py-2 rounded-lg transition @(tab != "companies" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">
+                Tin tuyển dụng (@jobPlacements.Count)
+            </a>
+            <a href="/Admin/Curation?tab=companies" class="px-4 py-2 rounded-lg transition @(tab == "companies" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">
+                Nhà tuyển dụng (@companyPlacements.Count)
+            </a>
+        </div>
+
+        <form method="GET" action="/Admin/Curation" class="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="tab" value="@tab" />
+            <div class="w-60">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "section",
+                    Placeholder = "-- Tất cả Section --",
+                    SelectedValue = sectionCode,
+                    AutoSubmit = true,
+                    Size = "sm",
+                    Searchable = false,
+                    Items = sectionDropdownItems
+                })
+            </div>
+            <div class="w-48">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "filter",
+                    Placeholder = "-- Tất cả trạng thái --",
+                    SelectedValue = filter,
+                    AutoSubmit = true,
+                    Size = "sm",
+                    Searchable = false,
+                    Items = new List<DropdownItemViewModel> {
+                        new DropdownItemViewModel { Value = "", Text = "-- Tất cả trạng thái --" },
+                        new DropdownItemViewModel { Value = "ACTIVE", Text = "Đang hiển thị" },
+                        new DropdownItemViewModel { Value = "EXPIRED", Text = "Đã tắt / Hết hạn" }
+                    }
+                })
+            </div>
+        </form>
+    </div>
+
+    <!-- Table Content -->
+    @if (tab != "companies")
+    {
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            @if (!jobPlacements.Any())
+            {
+                <div class="p-12 text-center text-slate-500 text-sm">
+                    Chưa có tin tuyển dụng nào được đề xuất trong bộ lọc này. Hãy bấm <b>"Đề xuất Tin tuyển dụng"</b> để ghim tin lên Top hoặc Section trang chủ.
+                </div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                            <tr>
+                                <th class="p-4">Tin tuyển dụng &amp; Công ty</th>
+                                <th class="p-4">Section hiển thị</th>
+                                <th class="p-4">Nguồn</th>
+                                <th class="p-4">Ưu tiên / Nhãn</th>
+                                <th class="p-4">Thời hạn</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var item in jobPlacements)
+                            {
+                                <tr onclick="window.location='/Admin/Curation/EditJob/@item.Id'" class="cursor-pointer hover:bg-indigo-50/40 transition group">
+                                    <td class="p-4">
+                                        <a href="/Job/Detail/@item.JobId" target="_blank" onclick="event.stopPropagation()" class="font-bold text-slate-900 group-hover:text-indigo-600 block">@item.JobTitle</a>
+                                        <span class="text-xs text-slate-500">@item.CompanyName</span>
+                                        @if (!item.IsCurrentlyEffective)
+                                        {
+                                            <span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">Không hiệu lực</span>
+                                        }
+                                    </td>
+                                    <td class="p-4">
+                                        <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">@item.SectionName</span>
+                                    </td>
+                                    <td class="p-4">
+                                        @if (item.Source == "SUBSCRIPTION_BOOST")
+                                        {
+                                            <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">NTD Boost</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">Admin Ghim</span>
+                                        }
+                                    </td>
+                                    <td class="p-4">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold">Ưu tiên: @item.Priority</span>
+                                            @if (!string.IsNullOrWhiteSpace(item.BadgeText))
+                                            {
+                                                string bClass = null;
+switch ((item.BadgeColor ?? "rose").ToLowerInvariant()) { case "amber": bClass = "bg-amber-500 text-white"; break;
+case "indigo": bClass = "bg-indigo-600 text-white"; break;
+case "emerald": bClass = "bg-emerald-600 text-white"; break;
+default: bClass = "bg-rose-500 text-white"; break;
+ }
+                                                <span class="px-2 py-0.5 rounded-md @bClass text-[10px] font-extrabold uppercase">@item.BadgeText</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-xs text-slate-400">Không nhãn</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-xs text-slate-600">
+                                        <div>Từ: @item.StartAt.ToString("dd/MM/yyyy")</div>
+                                        <div>Đến: @(item.EndAt.HasValue ? item.EndAt.Value.ToString("dd/MM/yyyy") : "Vô thời hạn")</div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            @if (!companyPlacements.Any())
+            {
+                <div class="p-12 text-center text-slate-500 text-sm">
+                    Chưa có Nhà tuyển dụng nào được đề xuất trong bộ lọc này. Hãy bấm <b>"Đề xuất Nhà tuyển dụng"</b> để đưa doanh nghiệp vào Thương hiệu lớn.
+                </div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                            <tr>
+                                <th class="p-4">Doanh nghiệp</th>
+                                <th class="p-4">Section hiển thị</th>
+                                <th class="p-4">Nguồn</th>
+                                <th class="p-4">Ưu tiên / Nhãn</th>
+                                <th class="p-4">Thời hạn</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var item in companyPlacements)
+                            {
+                                <tr onclick="window.location='/Admin/Curation/EditCompany/@item.Id'" class="cursor-pointer hover:bg-indigo-50/40 transition group">
+                                    <td class="p-4">
+                                        <a href="/Company/Detail/@item.CompanyId" target="_blank" onclick="event.stopPropagation()" class="font-bold text-slate-900 group-hover:text-indigo-600">@item.CompanyName</a>
+                                        @if (!item.IsCurrentlyEffective)
+                                        {
+                                            <span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">Không hiệu lực</span>
+                                        }
+                                    </td>
+                                    <td class="p-4">
+                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">@item.SectionName</span>
+                                    </td>
+                                    <td class="p-4">
+                                        @if (item.Source == "SUBSCRIPTION_PERK")
+                                        {
+                                            <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">Gói Subscription</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">Admin Ghim</span>
+                                        }
+                                    </td>
+                                    <td class="p-4">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold">Ưu tiên: @item.Priority</span>
+                                            @if (!string.IsNullOrWhiteSpace(item.BadgeText))
+                                            {
+                                                string cbClass = null;
+switch (item.BadgeText.ToUpperInvariant()) { case "VIP PARTNER": cbClass = "bg-indigo-600 text-white"; break;
+case "NỔI BẬT": cbClass = "bg-emerald-600 text-white"; break;
+default: cbClass = "bg-amber-500 text-white"; break;
+ }
+                                                <span class="px-2 py-0.5 rounded-md @cbClass text-[10px] font-extrabold uppercase">@item.BadgeText</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-xs text-slate-400">Không nhãn</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-xs text-slate-600">
+                                        <div>Từ: @item.StartAt.ToString("dd/MM/yyyy")</div>
+                                        <div>Đến: @(item.EndAt.HasValue ? item.EndAt.Value.ToString("dd/MM/yyyy") : "Vô thời hạn")</div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+
+    @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+</div>

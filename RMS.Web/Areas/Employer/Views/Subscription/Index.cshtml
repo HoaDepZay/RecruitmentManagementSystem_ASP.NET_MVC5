@@ -1,0 +1,184 @@
+﻿@using RMS.BLL.DTOs
+@{
+    ViewData["Title"] = "Gói dịch vụ & Đẩy Top";
+    var currentSub = ViewBag.ActiveSubscription as CompanySubscriptionDto;
+    var plans = ViewBag.Plans as List<SubscriptionPlanDto> ?? new List<SubscriptionPlanDto>();
+    var txns = ViewBag.Transactions as List<SubscriptionTransactionDto> ?? new List<SubscriptionTransactionDto>();
+    var boostLogs = ViewBag.BoostLogs as List<JobBoostLogDto> ?? new List<JobBoostLogDto>();
+}
+
+<div class="space-y-6" x-data="{
+    showUpgradeModal: false,
+    selectedPlan: { id: 0, name: '', price: 0 },
+    openUpgrade(id, name, price) {
+        this.selectedPlan = { id, name, price };
+        this.showUpgradeModal = true;
+    }
+}">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="crown" class="w-6 h-6 text-amber-500"></i>
+                <span>Gói dịch vụ &amp; Quyền lợi Đẩy Top</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Nâng cấp gói để tăng giới hạn tin tuyển dụng, nhận lượt Đẩy Top và xuất hiện tại Thương hiệu lớn Trang chủ.</p>
+        </div>
+        <a href="/Employer/Job" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="rocket" class="w-4 h-4"></i>
+            <span>Đẩy Top tin tuyển dụng ngay</span>
+        </a>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-sm font-semibold">@ViewBag.Error</div>
+    }
+    else if (currentSub != null)
+    {
+        <!-- Current Subscription Card -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl p-6 shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            <div class="md:col-span-2 space-y-2">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase">Gói hiện tại</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 text-[11px] font-bold">@currentSub.Status</span>
+                </div>
+                <h2 class="text-2xl font-black">@currentSub.PlanName</h2>
+                <p class="text-xs text-blue-100">
+                    Giới hạn mở tối đa: <b>@currentSub.MaxActiveJobs tin</b> •
+                    Mỗi lượt Đẩy Top giữ vị trí ưu tiên <b>@currentSub.BoostDurationDays ngày</b> •
+                    @(currentSub.PlanCode == "FREE" ? "Không giới hạn thời gian" : $"Hết hạn ngày {currentSub.EndDate:dd/MM/yyyy}")
+                </p>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-2xl p-4 text-center">
+                <p class="text-xs font-bold uppercase text-blue-100">Lượt Đẩy Top còn lại</p>
+                <p class="text-4xl font-black mt-1">@currentSub.RemainingBoosts</p>
+                <p class="text-[11px] text-blue-100 mt-1">Sử dụng tại trang Tin tuyển dụng</p>
+            </div>
+        </div>
+
+        <!-- Available Plans -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            @foreach (var p in plans)
+            {
+                bool isCurrent = currentSub.PlanId == p.Id;
+                <div class="bg-white rounded-2xl border @(isCurrent ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200/80") p-6 shadow-xs flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-extrabold">@p.Code</span>
+                            @if (isCurrent)
+                            {
+                                <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">Đang sử dụng</span>
+                            }
+                        </div>
+                        <h3 class="text-lg font-black text-slate-900 mt-3">@p.Name</h3>
+                        <p class="text-2xl font-black text-blue-700 mt-1">
+                            @(p.PriceMonthly <= 0 ? "Miễn phí" : $"{p.PriceMonthly:N0} đ")
+                            <span class="text-xs font-semibold text-slate-400">/ @p.DurationDays ngày</span>
+                        </p>
+                        <p class="text-xs text-slate-500 mt-2">@p.Description</p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-700 border-t border-slate-100 pt-4">
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i><span>Tối đa <b>@p.MaxActiveJobs</b> tin đang mở</span></li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i><span><b>@p.BoostCreditsPerCycle lượt</b> Đẩy Top (@p.BoostDurationDays ngày/lượt)</span></li>
+                            <li class="flex items-center gap-2">
+                                <i data-lucide="@(p.FeaturedCompanySlot ? "check" : "x")" class="w-4 h-4 @(p.FeaturedCompanySlot ? "text-emerald-500" : "text-slate-300")"></i>
+                                <span>Xuất hiện mục Thương hiệu lớn Trang chủ</span>
+                            </li>
+                        </ul>
+                    </div>
+                    @if (p.PriceMonthly > 0)
+                    {
+                        <button type="button"
+                                @@click='openUpgrade(@p.Id, @System.Text.Json.JsonSerializer.Serialize(p.Name), @p.PriceMonthly)'
+                                class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs">
+                            @(isCurrent ? "Gia hạn thêm chu kỳ" : "Đăng ký nâng cấp")
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold text-center block">Gói mặc định</span>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- History -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-slate-900 mb-3 pb-2 border-b border-slate-100">Lịch sử giao dịch gói</h3>
+                @if (!txns.Any())
+                {
+                    <p class="text-xs text-slate-400 py-4 text-center">Chưa có giao dịch nâng cấp nào.</p>
+                }
+                else
+                {
+                    <div class="space-y-2.5">
+                        @foreach (var t in txns)
+                        {
+                            <div class="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <p class="font-bold text-slate-900">@t.PlanName</p>
+                                    <p class="text-[11px] text-slate-400">@t.TransactionCode • @t.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-black text-slate-900">@t.Amount.ToString("N0") đ</p>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold @(t.Status == "PAID" ? "bg-emerald-50 text-emerald-700" : (t.Status == "PENDING" ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700"))">@t.Status</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-slate-900 mb-3 pb-2 border-b border-slate-100">Lịch sử Đẩy Top (Boost)</h3>
+                @if (!boostLogs.Any())
+                {
+                    <p class="text-xs text-slate-400 py-4 text-center">Bạn chưa sử dụng lượt Đẩy Top nào.</p>
+                }
+                else
+                {
+                    <div class="space-y-2.5">
+                        @foreach (var b in boostLogs)
+                        {
+                            <div class="p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-900 truncate">@b.JobTitle</p>
+                                    <p class="text-[11px] text-slate-400">Đẩy lúc @b.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                                </div>
+                                <span class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold @(b.IsActiveNow ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500")">
+                                    @(b.IsActiveNow ? $"Top đến {b.ExpiresAt:dd/MM}" : "Đã hết hạn")
+                                </span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Modal Upgrade -->
+    <div x-show="showUpgradeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showUpgradeModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-black text-slate-900">Xác nhận đăng ký <span x-text="selectedPlan.name" class="text-blue-700"></span></h3>
+            <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs space-y-1.5 text-slate-700">
+                <p><b>Số tiền thanh toán:</b> <span class="text-blue-700 font-black" x-text="Number(selectedPlan.price).toLocaleString('vi-VN') + ' VNĐ'"></span></p>
+                <p><b>Ngân hàng:</b> MB Bank — STK: <b>0123456789</b> — Chủ TK: <b>NEXUSTALENT JSC</b></p>
+                <p><b>Nội dung CK:</b> <span class="font-mono font-bold">SUB @currentSub?.CompanyId <span x-text="selectedPlan.id"></span></span></p>
+            </div>
+            <form action="@Url.Action("RequestUpgrade", "Subscription", new { area = "Employer" })" method="POST" class="space-y-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="planId" :value="selectedPlan.id" />
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mã giao dịch / Nội dung chuyển khoản (tùy chọn)</label>
+                    <input type="text" name="transactionCode" placeholder="VD: FT261207..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold" />
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" @@click="showUpgradeModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Gửi yêu cầu kích hoạt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

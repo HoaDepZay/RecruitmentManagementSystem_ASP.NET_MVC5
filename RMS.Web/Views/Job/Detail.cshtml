@@ -1,0 +1,365 @@
+﻿@model RMS.Web.ViewModels.JobDetailPageViewModel
+@using RMS.Web.ViewComponents
+@{
+    var job = Model.Job;
+    ViewData["Title"] = job.Title;
+    var isAuth = User.Identity.IsAuthenticated;
+    var resolvedLogo = RMS.Web.Helpers.MediaUrlHelper.Resolve(job.CompanyLogoUrl);
+
+    string FormatMillion(decimal amount)
+    {
+        if (amount >= 1000000m)
+        {
+            var m = amount / 1000000m;
+            return m % 1 == 0 ? $"{m:0}" : $"{m:0.#}";
+        }
+        return $"{amount:N0}";
+    }
+
+    string salaryDisplay = "Thỏa thuận";
+    if (!job.IsSalaryAgreement && (job.SalaryMin.HasValue || job.SalaryMax.HasValue))
+    {
+        salaryDisplay = job.SalaryMin.HasValue && job.SalaryMax.HasValue
+            ? $"{FormatMillion(job.SalaryMin.Value)} - {FormatMillion(job.SalaryMax.Value)} triệu"
+            : (job.SalaryMax.HasValue ? $"Tới {FormatMillion(job.SalaryMax.Value)} triệu" : $"Từ {FormatMillion(job.SalaryMin.Value)} triệu");
+    }
+
+    string locationDisplay = job.Locations.Any() ? string.Join(", ", job.Locations) : "Toàn quốc";
+    string expDisplay = string.IsNullOrWhiteSpace(job.ExperienceRequired) ? "Không yêu cầu" : job.ExperienceRequired;
+    string jobTypeDisplay = null;
+switch (job.JobType) { case "FULL_TIME": jobTypeDisplay = "Toàn thời gian"; break;
+case "PART_TIME": jobTypeDisplay = "Bán thời gian"; break;
+case "REMOTE": jobTypeDisplay = "Làm việc từ xa (Remote)"; break;
+default: jobTypeDisplay = job.JobType ?? "Toàn thời gian"; break;
+ }
+    int daysLeft = Math.Max(0, (job.Deadline.Date - DateTime.Today).Days);
+}
+
+<div x-data="{
+    showApplyModal: false,
+    showReportModal: false,
+    isSaved: @(job.IsSaved ? "true" : "false"),
+    async toggleSave(jobId) {
+        try {
+            const token = document.querySelector('#global-antiforgery-form input[name=__RequestVerificationToken]')?.value
+                       || document.querySelector('input[name=__RequestVerificationToken]')?.value || '';
+            const body = new URLSearchParams();
+            if (token) body.append('__RequestVerificationToken', token);
+
+            const res = await fetch('/Job/ToggleSave/' + jobId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'RequestVerificationToken': token,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            });
+            const data = await res.json();
+            if (data.success) {
+                this.isSaved = !!data.isSaved;
+                if (typeof window.showToast === 'function') {
+                    window.showToast(data.message, 'success');
+                }
+            } else {
+                if (typeof window.showToast === 'function') {
+                    window.showToast(data.message || 'Vui lòng đăng nhập tài khoản Ứng viên.', 'warning');
+                } else {
+                    window.location.href = '/Auth/Login?returnUrl=/Job/Detail/' + jobId;
+                }
+            }
+        } catch(e) {
+            console.error(e);
+        }
+    }
+}">
+    @Html.AntiForgeryToken()
+
+    <!-- 1. COMPACT EMERALD SEARCH BANNER (SAME COLOR THEME AS INDEX) -->
+    @Html.Partial("~/Views/Shared/Components/SearchBanner/Default.cshtml", new SearchBannerModel {
+        Compact = true,
+        Locations = Model.Locations,
+        Categories = Model.Categories
+    })
+
+    <!-- 2. BREADCRUMB BAR -->
+    <div class="bg-white border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-2 text-xs text-slate-500 font-semibold overflow-x-auto whitespace-nowrap">
+            <a href="/" class="hover:text-[#00b14f] transition">Trang chủ</a>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+            <a href="/Job" class="hover:text-[#00b14f] transition">Việc làm</a>
+            @if (job.Categories.Any())
+            {
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                <a href="/Job?categoryId=@(job.CategoryIds.FirstOrDefault())" class="hover:text-[#00b14f] transition">@job.Categories.First()</a>
+            }
+            @if (job.SubCategories.Any())
+            {
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                <a href="/Job?subCategoryId=@(job.SubCategoryIds.FirstOrDefault())" class="hover:text-[#00b14f] transition">@string.Join(", ", job.SubCategories)</a>
+            }
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+            <span class="text-slate-800 font-bold truncate">@job.Title</span>
+        </div>
+    </div>
+
+    <!-- 3. MAIN 2-COLUMN WORKSPACE (TOPCV JOB DETAIL LAYOUT) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Flash Messages -->
+        @if (TempData["Success"] != null)
+        {
+            <div class="bg-emerald-50 border border-emerald-200 p-4 mb-5 rounded-2xl flex items-center gap-3 text-emerald-800 shadow-xs">
+                <span class="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center text-[#00b14f]">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                </span>
+                <p class="text-sm font-semibold">@TempData["Success"]</p>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="bg-rose-50 border border-rose-200 p-4 mb-5 rounded-2xl flex items-center gap-3 text-rose-800 shadow-xs">
+                <span class="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600">
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                </span>
+                <p class="text-sm font-semibold">@TempData["Error"]</p>
+            </div>
+        }
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- LEFT COLUMN (8 cols) -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- CARD 1: JOB SUMMARY HEADER BOX (TOPCV ICONIC 3-METRIC CARD) -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6">
+                    <div class="flex items-start justify-between gap-3 flex-wrap">
+                        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+                            @job.Title
+                        </h1>
+                        @if (job.HasApplied)
+                        {
+                            var badgeColor = string.Empty;
+switch (job.ApplicationStatus) { case "INTERVIEW": badgeColor = "bg-emerald-100 text-emerald-800 border-emerald-300"; break;
+case "REJECTED": badgeColor = "bg-rose-100 text-rose-700 border-rose-300"; break;
+case "VIEWED": badgeColor = "bg-amber-100 text-amber-800 border-amber-300"; break;
+default: badgeColor = "bg-emerald-50 text-[#009643] border-emerald-200"; break;
+ }
+                            var statusText = string.Empty;
+switch (job.ApplicationStatus) { case "INTERVIEW": statusText = "Đã mời phỏng vấn"; break;
+case "REJECTED": statusText = "Chưa phù hợp"; break;
+case "VIEWED": statusText = "NTD đã xem CV"; break;
+default: statusText = "Đã ứng tuyển"; break;
+ }
+                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border @badgeColor">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                <span>@statusText</span>
+                            </span>
+                        }
+                    </div>
+
+                    <!-- 3 Key Metrics Row (Salary / Location / Experience) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5 py-4 border-y border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#00b14f] to-[#087a3b] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                                <i data-lucide="circle-dollar-sign" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 font-medium">Mức lương</p>
+                                <p class="text-sm font-extrabold text-slate-900">@salaryDisplay</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#00b14f] to-[#087a3b] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                                <i data-lucide="map-pin" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs text-slate-500 font-medium">Địa điểm</p>
+                                <p class="text-sm font-extrabold text-slate-900 truncate" title="@locationDisplay">@locationDisplay</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#00b14f] to-[#087a3b] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                                <i data-lucide="hourglass" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 font-medium">Kinh nghiệm</p>
+                                <p class="text-sm font-extrabold text-slate-900">@expDisplay</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full-Width Emerald Apply Button + Save Heart -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        @if (job.HasApplied)
+                        {
+                            <button disabled class="flex-1 inline-flex items-center justify-center gap-2 bg-slate-200 text-slate-600 font-bold py-3 px-6 rounded-xl cursor-not-allowed text-sm">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-[#00b14f]"></i>
+                                <span>Bạn đã ứng tuyển vị trí này</span>
+                            </button>
+                        }
+                        else if (isAuth)
+                        {
+                            <button type="button" @@click="showApplyModal = true"
+                                    class="flex-1 inline-flex items-center justify-center gap-2 bg-[#00b14f] hover:bg-[#009643] text-white font-bold py-3 px-6 rounded-xl transition-all shadow-sm hover:shadow text-sm cursor-pointer">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Ứng tuyển ngay</span>
+                            </button>
+                        }
+                        else
+                        {
+                            <a href="/Auth/Login?returnUrl=/Job/Detail/@job.Id"
+                               class="flex-1 inline-flex items-center justify-center gap-2 bg-[#00b14f] hover:bg-[#009643] text-white font-bold py-3 px-6 rounded-xl transition-all shadow-sm hover:shadow text-sm">
+                                <i data-lucide="log-in" class="w-4 h-4"></i>
+                                <span>Đăng nhập để ứng tuyển</span>
+                            </a>
+                        }
+
+                        <button type="button" @@click="toggleSave(@job.Id)"
+                                :class="isSaved ? 'border-rose-300 bg-rose-50 text-rose-600' : 'border-[#00b14f] text-[#00b14f] hover:bg-emerald-50'"
+                                class="inline-flex items-center justify-center gap-2 border font-bold py-3 px-6 rounded-xl transition text-sm sm:w-44 cursor-pointer">
+                            <i data-lucide="heart" class="w-4 h-4" :class="isSaved ? 'fill-rose-500 text-rose-500' : ''"></i>
+                            <span x-text="isSaved ? 'Đã lưu tin' : 'Lưu tin'"></span>
+                        </button>
+                    </div>
+
+                    <!-- Deadline & Report Row -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-slate-400"></i>
+                            <span>Hạn nộp hồ sơ: <strong class="text-slate-800">@job.Deadline.ToString("dd/MM/yyyy")</strong></span>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold">Còn @daysLeft ngày</span>
+                        </div>
+                        <button type="button" @@click="showReportModal = true" class="inline-flex items-center gap-1.5 text-slate-400 hover:text-rose-600 font-semibold transition">
+                            <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                            <span>Báo cáo tin tuyển dụng</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CARD 2: CHI TIẾT TIN TUYỂN DỤNG -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-6">
+                    <div class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100">
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 border-l-4 border-[#00b14f] pl-3">
+                            Chi tiết tin tuyển dụng
+                        </h2>
+                        <a href="/JobAlert/Create" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-[#009643] hover:bg-[#00b14f] hover:text-white text-xs font-bold transition">
+                            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                            <span>Nhận thông báo việc tương tự</span>
+                        </a>
+                    </div>
+
+                    @if (job.Categories.Any())
+                    {
+                        <div class="flex flex-wrap gap-2">
+                            @foreach (var cat in job.Categories)
+                            {
+                                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">@cat</span>
+                            }
+                        </div>
+                    }
+
+                    <!-- Mô tả công việc -->
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mb-2">Mô tả công việc</h3>
+                        <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50/60 rounded-xl p-4 border border-slate-100">
+                            @job.JobDescription
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(job.Requirements))
+                    {
+                        <!-- Yêu cầu ứng viên -->
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mb-2">Yêu cầu ứng viên</h3>
+                            <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50/60 rounded-xl p-4 border border-slate-100">
+                                @job.Requirements
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Quyền lợi -->
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mb-2">Quyền lợi</h3>
+                        <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-emerald-50/40 rounded-xl p-4 border border-emerald-100">
+                            @job.Benefits
+                        </div>
+                    </div>
+
+                    <!-- Địa điểm làm việc -->
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mb-2">Địa điểm làm việc</h3>
+                        <div class="flex items-start gap-2 text-sm text-slate-700 bg-slate-50/70 rounded-xl p-4 border border-slate-100">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-[#00b14f] flex-shrink-0 mt-0.5"></i>
+                            <span>
+                                <strong>@locationDisplay</strong>
+                                @if (!string.IsNullOrEmpty(job.CompanyAddress))
+                                {
+                                    <span class="text-slate-500"> — @job.CompanyAddress</span>
+                                }
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Cách thức ứng tuyển -->
+                    <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900">Cách thức ứng tuyển</h3>
+                            <p class="text-xs text-slate-600 mt-1">
+                                Ứng viên nộp hồ sơ trực tuyến bằng cách bấm <strong>Ứng tuyển ngay</strong> và chọn CV từ kho hồ sơ cá nhân.
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            @if (!job.HasApplied)
+                            {
+                                if (isAuth)
+                                {
+                                    <button type="button" @@click="showApplyModal = true"
+                                            class="bg-[#00b14f] hover:bg-[#009643] text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                                        Ứng tuyển ngay
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a href="/Auth/Login?returnUrl=/Job/Detail/@job.Id"
+                                       class="bg-[#00b14f] hover:bg-[#009643] text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-xs transition">
+                                        Ứng tuyển ngay
+                                    </a>
+                                }
+                            }
+                            <button type="button" @@click="toggleSave(@job.Id)"
+                                    class="bg-white border border-slate-300 hover:border-[#00b14f] text-slate-700 hover:text-[#00b14f] text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                <span x-text="isSaved ? 'Đã lưu' : 'Lưu tin'"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 3: VIỆC LÀM LIÊN QUAN -->
+                @if (Model.RelatedJobs.Any())
+                {
+                    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-extrabold text-slate-900 border-l-4 border-[#00b14f] pl-3">
+                                Việc làm liên quan
+                            </h2>
+                            <a href="/Job" class="text-xs font-bold text-[#00b14f] hover:underline flex items-center gap-1">
+                                <span>Xem thêm</span>
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </a>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            @foreach (var rj in Model.RelatedJobs)
+                            {
+                                @Html.Partial("~/Views/Shared/Components/JobCard/Default.cshtml", @rj)
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @Html.Partial("~/Views/Shared/Components/JobDetailSidebar/Default.cshtml", Model)
+        </div>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/JobDetailModals/Default.cshtml", Model)
+</div>

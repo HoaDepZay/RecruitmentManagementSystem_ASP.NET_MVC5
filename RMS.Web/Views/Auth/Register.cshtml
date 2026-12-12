@@ -1,0 +1,350 @@
+﻿@{
+    ViewData["Title"] = "Đăng ký";
+}
+<div x-data="{ 
+    role: '@(ViewBag.Role ?? "Candidate")',
+    init() {
+        this.$watch('role', val => {
+            const url = new URL(window.location.href);
+            if (val === 'Employer') {
+                url.searchParams.set('role', 'Employer');
+            } else {
+                url.searchParams.delete('role');
+            }
+            window.history.replaceState({}, '', url);
+
+            const btnRegister = document.getElementById('header-btn-register');
+            const btnEmployer = document.getElementById('header-btn-employer');
+            if (btnRegister && btnEmployer) {
+                const activeClasses = ['bg-[#00b14f]', 'text-white', 'hover:bg-[#009643]', 'shadow-sm'];
+                const inactiveClasses = ['bg-[#212f3f]', 'hover:bg-slate-800', 'text-white'];
+
+                if (val === 'Employer') {
+                    btnRegister.classList.remove(...activeClasses);
+                    btnRegister.classList.add(...inactiveClasses);
+                    btnEmployer.classList.remove(...inactiveClasses);
+                    btnEmployer.classList.add(...activeClasses);
+                } else {
+                    btnEmployer.classList.remove(...activeClasses);
+                    btnEmployer.classList.add(...inactiveClasses);
+                    btnRegister.classList.remove(...inactiveClasses);
+                    btnRegister.classList.add(...activeClasses);
+                }
+            }
+        });
+    }
+}" class="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div :class="role === 'Employer' ? 'max-w-xl' : 'max-w-md'" class="w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-200/80 transition-all duration-300">
+        
+        @if (ViewBag.Step == "VerifyOtp")
+        {
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 text-[#00b14f] mb-3 shadow-2xs">
+                    <i data-lucide="mail-check" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-3xl font-black text-slate-900 tracking-tight">Xác thực Email</h2>
+                <p class="mt-2 text-sm text-slate-500">
+                    Chúng tôi đã gửi mã xác thực OTP 6 số đến email:
+                    <br><strong class="text-primary font-bold">@ViewBag.Email</strong>
+                </p>
+            </div>
+
+            if (ViewBag.Error != null)
+            {
+                <div class="bg-rose-50 border border-rose-200 p-4 mb-6 rounded-2xl flex items-center text-rose-800 shadow-xs">
+                    <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 mr-2.5 flex-shrink-0"></i>
+                    <p class="text-sm font-semibold">@ViewBag.Error</p>
+                </div>
+            }
+
+            <form class="space-y-6" action="/Auth/VerifyRegisterOtp" method="POST">
+                <input type="hidden" name="email" value="@ViewBag.Email" />
+                <div>
+                    <label for="otpCode" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mã OTP (6 chữ số)</label>
+                    <div class="relative rounded-xl shadow-2xs">
+                        <input type="text" name="otpCode" id="otpCode" required class="block w-full px-3 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-center text-3xl font-bold tracking-widest text-primary" placeholder="------" maxlength="6" autofocus>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-center">Mã OTP có hiệu lực trong vòng 10 phút.</p>
+                </div>
+
+                <div>
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl shadow-xs text-sm font-bold text-white bg-[#00b14f] hover:bg-[#009643] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00b14f] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Xác nhận và Kích hoạt tài khoản</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-6 text-center border-t border-slate-100 pt-5">
+                <a href="/Auth/Register" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Quay lại đăng ký tài khoản khác</span>
+                </a>
+            </div>
+        }
+        else if (ViewBag.Step == "EmployerPendingSuccess")
+        {
+            <div class="text-center py-4 space-y-5">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-[#00b14f] to-emerald-600 text-white shadow-lg shadow-emerald-500/25 mx-auto">
+                    <i data-lucide="sparkles" class="w-10 h-10"></i>
+                </div>
+
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-50 text-[#009643] border border-emerald-200 mb-3">
+                        <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+                        Xác thực Email thành công
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                        Chào mừng @ViewBag.CompanyName đến với NexusTalent!
+                    </h2>
+                    <p class="mt-2.5 text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                        Email <strong class="text-[#009643]">@ViewBag.Email</strong> đã được xác nhận thành công.
+                    </p>
+                </div>
+
+                <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80 rounded-2xl p-5 text-left space-y-2.5">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-white text-[#00b14f] flex items-center justify-center flex-shrink-0 shadow-2xs mt-0.5">
+                            <i data-lucide="clock-3" class="w-4 h-4"></i>
+                        </div>
+                        <div class="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                            <p class="font-bold text-[#009643]">Hồ sơ doanh nghiệp đang được tiếp nhận kiểm duyệt</p>
+                            <p class="text-emerald-900/80 mt-1">
+                                Ban Quản trị NexusTalent đang xác minh thông tin pháp lý của Quý công ty. Ngay khi hồ sơ được phê duyệt, chúng tôi sẽ gửi email thông báo để bạn bắt đầu đăng tin tuyển dụng và tìm kiếm ứng viên tài năng!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <a href="/" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#00b14f] hover:bg-[#009643] text-white text-sm font-bold shadow-sm hover:shadow transition">
+                        <i data-lucide="home" class="w-4 h-4"></i>
+                        <span>Khám phá Trang chủ</span>
+                    </a>
+                    <a href="/Auth/Login" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Đến trang Đăng nhập</span>
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 text-[#00b14f] mb-3 shadow-2xs">
+                    <i data-lucide="user-plus" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-3xl font-black text-slate-900 tracking-tight">Tạo tài khoản mới</h2>
+                <p class="mt-1 text-sm text-slate-500">Tham gia nền tảng tuyển dụng hàng đầu.</p>
+            </div>
+            
+            if (ViewBag.Error != null)
+            {
+                <div class="bg-rose-50 border border-rose-200 p-4 mb-6 rounded-2xl flex items-center text-rose-800 shadow-xs">
+                    <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 mr-2.5 flex-shrink-0"></i>
+                    <p class="text-sm font-semibold">@ViewBag.Error</p>
+                </div>
+            }
+
+            <!-- Role Selection Tabs -->
+            <div class="flex p-1 bg-slate-100 rounded-xl mb-6">
+                <button type="button" @@click="role = 'Candidate'" :class="role === 'Candidate' ? 'bg-white shadow text-primary font-bold' : 'text-slate-500 hover:text-slate-700'" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 text-sm rounded-lg transition-all duration-200">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <span>Ứng viên</span>
+                </button>
+                <button type="button" @@click="role = 'Employer'" :class="role === 'Employer' ? 'bg-white shadow text-primary font-bold' : 'text-slate-500 hover:text-slate-700'" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 text-sm rounded-lg transition-all duration-200">
+                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                    <span>Nhà tuyển dụng</span>
+                </button>
+            </div>
+
+            <form class="space-y-4" action="/Auth/Register" method="POST">
+                <input type="hidden" name="role" x-model="role" />
+                
+                <!-- Candidate Fields -->
+                <div x-show="role === 'Candidate'" x-transition.opacity>
+                    <label for="fullName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Họ và tên</label>
+                    <div class="relative rounded-xl shadow-2xs">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <input type="text" name="fullName" id="fullName" :disabled="role !== 'Candidate'" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="Nguyễn Văn A">
+                    </div>
+                </div>
+
+                <!-- Employer Fields -->
+                <div x-show="role === 'Employer'" x-transition.opacity style="display: none;" class="space-y-3">
+                    <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-800 flex items-start gap-2.5">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                        <span><strong>Lưu ý:</strong> Tài khoản Doanh nghiệp cần được <strong>Ban Quản trị phê duyệt</strong> trước khi có thể đăng nhập và đăng tuyển.</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="empFullName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Người đại diện / HR</label>
+                            <div class="relative rounded-xl shadow-2xs">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i data-lucide="user-check" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                                <input type="text" name="fullName" id="empFullName" :disabled="role !== 'Employer'" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="Trần Thị Tuyển Dụng">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Số điện thoại liên hệ</label>
+                            <div class="relative rounded-xl shadow-2xs">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i data-lucide="phone" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                                <input type="tel" name="phone" id="phone" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="0987654321">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="companyName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tên doanh nghiệp</label>
+                            <div class="relative rounded-xl shadow-2xs">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i data-lucide="building-2" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                                <input type="text" name="companyName" id="companyName" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="Công ty Cổ phần Công nghệ XYZ">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="taxCode" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mã số thuế</label>
+                            <div class="flex gap-2">
+                                <div class="relative flex-1 rounded-xl shadow-2xs">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                        <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
+                                    </div>
+                                    <input type="text" name="taxCode" id="taxCode" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="0109876543">
+                                </div>
+                                <button type="button" id="btnLookupTax"
+                                        class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#009643] border border-emerald-200 text-xs font-bold whitespace-nowrap transition cursor-pointer">
+                                    Lấy từ MST
+                                </button>
+                            </div>
+                            <p id="taxLookupHint" class="text-[11px] mt-1 hidden"></p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="address" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Địa chỉ trụ sở chính</label>
+                        <div class="relative rounded-xl shadow-2xs">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i>
+                            </div>
+                            <input type="text" name="address" id="address" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="Tầng 10, Tòa nhà Bitexco, Q.1, TP. HCM">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="website" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Website công ty</label>
+                        <div class="relative rounded-xl shadow-2xs">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i data-lucide="globe" class="w-4 h-4 text-slate-400"></i>
+                            </div>
+                            <input type="url" name="website" id="website" class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="https://example.com">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Common Fields -->
+                <div>
+                    <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email đăng ký</label>
+                    <div class="relative rounded-xl shadow-2xs">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <input type="email" name="email" id="email" required class="block w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="nguyenvan@example.com">
+                    </div>
+                </div>
+                <div x-data="{ showPassword: false }">
+                    <label for="password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mật khẩu</label>
+                    <div class="relative rounded-xl shadow-2xs">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <input x-bind:type="showPassword ? 'text' : 'password'" name="password" id="password" required minlength="6" class="block w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition text-sm text-slate-800" placeholder="••••••••">
+                        <button type="button" @@click="showPassword = !showPassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none">
+                            <i x-show="!showPassword" data-lucide="eye" class="w-4 h-4"></i>
+                            <i x-show="showPassword" data-lucide="eye-off" class="w-4 h-4" style="display: none;"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-primary flex-shrink-0"></i>
+                        <span>Tối thiểu 6 ký tự, gồm ít nhất 1 chữ hoa (A-Z) và 1 ký tự đặc biệt (!@@#$%...).</span>
+                    </p>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl shadow-xs text-sm font-bold text-white bg-[#00b14f] hover:bg-[#009643] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00b14f] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Gửi OTP xác thực & Đăng ký</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Quick Google OAuth Signup for Candidate -->
+            <div x-show="role === 'Candidate'" x-transition.opacity class="mt-5">
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-slate-200"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="bg-white px-3 text-slate-400 font-bold tracking-wider">Hoặc đăng ký nhanh</span>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    @Html.Partial("~/Views/Shared/Components/GoogleAuthButton/Default.cshtml", new RMS.Web.ViewComponents.GoogleAuthButtonModel {
+                        Label = "Đăng ký nhanh bằng Google"
+                    })
+                </div>
+            </div>
+            <div class="mt-6 text-center border-t border-slate-100 pt-5">
+                <p class="text-sm text-slate-600">
+                    Đã có tài khoản? 
+                    <a href="/Auth/Login" class="font-bold text-primary hover:underline transition">Đăng nhập</a>
+                </p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('btnLookupTax')?.addEventListener('click', async function () {
+        const taxInput = document.getElementById('taxCode');
+        const hint = document.getElementById('taxLookupHint');
+        const companyInput = document.getElementById('companyName');
+        const addressInput = document.getElementById('address');
+        const taxCode = (taxInput?.value || '').trim();
+        if (!taxCode) {
+            hint.textContent = 'Vui lòng nhập Mã số thuế trước.';
+            hint.className = 'text-[11px] mt-1 text-amber-600 font-semibold';
+            return;
+        }
+        this.disabled = true;
+        this.textContent = 'Đang tra...';
+        try {
+            const res = await fetch('/Auth/LookupTaxCode?taxCode=' + encodeURIComponent(taxCode));
+            const data = await res.json();
+            if (data.success && data.companyName) {
+                if (companyInput) companyInput.value = data.companyName;
+                if (addressInput && data.address) addressInput.value = data.address;
+                hint.textContent = 'Đã tự động điền thông tin ĐKKD: ' + data.companyName;
+                hint.className = 'text-[11px] mt-1 text-emerald-600 font-semibold';
+            } else {
+                hint.textContent = data.message || 'Không tìm thấy thông tin MST.';
+                hint.className = 'text-[11px] mt-1 text-rose-600 font-semibold';
+            }
+        } catch {
+            hint.textContent = 'Không thể kết nối dịch vụ tra cứu MST.';
+            hint.className = 'text-[11px] mt-1 text-rose-600 font-semibold';
+        } finally {
+            this.disabled = false;
+            this.textContent = 'Lấy từ MST';
+        }
+    });
+</script>
+}

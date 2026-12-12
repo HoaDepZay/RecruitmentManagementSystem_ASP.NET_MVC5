@@ -1,0 +1,137 @@
+@model RMS.BLL.DTOs.ReportDashboardDto
+@{
+    ViewData["Title"] = "Dashboard Báo cáo & Rủi ro (Trust & Safety)";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-6 h-6 text-indigo-600"></i>
+                <span>Dashboard Báo cáo Vi phạm &amp; Chống Lừa đảo</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Phân tích theo 9 nhóm hành vi vi phạm cố định, xu hướng 14 ngày và đối tượng đang bị tạm ẩn.</p>
+        </div>
+        <a href="/Admin/JobReport" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Mở hàng đợi xử lý</a>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-xs font-bold text-slate-400 uppercase">Tổng báo cáo</p>
+            <p class="text-3xl font-black text-slate-900 mt-1">@Model.TotalReports</p>
+            <p class="text-xs text-slate-500 mt-1">Tỷ lệ đã xử lý: <strong class="text-emerald-600">@Model.ResolutionRatePercent%</strong></p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-rose-200/80 shadow-xs">
+            <p class="text-xs font-bold text-rose-500 uppercase">Nhóm Lừa đảo / Đa cấp</p>
+            <p class="text-3xl font-black text-rose-600 mt-1">@Model.ScamCategoryCount</p>
+            <p class="text-xs text-slate-500 mt-1">Rủi ro cao (Keyword): <strong>@Model.HighRiskCount</strong></p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-amber-200/80 shadow-xs">
+            <p class="text-xs font-bold text-amber-600 uppercase">Đang tạm ẩn (Auto-Hold)</p>
+            <p class="text-3xl font-black text-amber-600 mt-1">@Model.UnderReviewTargets</p>
+            <p class="text-xs text-slate-500 mt-1">Đơn chờ duyệt: <strong>@Model.PendingReports</strong></p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-xs font-bold text-slate-400 uppercase">Đang trong Blacklist</p>
+            <p class="text-3xl font-black text-indigo-700 mt-1">@Model.ActiveBlacklistCount</p>
+            <p class="text-xs text-slate-500 mt-1">Đã xác nhận vi phạm: <strong>@Model.ResolvedReports</strong></p>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-4">Phân bổ theo 9 nhóm hành vi vi phạm cố định</h3>
+            <div class="h-80">
+                <canvas id="reasonBarChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-4">Xu hướng báo cáo &amp; xử lý 14 ngày gần nhất</h3>
+            <div class="h-80">
+                <canvas id="trendLineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Priority Targets -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <h3 class="text-sm font-extrabold text-slate-900">Đối tượng ưu tiên cần xử lý ngay</h3>
+        @if (!Model.PriorityTargets.Any())
+        {
+            <p class="text-xs text-slate-500">Hiện không có đối tượng nào đang chờ xử lý.</p>
+        }
+        else
+        {
+            <div class="space-y-2">
+                @foreach (var t in Model.PriorityTargets)
+                {
+                    <div onclick="window.location.href='/Admin/JobReport/TargetDetail?type=@t.TargetType&id=@t.TargetId'"
+                         class="cursor-pointer flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 transition">
+                        <div>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 mr-2">@t.TargetType</span>
+                            <span class="font-bold text-sm text-slate-900">@t.TargetTitle</span>
+                            <span class="text-xs text-rose-600 ml-2">(@t.TopReasonLabel)</span>
+                        </div>
+                        <div class="text-xs font-bold text-indigo-700">
+                            @t.PendingCount đơn chờ • Trọng số @t.TotalTrustWeight
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const reasonLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ReasonStats.Select(r => r.ShortLabel)));
+        const reasonTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ReasonStats.Select(r => r.TotalCount)));
+        const reasonColors = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ReasonStats.Select(r => r.ColorHex)));
+
+        new Chart(document.getElementById('reasonBarChart'), {
+            type: 'bar',
+            data: {
+                labels: reasonLabels,
+                datasets: [{
+                    label: 'Số lượng báo cáo',
+                    data: reasonTotals,
+                    backgroundColor: reasonColors,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+
+        const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyTrends.Select(d => d.DateLabel)));
+        const trendTotal = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyTrends.Select(d => d.TotalReports)));
+        const trendScam = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyTrends.Select(d => d.ScamReports)));
+        const trendResolved = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyTrends.Select(d => d.ResolvedReports)));
+
+        new Chart(document.getElementById('trendLineChart'), {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [
+                    { label: 'Tổng báo cáo', data: trendTotal, borderColor: '#4f46e5', tension: 0.3 },
+                    { label: 'Lừa đảo / Đa cấp', data: trendScam, borderColor: '#e11d48', tension: 0.3 },
+                    { label: 'Đã xử lý', data: trendResolved, borderColor: '#10b981', tension: 0.3 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    </script>
+}

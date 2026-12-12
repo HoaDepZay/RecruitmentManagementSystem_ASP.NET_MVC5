@@ -1,0 +1,106 @@
+﻿@using RMS.Core.Entities
+@using RMS.Web.ViewModels
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Gửi Yêu cầu Xin cấp quyền";
+    var allPerms = ViewBag.AllPermissions as List<Permission> ?? new List<Permission>();
+    var lockedPermIds = ViewBag.LockedPermissionIds as HashSet<int> ?? new HashSet<int>();
+    var lockedDelegateIds = ViewBag.LockedDelegateIds as HashSet<int> ?? new HashSet<int>();
+}
+
+<div class="space-y-6">
+    <a href="/Admin/PermissionRequest?tab=my"
+       class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Quay lại danh sách Yêu cầu Cấp quyền</span>
+    </a>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6">
+        <div class="border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="key-round" class="w-6 h-6 text-indigo-600"></i>
+                <span>Gửi Yêu cầu Xin cấp quyền</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Tick chọn một hoặc nhiều quyền bạn cần bổ sung và nêu rõ lý do công việc để Quản trị viên xem xét phê duyệt.
+            </p>
+        </div>
+
+        <form id="permRequestForm" method="POST" action="/Admin/PermissionRequest/Submit" onsubmit="return validatePermissionRequestForm(event)" class="space-y-6">
+            @Html.AntiForgeryToken()
+
+            @Html.Partial("~/Views/Shared/Components/PermissionMatrix/Default.cshtml", new PermissionMatrixViewModel {
+                Permissions = allPerms,
+                ShowGroups = false,
+                ShowDelegateColumn = true,
+                EnableSearch = true,
+                PermissionSectionTitle = "1. Chọn Quyền cần xin cấp *",
+                PermissionSectionHint = "Tick chọn các quyền bạn cần sử dụng và đánh dấu cột Xin ủy quyền riêng cho từng quyền nếu cần chia sẻ lại.",
+                ActionColumnTitle = "Chọn xin",
+                DelegateColumnTitle = "Xin ủy quyền (CanDelegate)",
+                PermissionInputName = "permissionIds",
+                DelegateInputName = "delegatablePermissionIds",
+                LockedPermissionIds = lockedPermIds,
+                LockedDelegateIds = lockedDelegateIds,
+                LockedBadgeText = "Đã có"
+            })
+
+            <div class="space-y-4 pt-4 border-t border-slate-100">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">2. Lý do &amp; Thời hạn sử dụng</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Lý do cần quyền *</label>
+                        <textarea name="reason" rows="3" required maxlength="500"
+                                  placeholder="Mô tả cụ thể công việc cần thực hiện hoặc phạm vi hỗ trợ (tối đa 500 ký tự)..."
+                                  class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Số ngày cần (để trống = vĩnh viễn)</label>
+                        <input type="number" name="requestedDays" min="1" max="365" placeholder="VD: 7"
+                               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 outline-none transition" />
+                        <p class="text-[11px] text-slate-400 mt-1">Nếu chỉ xử lý tạm thời, nhập số ngày để hệ thống tự thu hồi sau khi hết hạn.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="permFormError" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                <span>Vui lòng tick chọn ít nhất 1 quyền (hoặc quyền ủy quyền) trước khi gửi yêu cầu.</span>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <a href="/Admin/PermissionRequest?tab=my"
+                   class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                    Hủy
+                </a>
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Gửi yêu cầu</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function validatePermissionRequestForm(e) {
+            const form = document.getElementById('permRequestForm');
+            const errBox = document.getElementById('permFormError');
+            const checkedCount = form.querySelectorAll('input[name="permissionIds"]:checked, input[name="delegatablePermissionIds"]:checked').length;
+            if (checkedCount === 0) {
+                if (e) e.preventDefault();
+                errBox.classList.remove('hidden');
+                errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
+            errBox.classList.add('hidden');
+            return true;
+        }
+    </script>
+}

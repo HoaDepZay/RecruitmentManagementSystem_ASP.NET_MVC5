@@ -1,0 +1,60 @@
+@{
+    ViewData["Title"] = "Thông báo phân quyền";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool isAdmin = ViewBag.IsAdmin ?? false;
+    string currentRole = ViewBag.CurrentRole as string ?? "";
+}
+
+<section class="py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-xl p-8 sm:p-10 text-center">
+        <div class="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center @(isAdmin ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700")">
+            <i data-lucide="@(isAdmin ? "shield-alert" : "lock")" class="w-8 h-8"></i>
+        </div>
+
+        @if (isAdmin)
+        {
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 mb-3">
+                Thông báo Quản trị viên (Admin)
+            </span>
+            <h1 class="text-2xl font-black text-slate-900 mb-3">
+                Tài khoản Admin không thực hiện thao tác này
+            </h1>
+            <p class="text-sm text-slate-600 leading-relaxed mb-7">
+                Bạn đang đăng nhập bằng tài khoản <strong class="text-slate-900">Quản trị viên Hệ thống (ADMIN)</strong>.
+                Để đảm bảo tính độc lập và bảo mật, tài khoản Admin chỉ sử dụng cho các nghiệp vụ kiểm duyệt và quản trị hệ thống, không thực hiện chức năng của Ứng viên hoặc Nhà tuyển dụng.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="/Admin/Dashboard" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold shadow-sm transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Về Admin Dashboard</span>
+                </a>
+                <a href="/" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                    <span>Trang chủ</span>
+                </a>
+            </div>
+        }
+        else
+        {
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 mb-3">
+                Không có quyền truy cập
+            </span>
+            <h1 class="text-2xl font-black text-slate-900 mb-3">
+                Bạn không có quyền truy cập trang này
+            </h1>
+            <p class="text-sm text-slate-600 leading-relaxed mb-7">
+                Tài khoản hiện tại (@(string.IsNullOrEmpty(currentRole) ? "Chưa xác định" : currentRole)) không được cấp quyền sử dụng chức năng này.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="/" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00b14f] hover:bg-[#009643] text-white text-sm font-bold shadow-sm transition">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                    <span>Về trang chủ</span>
+                </a>
+                <button type="button" onclick="window.history.back()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Quay lại</span>
+                </button>
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,210 @@
+﻿@using RMS.Web.ViewModels
+@{
+    bool isAdmin = ViewBag.IsAdmin ?? false;
+    bool isHrManager = ViewBag.IsHrManager ?? false;
+}
+
+<!-- MODAL 1: MỜI THÀNH VIÊN MỚI -->
+<div x-show="showInviteModal"
+     x-transition:enter="transition ease-out duration-200"
+     x-transition:enter-start="opacity-0"
+     x-transition:enter-end="opacity-100"
+     x-transition:leave="transition ease-in duration-150"
+     x-transition:leave-start="opacity-100"
+     x-transition:leave-end="opacity-0"
+     class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+     style="display: none;">
+
+    <div @@click.away="showInviteModal = false"
+         class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Mời thành viên mới</h3>
+                    <p class="text-xs text-slate-500">Thêm nhân sự vào đội ngũ tuyển dụng của doanh nghiệp</p>
+                </div>
+            </div>
+            <button @@click="showInviteModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form action="/Employer/Member/Invite" method="post" class="mt-5 space-y-4">
+            @Html.AntiForgeryToken()
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Địa chỉ Email <span class="text-rose-500">*</span></label>
+                <input type="email" name="Email" required placeholder="vidu@congty.com"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+                <p class="text-[11px] text-slate-500 mt-1">Hệ thống sẽ gửi email kèm thông tin tài khoản đăng nhập đến email này.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Họ và tên nhân sự <span class="text-rose-500">*</span></label>
+                <input type="text" name="FullName" required placeholder="Nguyễn Văn A"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Số điện thoại</label>
+                <input type="tel" name="Phone" placeholder="0912 345 678"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+            </div>
+
+            <div>
+                @{
+                    var roleItems = new List<DropdownItemViewModel>();
+                    if (isAdmin)
+                    {
+                        roleItems.Add(new DropdownItemViewModel { Value = "HR_STAFF", Text = "Chuyên viên HR (HR Staff)", Icon = "user", Subtext = "Xem & xử lý hồ sơ ứng viên" });
+                        roleItems.Add(new DropdownItemViewModel { Value = "HR_MANAGER", Text = "Trưởng nhóm HR (HR Manager)", Icon = "briefcase", Subtext = "Đăng tin, mời HR Staff & quản lý hồ sơ" });
+                        roleItems.Add(new DropdownItemViewModel { Value = "ADMIN", Text = "Quản trị viên (ADMIN)", Icon = "shield-check", Subtext = "Toàn quyền công ty" });
+                    }
+                    else if (isHrManager)
+                    {
+                        roleItems.Add(new DropdownItemViewModel { Value = "HR_STAFF", Text = "Chuyên viên HR (HR Staff)", Icon = "user", Subtext = "Xem & xử lý hồ sơ ứng viên" });
+                    }
+                    var roleDropdown = new DropdownViewModel
+                    {
+                        Name = "CompanyRole",
+                        Label = "Vai trò trong công ty",
+                        Required = true,
+                        SelectedValue = "HR_STAFF",
+                        Items = roleItems,
+                        Searchable = false
+                    };
+                }
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", @roleDropdown)
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-xs text-slate-600 space-y-1">
+                <p class="font-bold text-slate-700">Quy định phân quyền:</p>
+                <p>• <b>Admin:</b> Toàn quyền hồ sơ công ty, phân quyền nhân sự, đăng tin và duyệt CV.</p>
+                <p>• <b>HR Manager:</b> Đăng tin tuyển dụng, xem và cập nhật trạng thái CV ứng viên.</p>
+                <p>• <b>HR Staff:</b> Xem danh sách hồ sơ ứng viên và để lại ghi chú đánh giá.</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" @@click="showInviteModal = false" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy bỏ</button>
+                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-xs hover:shadow transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Gửi lời mời &amp; Tạo tài khoản</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 4: XÁC NHẬN TỰ RỜI CÔNG TY -->
+<div x-show="showLeaveCompanyModal"
+     x-transition.opacity
+     class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+     style="display: none;">
+    <div @@click.away="showLeaveCompanyModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="log-out" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">Rời công ty?</h3>
+                <p class="text-xs text-slate-500">Quyền truy cập không gian tuyển dụng sẽ bị thu hồi.</p>
+            </div>
+        </div>
+        <p class="text-sm text-slate-600 mb-6">
+            Bạn sẽ không còn quản lý công việc và ứng viên của công ty. Nếu đây là thành viên ADMIN cuối cùng, hãy chuyển quyền ADMIN trước khi rời.
+            Tài khoản và hồ sơ ứng viên của bạn vẫn được giữ lại.
+        </p>
+        <form action="/Employer/Member/Leave" method="post" class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            @Html.AntiForgeryToken()
+            <button type="button" @@click="showLeaveCompanyModal = false" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Ở lại</button>
+            <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-xl shadow-xs transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Xác nhận rời công ty</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 2: CẬP NHẬT VAI TRÒ THÀNH VIÊN -->
+<div x-show="showEditRoleModal"
+     class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+     style="display: none;">
+    <div @@click.away="showEditRoleModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="sliders" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Cập nhật vai trò</h3>
+                    <p class="text-xs text-slate-500" x-text="selectedUser.name + ' (' + selectedUser.email + ')'"></p>
+                </div>
+            </div>
+            <button @@click="showEditRoleModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form action="/Employer/Member/UpdateRole" method="post" class="mt-5 space-y-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="memberUserId" :value="selectedUser.id" />
+
+            <div>
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "newRole",
+                    Label = "Chọn vai trò mới",
+                    Required = true,
+                    Searchable = false,
+                    AlpineModel = "selectedUser.role",
+                    Items = new List<DropdownItemViewModel> {
+                        new DropdownItemViewModel { Value = "HR_STAFF", Text = "Chuyên viên HR (HR Staff)", Icon = "user" },
+                        new DropdownItemViewModel { Value = "HR_MANAGER", Text = "Trưởng nhóm HR (HR Manager)", Icon = "briefcase" },
+                        new DropdownItemViewModel { Value = "ADMIN", Text = "Quản trị viên (ADMIN)", Icon = "shield-check" }
+                    }
+                })
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <button type="button" @@click="showEditRoleModal = false" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
+                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-xs transition">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Lưu thay đổi</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 3: XÁC NHẬN XÓA THÀNH VIÊN -->
+<div x-show="showDeleteModal"
+     class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+     style="display: none;">
+    <div @@click.away="showDeleteModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">Xóa thành viên khỏi công ty</h3>
+                <p class="text-xs text-slate-500">Hành động này sẽ thu hồi toàn bộ quyền truy cập của nhân sự.</p>
+            </div>
+        </div>
+
+        <p class="text-sm text-slate-600 mb-6">
+            Bạn có chắc chắn muốn xóa thành viên <b class="text-slate-800" x-text="selectedUser.name"></b> (<span x-text="selectedUser.email"></span>) khỏi tổ chức công ty không?
+        </p>
+
+        <form action="/Employer/Member/Remove" method="post" class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="memberUserId" :value="selectedUser.id" />
+            <button type="button" @@click="showDeleteModal = false" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
+            <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl shadow-xs transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span>Xác nhận xóa</span>
+            </button>
+        </form>
+    </div>
+</div>

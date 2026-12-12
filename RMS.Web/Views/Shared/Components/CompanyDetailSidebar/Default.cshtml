@@ -1,0 +1,122 @@
+@model RMS.Core.Entities.Company
+
+<div class="space-y-6">
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-7">
+        <h3 class="text-base font-bold text-slate-900 mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+            <i data-lucide="info" class="w-5 h-5 text-primary"></i>
+            <span>Thông tin doanh nghiệp</span>
+        </h3>
+
+        <dl class="space-y-3.5 text-xs">
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Tên pháp nhân</dt>
+                <dd class="font-semibold text-slate-800">@Model.CompanyName</dd>
+            </div>
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Mã số thuế</dt>
+                <dd class="font-semibold text-slate-800">@Model.TaxCode</dd>
+            </div>
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Quy mô nhân sự</dt>
+                <dd class="font-semibold text-slate-800">@(string.IsNullOrWhiteSpace(Model.CompanySize) ? "Đang cập nhật" : Model.CompanySize)</dd>
+            </div>
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Ngành nghề / Lĩnh vực</dt>
+                <dd class="font-semibold text-slate-800">@(string.IsNullOrWhiteSpace(Model.Industry) ? "Đang cập nhật" : Model.Industry)</dd>
+            </div>
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Khu vực (Cơ sở làm việc)</dt>
+                <dd class="font-semibold text-slate-800">@(string.IsNullOrWhiteSpace(Model.WorkArea) ? Model.Address : Model.WorkArea)</dd>
+            </div>
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Địa chỉ trụ sở</dt>
+                <dd class="font-semibold text-slate-800">@Model.Address</dd>
+            </div>
+            <div>
+                <dt class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-0.5">Thời gian tham gia</dt>
+                <dd class="font-semibold text-slate-800">@Model.CreatedAt.ToString("dd/MM/yyyy")</dd>
+            </div>
+        </dl>
+
+        @if (!string.IsNullOrEmpty(Model.Website) || !string.IsNullOrEmpty(Model.FacebookUrl) || !string.IsNullOrEmpty(Model.TikTokUrl) || !string.IsNullOrEmpty(Model.LinkedInUrl))
+        {
+            <div class="mt-5 pt-4 border-t border-slate-100">
+                <p class="font-bold text-slate-400 uppercase tracking-wider text-2xs mb-2.5">Nền tảng kết nối</p>
+                <div class="flex flex-wrap gap-2">
+                    @if (!string.IsNullOrEmpty(Model.Website))
+                    {
+                        <a href="@Model.Website" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-xs transition">
+                            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                            <span>Website</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.FacebookUrl))
+                    {
+                        <a href="@Model.FacebookUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-xs transition">
+                            <i class="fa-brands fa-facebook text-sm"></i>
+                            <span>Facebook</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.TikTokUrl))
+                    {
+                        <a href="@Model.TikTokUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 font-bold text-xs transition">
+                            <i class="fa-brands fa-tiktok text-sm"></i>
+                            <span>TikTok</span>
+                        </a>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.LinkedInUrl))
+                    {
+                        <a href="@Model.LinkedInUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 font-bold text-xs transition">
+                            <i class="fa-brands fa-linkedin text-sm"></i>
+                            <span>LinkedIn</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Address))
+    {
+        var mapQuery = System.Net.WebUtility.UrlEncode(Model.Address);
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="map" class="w-4 h-4 text-primary"></i>
+                    <span>Bản đồ vị trí</span>
+                </h3>
+                <a href="https://www.google.com/maps/search/?api=1&query=@mapQuery" target="_blank" class="text-[11px] font-bold text-primary hover:underline flex items-center gap-1">
+                    <span>Mở Google Maps</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+            </div>
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3]">
+                <iframe width="100%" height="100%" frameborder="0" style="border:0"
+                        loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"
+                        src="https://maps.google.com/maps?q=@mapQuery&t=&z=15&ie=UTF8&iwloc=&output=embed">
+                </iframe>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2.5 flex items-start gap-1.5">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0 mt-0.5"></i>
+                <span>@Model.Address</span>
+            </p>
+        </div>
+    }
+
+    <div class="bg-gradient-to-br from-emerald-50 to-teal-50/70 border border-emerald-200 rounded-3xl p-6">
+        <div class="flex items-center gap-3 mb-2">
+            <div class="w-10 h-10 rounded-xl bg-[#00b14f] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm">Nhận thông báo việc làm</h4>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed mb-4">
+            Bấm theo dõi để nhận thông báo tức thời ngay khi <strong>@Model.CompanyName</strong> đăng tin tuyển dụng vị trí mới.
+        </p>
+        <button type="button" x-on:click="toggleFollow"
+                class="w-full py-2.5 rounded-xl font-bold text-xs transition text-center shadow-2xs"
+                :class="isFollowing ? 'bg-white border border-slate-300 text-slate-700' : 'bg-[#00b14f] text-white hover:bg-[#009643]'">
+            <span x-text="isFollowing ? '✓ Đang theo dõi' : '+ Theo dõi doanh nghiệp'"></span>
+        </button>
+    </div>
+</div>

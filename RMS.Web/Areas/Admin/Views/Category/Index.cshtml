@@ -1,0 +1,191 @@
+﻿@model List<RMS.BLL.DTOs.CategoryItemDto>
+@using RMS.BLL.DTOs
+@using RMS.Web.ViewModels
+@{
+    ViewData["Title"] = "Quản lý Danh mục & Sub-categories";
+    string tab = ViewBag.Tab as string ?? "categories";
+    string search = ViewBag.Search as string ?? "";
+    int? selectedCatId = ViewBag.SelectedCategoryId as int?;
+    var allCategories = ViewBag.AllCategories as List<CategoryItemDto> ?? new List<CategoryItemDto>();
+    var subCategories = ViewBag.SubCategories as List<SubCategoryItemDto> ?? new List<SubCategoryItemDto>();
+    int totalCats = ViewBag.TotalCategories is int tc ? tc : Model.Count;
+    int totalSubs = ViewBag.TotalSubCategories is int ts ? ts : subCategories.Count;
+
+    var catItems = new List<DropdownItemViewModel>
+    {
+        new DropdownItemViewModel { Value = "", Text = "-- Tất cả Danh mục cha --" }
+    };
+    catItems.AddRange(allCategories.Select(c => new DropdownItemViewModel
+    {
+        Value = c.Id.ToString(),
+        Text = c.Name,
+        Subtext = $"{c.SubCategoryCount} chuyên môn con"
+    }));
+}
+
+<div class="space-y-6">
+    <!-- Header & Quick Actions -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="folder-kanban" class="w-6 h-6 text-indigo-600"></i>
+                <span>Quản lý Danh mục &amp; Sub-categories</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Quản lý đồng bộ các nhóm ngành nghề chính và chuyên môn con trên toàn hệ thống (Chỉ Admin có quyền thao tác).</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/Admin/Category/Create"
+               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Thêm Danh mục</span>
+            </a>
+        </div>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Tabs & Filter Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            <a href="/Admin/Category?tab=categories"
+               class="px-4 py-2 rounded-lg transition @(tab != "subcategories" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">
+                Danh mục chính (@totalCats)
+            </a>
+            <a href="/Admin/Category?tab=subcategories"
+               class="px-4 py-2 rounded-lg transition @(tab == "subcategories" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">
+                Sub-categories (@totalSubs)
+            </a>
+        </div>
+
+        <form action="/Admin/Category" method="GET" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input type="hidden" name="tab" value="@tab" />
+            @if (tab == "subcategories")
+            {
+                <div class="w-56">
+                    @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                        Name = "categoryId",
+                        Placeholder = "-- Tất cả Danh mục cha --",
+                        SelectedValue = selectedCatId?.ToString() ?? "",
+                        AutoSubmit = true,
+                        Size = "sm",
+                        Searchable = true,
+                        Items = catItems
+                    })
+                </div>
+            }
+            <input type="text" name="search" value="@search" placeholder="@(tab == "subcategories" ? "Tìm tên chuyên môn..." : "Tìm tên danh mục...")"
+                   class="px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">Tìm</button>
+        </form>
+    </div>
+
+    @if (tab != "subcategories")
+    {
+        <!-- Tab 1: Danh mục chính (Card Grid clickable) -->
+        if (!Model.Any())
+        {
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm shadow-xs">
+                Không tìm thấy danh mục việc làm nào phù hợp.
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach (var item in Model)
+                {
+                    <a href="/Admin/Category/Detail/@item.Id"
+                       class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col justify-between gap-4 group">
+                        <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center flex-shrink-0 transition">
+                                        <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-indigo-600 transition">@item.Name</h3>
+                                        <span class="font-mono text-[11px] text-slate-400">#@item.Id</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 group-hover:text-indigo-600 flex-shrink-0 mt-1 transition"></i>
+                            </div>
+                            <p class="text-xs text-slate-600 line-clamp-2 min-h-[32px]">
+                                @(string.IsNullOrWhiteSpace(item.Description) ? "Chưa có mô tả cho danh mục này." : item.Description)
+                            </p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-[11px]">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">
+                                @item.SubCategoryCount chuyên môn
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">
+                                @item.JobCount tin
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold">
+                                @item.AlertCount alert
+                            </span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <!-- Tab 2: Sub-categories -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            @if (!subCategories.Any())
+            {
+                <div class="p-12 text-center text-slate-500 text-sm">
+                    Không tìm thấy Sub-category nào phù hợp.
+                </div>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                            <tr>
+                                <th class="p-4 w-20">ID</th>
+                                <th class="p-4">Tên Sub-category</th>
+                                <th class="p-4">Thuộc Danh mục cha</th>
+                                <th class="p-4">Mô tả</th>
+                                <th class="p-4 text-center">Tin tuyển dụng</th>
+                                <th class="p-4 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var item in subCategories)
+                            {
+                                <tr class="hover:bg-slate-50/70 transition">
+                                    <td class="p-4 font-mono text-xs text-slate-500">#@item.Id</td>
+                                    <td class="p-4 font-bold text-slate-900">@item.Name</td>
+                                    <td class="p-4">
+                                        <a href="/Admin/Category?tab=subcategories&categoryId=@item.CategoryId" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition">
+                                            @item.CategoryName
+                                        </a>
+                                    </td>
+                                    <td class="p-4 text-xs text-slate-600 max-w-sm">@(string.IsNullOrWhiteSpace(item.Description) ? "—" : item.Description)</td>
+                                    <td class="p-4 text-center">
+                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">@item.JobCount tin</span>
+                                    </td>
+                                    <td class="p-4 text-right">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <a href="/Admin/Category/EditSub/@item.Id" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">Sửa</a>
+                                            <form action="@Url.Action("DeleteSub", "Category", new { area = "Admin", id = item.Id })" method="POST" class="inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa Sub-category này?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Xóa</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+
+    @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+</div>

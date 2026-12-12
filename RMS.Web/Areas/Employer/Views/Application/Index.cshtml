@@ -1,0 +1,151 @@
+﻿@model List<RMS.BLL.DTOs.JobApplicationItemDto>
+@using RMS.Core.Entities
+@{
+    Layout = "~/Areas/Employer/Views/Shared/_EmployerLayout.cshtml";
+    ViewData["Title"] = "Danh sách Ứng viên";
+    var jobs = ViewBag.Jobs as List<Job> ?? new List<Job>();
+    int? selectedJobId = ViewBag.SelectedJobId;
+}
+
+<div class="space-y-6" x-data="{
+    search: '',
+    statusFilter: 'ALL',
+    matches(name, email, jobTitle, status) {
+        const q = this.search.trim().toLowerCase();
+        const matchText = !q || name.toLowerCase().includes(q) || email.toLowerCase().includes(q) || jobTitle.toLowerCase().includes(q);
+        const matchStatus = this.statusFilter === 'ALL' || status === this.statusFilter;
+        return matchText && matchStatus;
+    }
+}">
+    <!-- Header & Action bar -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="users" class="w-6 h-6 text-primary"></i>
+                <span>Danh sách Ứng viên Ứng tuyển</span>
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">Theo dõi ứng viên theo từng tin tuyển dụng và xem hồ sơ chi tiết.</p>
+        </div>
+
+        <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+            <!-- Filter by Job -->
+            <form action="/Employer/Application" method="GET" class="flex items-center gap-2 w-full md:w-72">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "jobId",
+                    Placeholder = $"-- Tất cả tin tuyển dụng ({jobs.Count}) --",
+                    SelectedValue = selectedJobId?.ToString() ?? "",
+                    AutoSubmit = true,
+                    Size = "sm",
+                    Items = new[] { new DropdownItemViewModel { Value = "", Text = $"-- Tất cả tin tuyển dụng ({jobs.Count}) --" } }
+                        .Concat(jobs.Select(j => new DropdownItemViewModel { Value = j.Id.ToString(), Text = j.Title })).ToList()
+                })
+            </form>
+        </div>
+    </div>
+
+    <!-- Search & Status Filter Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" x-model="search" placeholder="Tìm theo tên ứng viên, email hoặc tên tin tuyển dụng..."
+                   class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" x-on:click="statusFilter = 'ALL'"
+                    :class="statusFilter === 'ALL' ? 'bg-primary text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Tất cả (@Model.Count)</button>
+            <button type="button" x-on:click="statusFilter = 'PENDING'"
+                    :class="statusFilter === 'PENDING' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Chờ duyệt (@Model.Count(a => a.Status == "PENDING"))</button>
+            <button type="button" x-on:click="statusFilter = 'VIEWED'"
+                    :class="statusFilter === 'VIEWED' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Đã xem (@Model.Count(a => a.Status == "VIEWED"))</button>
+            <button type="button" x-on:click="statusFilter = 'INTERVIEW'"
+                    :class="statusFilter === 'INTERVIEW' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Phỏng vấn (@Model.Count(a => a.Status == "INTERVIEW"))</button>
+            <button type="button" x-on:click="statusFilter = 'REJECTED'"
+                    :class="statusFilter === 'REJECTED' ? 'bg-rose-600 text-white shadow-sm' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Từ chối (@Model.Count(a => a.Status == "REJECTED"))</button>
+        </div>
+    </div>
+
+    <!-- TABLE VIEW (Kanban temporarily disabled) -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        @if (Model == null || !Model.Any())
+        {
+            <div class="p-12 text-center">
+                <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
+                    <i data-lucide="inbox" class="w-8 h-8"></i>
+                </div>
+                <h4 class="text-lg font-bold text-slate-700">Chưa có ứng viên nào ứng tuyển</h4>
+                <p class="text-sm text-slate-500 mt-1">Khi ứng viên nộp hồ sơ vào các tin tuyển dụng của bạn, danh sách sẽ hiển thị tại đây.</p>
+            </div>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50/75 border-b border-slate-200 text-slate-500 uppercase font-bold text-[11px] tracking-wider">
+                            <th class="p-4">Ứng viên</th>
+                            <th class="p-4">Vị trí ứng tuyển</th>
+                            <th class="p-4">Liên hệ</th>
+                            <th class="p-4">Thời gian nộp</th>
+                            <th class="p-4">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                        @foreach (var item in Model)
+                        {
+                            var safeName = (item.CandidateName ?? "").Replace("'", "\\'");
+                            var safeEmail = (item.CandidateEmail ?? "").Replace("'", "\\'");
+                            var safeJob = (item.JobTitle ?? "").Replace("'", "\\'");
+
+                            <tr onclick="window.location='/Employer/Application/CandidateDetail/@item.Id'"
+                                class="cursor-pointer hover:bg-blue-50/40 transition group"
+                                x-show="matches('@safeName', '@safeEmail', '@safeJob', '@item.Status')">
+                                <td class="p-4">
+                                    <span class="font-bold text-slate-900 group-hover:text-primary transition block">
+                                        @item.CandidateName
+                                    </span>
+                                </td>
+                                <td class="p-4">
+                                    <a href="/Employer/Job/Candidates/@item.JobId" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
+                                        <i data-lucide="briefcase" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                        <span>@item.JobTitle</span>
+                                    </a>
+                                </td>
+                                <td class="p-4 text-xs">
+                                    <div>@item.CandidateEmail</div>
+                                    <div class="text-slate-400">@item.CandidatePhone</div>
+                                </td>
+                                <td class="p-4 text-xs text-slate-500">
+                                    @item.AppliedAt.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                                <td class="p-4">
+                                    @if (item.Status == "PENDING")
+                                    {
+                                        <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg text-xs font-bold">Chờ duyệt</span>
+                                    }
+                                    else if (item.Status == "VIEWED")
+                                    {
+                                        <span class="bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg text-xs font-bold">Đã xem</span>
+                                    }
+                                    else if (item.Status == "INTERVIEW")
+                                    {
+                                        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-bold">Phỏng vấn</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-bold">Từ chối</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+</div>

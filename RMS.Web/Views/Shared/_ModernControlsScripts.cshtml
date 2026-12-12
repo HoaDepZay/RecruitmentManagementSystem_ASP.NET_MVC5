@@ -1,0 +1,125 @@
+<!-- Flatpickr Core JS & Vietnamese Locale -->
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/vn.js"></script>
+
+<!-- Lucide Modern Line Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<script>
+    (function() {
+        // Flatpickr global default configuration
+        if (window.flatpickr) {
+            flatpickr.localize(flatpickr.l10ns.vn);
+        }
+
+        // Global Lucide Icons Initializer
+        window.refreshIcons = function() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        };
+
+        window.initModernDatePickers = function(container) {
+            var scope = container || document;
+
+            // 1. Inputs with class .modern-datepicker or [data-flatpickr]
+            var customDateInputs = scope.querySelectorAll('.modern-datepicker, [data-flatpickr="date"]');
+            customDateInputs.forEach(function(el) {
+                if (el._flatpickr) return; // Already initialized
+
+                var minDate = el.getAttribute('min') || el.dataset.minDate || null;
+                var maxDate = el.getAttribute('max') || el.dataset.maxDate || null;
+                var defaultVal = el.value || el.dataset.defaultDate || null;
+
+                flatpickr(el, {
+                    locale: "vn",
+                    monthSelectorType: "static",
+                    dateFormat: "Y-m-d", // Form submission format
+                    altInput: true,
+                    altFormat: "d/m/Y",   // Display format (Vietnamese standard)
+                    altInputClass: el.className + " bg-white cursor-pointer",
+                    minDate: minDate,
+                    maxDate: maxDate,
+                    defaultDate: defaultVal,
+                    disableMobile: "true",
+                    animate: true
+                });
+            });
+
+            // 2. Inputs with class .modern-datetimepicker or [data-flatpickr="datetime"]
+            var customDateTimeInputs = scope.querySelectorAll('.modern-datetimepicker, [data-flatpickr="datetime"]');
+            customDateTimeInputs.forEach(function(el) {
+                if (el._flatpickr) return;
+
+                var defaultVal = el.value || el.dataset.defaultDate || null;
+                var minDate = el.getAttribute('min') || el.dataset.minDate || null;
+
+                flatpickr(el, {
+                    locale: "vn",
+                    monthSelectorType: "static",
+                    enableTime: true,
+                    time_24hr: true,
+                    dateFormat: "Y-m-d H:i",
+                    altInput: true,
+                    altFormat: "H:i, d/m/Y",
+                    altInputClass: el.className + " bg-white cursor-pointer",
+                    minDate: minDate,
+                    defaultDate: defaultVal,
+                    disableMobile: "true",
+                    animate: true
+                });
+            });
+
+            // 3. Auto-convert legacy native <input type="date"> across the entire project
+            var nativeDates = scope.querySelectorAll('input[type="date"]:not(.no-flatpickr):not(.flatpickr-input)');
+            nativeDates.forEach(function(el) {
+                if (el._flatpickr) return;
+
+                var minDate = el.getAttribute('min') || null;
+                var maxDate = el.getAttribute('max') || null;
+                var defaultVal = el.value || null;
+
+                flatpickr(el, {
+                    locale: "vn",
+                    dateFormat: "Y-m-d",
+                    altInput: true,
+                    altFormat: "d/m/Y",
+                    altInputClass: el.className + " bg-white cursor-pointer",
+                    minDate: minDate,
+                    maxDate: maxDate,
+                    defaultDate: defaultVal,
+                    disableMobile: "true",
+                    animate: true
+                });
+            });
+        };
+
+        // Initialize on DOM load
+        document.addEventListener("DOMContentLoaded", function() {
+            window.initModernDatePickers();
+            window.refreshIcons();
+        });
+
+        // Initialize on HTMX content swap if HTMX is used
+        document.addEventListener("htmx:afterSwap", function(evt) {
+            window.initModernDatePickers(evt.detail.target);
+            window.refreshIcons();
+        });
+
+        // Dynamic element observer for Alpine/modals/tabs
+        if (window.MutationObserver) {
+            var iconObserverTimeout;
+            var iconObserver = new MutationObserver(function() {
+                clearTimeout(iconObserverTimeout);
+                iconObserverTimeout = setTimeout(function() {
+                    if (document.querySelector('i[data-lucide]')) {
+                        window.refreshIcons();
+                    }
+                }, 40);
+            });
+            window.addEventListener('load', function() {
+                iconObserver.observe(document.body, { childList: true, subtree: true });
+            });
+        }
+    })();
+</script>

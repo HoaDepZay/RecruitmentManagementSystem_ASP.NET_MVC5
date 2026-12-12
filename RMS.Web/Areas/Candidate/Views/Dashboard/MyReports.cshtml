@@ -1,0 +1,83 @@
+﻿@model List<RMS.BLL.DTOs.CandidateReportHistoryDto>
+@{
+    ViewData["Title"] = "Báo cáo vi phạm của tôi";
+    Layout = "~/Areas/Candidate/Views/Shared/_CandidateLayout.cshtml";
+    var pagination = ViewBag.Pagination as RMS.Web.Models.PaginationViewModel;
+}
+
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-6 h-6 text-rose-600"></i>
+                <span>Báo cáo vi phạm của tôi</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Theo dõi trạng thái xác minh các tin tuyển dụng hoặc doanh nghiệp bạn đã phản ánh.</p>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+                <i data-lucide="shield-check" class="w-7 h-7"></i>
+            </div>
+            <h3 class="font-bold text-slate-800">Bạn chưa gửi báo cáo vi phạm nào</h3>
+            <p class="text-xs text-slate-500 mt-1">Nếu gặp nhà tuyển dụng đòi thu phí, đặt cọc hoặc có dấu hiệu đa cấp, bạn có thể báo cáo trực tiếp tại trang Tin tuyển dụng hoặc Doanh nghiệp (trong 7 ngày sau khi ứng tuyển).</p>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-3">
+            @foreach (var r in Model)
+            {
+                                string badgeCss;
+                string badgeLabel;
+                if (r.Status == "RESOLVED") { badgeCss = "bg-emerald-50 text-emerald-700 border-emerald-200"; badgeLabel = "Đã xử lý & gỡ bỏ"; }
+                else if (r.Status == "DISMISSED") { badgeCss = "bg-slate-100 text-slate-600 border-slate-200"; badgeLabel = "Đã bác bỏ"; }
+                else if (r.TargetStatus == "UNDER_REVIEW") { badgeCss = "bg-amber-50 text-amber-700 border-amber-200"; badgeLabel = "Đang tạm ẩn kiểm tra"; }
+                else { badgeCss = "bg-blue-50 text-blue-700 border-blue-200"; badgeLabel = "Đã tiếp nhận"; }
+                var statusBadge = new { Item1 = badgeCss, Item2 = badgeLabel };
+                var detailUrl = r.TargetType == "COMPANY" ? $"/Company/Detail/{r.TargetId}" : $"/Job/Detail/{r.TargetId}";
+
+                <div onclick="window.location.href='@detailUrl'" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 hover:border-emerald-300 p-5 shadow-xs transition">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold @(r.TargetType == "COMPANY" ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-700")">
+                                    @(r.TargetType == "COMPANY" ? "Doanh nghiệp" : "Tin tuyển dụng")
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border @statusBadge.Item1">@statusBadge.Item2</span>
+                                @if (r.EvidenceCount > 0)
+                                {
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700">@r.EvidenceCount ảnh bằng chứng</span>
+                                }
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base">@r.TargetTitle</h3>
+                            <p class="text-xs text-slate-500 font-medium">@r.CompanyName • Lý do: <span class="text-rose-600 font-semibold">@r.ReasonLabel</span></p>
+                            <p class="text-xs text-slate-600 line-clamp-2">@r.Description</p>
+                            @if (!string.IsNullOrWhiteSpace(r.AdminNote))
+                            {
+                                <div class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                                    <span class="font-bold">Phản hồi từ BQT:</span> @r.AdminNote
+                                </div>
+                            }
+                        </div>
+                        <div class="text-right shrink-0 text-xs text-slate-400">
+                            <p>@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                            @if (r.ResolvedAt.HasValue)
+                            {
+                                <p class="text-[11px] text-emerald-600 mt-1">Xử lý: @r.ResolvedAt.Value.ToString("dd/MM/yyyy")</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        if (pagination != null)
+        {
+            @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", pagination)
+        }
+    }
+</div>

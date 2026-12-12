@@ -1,0 +1,219 @@
+﻿@model RMS.BLL.DTOs.AdminDashboardAnalyticsDto
+@using System.Text.Json
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Thống kê chung";
+}
+
+<div class="space-y-6">
+    <!-- Top Filter & Export Bar -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-6 h-6 text-indigo-600"></i>
+                <span>Thống kê chung Hệ thống</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">Tổng quan KPI tăng trưởng, doanh thu Subscription, xu hướng hoạt động và biến động mới nhất trên sàn.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                <a href="/Admin/Dashboard?days=7" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 7 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">7 ngày</a>
+                <a href="/Admin/Dashboard?days=30" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 30 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">30 ngày</a>
+                <a href="/Admin/Dashboard?days=90" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 90 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">90 ngày</a>
+                <a href="/Admin/Dashboard?days=0" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 0 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">Tất cả</a>
+            </div>
+            <a href="/Admin/Dashboard/ExportCsv?days=@Model.FilterDays"
+               class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Xuất CSV</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <a href="/Admin/UserManage/Candidates" class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 hover:border-blue-300 transition">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-slate-500 text-[11px] font-bold uppercase tracking-wider">Ứng viên</p>
+                <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900">@Model.TotalCandidates</h3>
+            <p class="text-[11px] text-slate-500 mt-1">
+                <span class="font-bold text-emerald-600">@Model.JobSearchEnabledCount</span> bật tìm việc • <span class="font-bold text-blue-600">@Model.CandidatesWithCvCount</span> có CV
+            </p>
+        </a>
+
+        <a href="/Admin/UserManage/Employers" class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-slate-500 text-[11px] font-bold uppercase tracking-wider">Doanh nghiệp</p>
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="building-2" class="w-4 h-4"></i></span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900">@Model.TotalCompanies</h3>
+            <p class="text-[11px] text-slate-500 mt-1">
+                <span class="font-bold text-emerald-600">@Model.ApprovedCompanies</span> đã duyệt • +@Model.NewCompaniesInPeriod mới
+            </p>
+        </a>
+
+        <a href="/Admin/JobApproval" class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 hover:border-emerald-300 transition">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-slate-500 text-[11px] font-bold uppercase tracking-wider">Tin đang mở</p>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900">@Model.ActiveJobs</h3>
+            <p class="text-[11px] text-slate-500 mt-1">
+                +@Model.NewJobsInPeriod mới • <span class="text-amber-600 font-bold">@Model.ExpiringSoonJobs</span> sắp hết hạn
+            </p>
+        </a>
+
+        <a href="/Admin/Dashboard/RecruitmentFunnel?days=@Model.FilterDays" class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 hover:border-purple-300 transition">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-slate-500 text-[11px] font-bold uppercase tracking-wider">Đơn ứng tuyển</p>
+                <span class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-900">@Model.TotalApplications</h3>
+            <p class="text-[11px] text-slate-500 mt-1">
+                TB <strong class="text-slate-800">@Model.AvgApplicationsPerJob</strong> đơn/tin • +@Model.ApplicationsInPeriod trong kỳ
+            </p>
+        </a>
+
+        <div class="bg-rose-50/50 p-5 rounded-2xl shadow-xs border border-rose-200">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-rose-700 text-[11px] font-bold uppercase tracking-wider">Cần kiểm duyệt</p>
+                <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+            </div>
+            <h3 class="text-2xl font-black text-rose-700">@(Model.PendingCompanies + Model.PendingReports)</h3>
+            <div class="text-[11px] font-bold space-x-2 mt-1">
+                <a href="/Admin/EmployerRequest" class="text-rose-700 hover:underline">@Model.PendingCompanies C.ty chờ</a>
+                <span class="text-rose-300">|</span>
+                <a href="/Admin/JobReport" class="text-rose-700 hover:underline">@Model.PendingReports Báo cáo</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links to Detailed Analytics Modules -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="/Admin/Dashboard/RecruitmentFunnel?days=@Model.FilterDays" class="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-indigo-400 shadow-xs transition flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="filter" class="w-5 h-5"></i></span>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-700">Phễu Ứng tuyển &amp; Hiệu suất</h3>
+                    <p class="text-xs text-slate-500">Tỷ lệ phản hồi @Model.EmployerResponseRate% • Top NTD &amp; Tin hot</p>
+                </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600"></i>
+        </a>
+
+        <a href="/Admin/Dashboard/CategoryAnalytics?days=@Model.FilterDays" class="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-emerald-400 shadow-xs transition flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="folder-kanban" class="w-5 h-5"></i></span>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-emerald-700">Ngành nghề &amp; Sub-categories</h3>
+                    <p class="text-xs text-slate-500">@Model.AllCategories.Count danh mục • @Model.TopSubCategories.Count chuyên môn</p>
+                </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600"></i>
+        </a>
+
+        <a href="/Admin/Dashboard/MarketInsights?days=@Model.FilterDays" class="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-blue-400 shadow-xs transition flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="compass" class="w-5 h-5"></i></span>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-blue-700">Thị trường, Kỹ năng &amp; Lương</h3>
+                    <p class="text-xs text-slate-500">Mặt bằng lương, khu vực &amp; Top kỹ năng</p>
+                </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-blue-600"></i>
+        </a>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+                    <span>Xu hướng hoạt động sàn (@(Model.FilterDays == 7 ? "7 ngày" : "14 ngày") gần nhất)</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Tin tuyển dụng mới, Hồ sơ ứng tuyển và Người dùng đăng ký theo ngày</p>
+            </div>
+        </div>
+        <div class="h-72">
+            <canvas id="adminTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Recent Companies & Recent Jobs -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i data-lucide="building" class="w-4 h-4 text-indigo-600"></i>
+                    <span>Doanh nghiệp mới đăng ký</span>
+                </h3>
+                <a href="/Admin/EmployerRequest" class="text-xs font-bold text-indigo-600 hover:underline">Xem tất cả</a>
+            </div>
+            <div class="space-y-2.5">
+                @foreach (var c in Model.RecentCompanies)
+                {
+                    <a href="/Admin/EmployerRequest?status=@c.Status" class="p-3 border border-slate-100 rounded-xl hover:bg-indigo-50/40 hover:border-indigo-200 transition flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-slate-800 text-xs truncate">@c.CompanyName</h4>
+                            <p class="text-[11px] text-slate-400">MST: @c.TaxCode | @c.CreatedAt.ToString("dd/MM/yyyy")</p>
+                        </div>
+                        <span class="whitespace-nowrap text-[11px] font-bold px-2.5 py-1 rounded-md @(c.Status == "APPROVED" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : (c.Status == "PENDING" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-rose-50 text-rose-700 border border-rose-200"))">
+                            @(c.Status == "APPROVED" ? "Đã duyệt" : (c.Status == "PENDING" ? "Chờ duyệt" : c.Status))
+                        </span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i data-lucide="briefcase" class="w-4 h-4 text-indigo-600"></i>
+                    <span>Tin tuyển dụng mới nhất</span>
+                </h3>
+                <a href="/Admin/JobApproval" class="text-xs font-bold text-indigo-600 hover:underline">Quản lý tin</a>
+            </div>
+            <div class="space-y-2.5">
+                @foreach (var j in Model.RecentJobs)
+                {
+                    string compName = Model.CompaniesDict.ContainsKey(j.CompanyId) ? Model.CompaniesDict[j.CompanyId] : "Doanh nghiệp";
+                    <a href="/Admin/JobApproval/Detail/@j.Id" class="p-3 border border-slate-100 rounded-xl hover:bg-indigo-50/40 hover:border-indigo-200 transition flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-slate-800 text-xs truncate">@j.Title</h4>
+                            <p class="text-[11px] text-slate-400 truncate">@compName | Hạn: @j.Deadline.ToString("dd/MM/yyyy")</p>
+                        </div>
+                        <span class="whitespace-nowrap text-[11px] font-bold px-2.5 py-1 rounded-md @(j.Status == "PUBLISHED" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600")">
+                            @j.Status
+                        </span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Chart) return;
+        Chart.defaults.font.family = 'Montserrat, sans-serif';
+        Chart.defaults.font.size = 11;
+
+        new Chart(document.getElementById('adminTrendChart'), {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.ChartDates)),
+                datasets: [
+                    { label: 'Đơn ứng tuyển', data: @Html.Raw(JsonSerializer.Serialize(Model.DailyNewApplications)), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)', fill: true, tension: 0.35 },
+                    { label: 'Tin tuyển dụng mới', data: @Html.Raw(JsonSerializer.Serialize(Model.DailyNewJobs)), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)', fill: true, tension: 0.35 },
+                    { label: 'User đăng ký mới', data: @Html.Raw(JsonSerializer.Serialize(Model.DailyNewUsers)), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.05)', fill: false, tension: 0.35 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    });
+</script>

@@ -1,0 +1,134 @@
+﻿@model RMS.BLL.DTOs.AdminDashboardAnalyticsDto
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Phễu Ứng tuyển & Hiệu suất";
+}
+
+<div class="space-y-6">
+    <!-- Header & Period Filter -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="filter" class="w-6 h-6 text-indigo-600"></i>
+                <span>Phễu Ứng tuyển &amp; Hiệu suất Tuyển dụng</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">Đo lường tỷ lệ phản hồi của Nhà tuyển dụng, chuyển đổi phỏng vấn và xếp hạng hiệu suất.</p>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            <a href="/Admin/Dashboard/RecruitmentFunnel?days=7" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 7 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">7 ngày</a>
+            <a href="/Admin/Dashboard/RecruitmentFunnel?days=30" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 30 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">30 ngày</a>
+            <a href="/Admin/Dashboard/RecruitmentFunnel?days=90" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 90 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">90 ngày</a>
+            <a href="/Admin/Dashboard/RecruitmentFunnel?days=0" class="px-3 py-1.5 rounded-lg transition @(Model.FilterDays == 0 ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600 hover:text-slate-900")">Tất cả</a>
+        </div>
+    </div>
+
+    <!-- Funnel KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng hồ sơ ứng tuyển</p>
+            <h3 class="text-2xl font-black text-slate-900 mt-1">@Model.TotalApplications</h3>
+            <p class="text-xs text-slate-500 mt-1">TB <b>@Model.AvgApplicationsPerJob</b> đơn / tin</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tỷ lệ NTD phản hồi</p>
+            <h3 class="text-2xl font-black text-emerald-600 mt-1">@Model.EmployerResponseRate%</h3>
+            <p class="text-xs text-slate-500 mt-1">Hồ sơ đã qua bước Chờ duyệt</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tỷ lệ mời phỏng vấn</p>
+            <h3 class="text-2xl font-black text-indigo-600 mt-1">@Model.InterviewConversionRate%</h3>
+            <p class="text-xs text-slate-500 mt-1">@Model.FunnelInterview hồ sơ được hẹn</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Thời gian xử lý TB</p>
+            <h3 class="text-2xl font-black text-slate-900 mt-1">@Model.AvgEmployerResponseHours giờ</h3>
+            <p class="text-xs text-slate-500 mt-1">Từ lúc nộp đến phản hồi đầu</p>
+        </div>
+    </div>
+
+    <!-- Funnel Chart -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div class="mb-4">
+            <h3 class="font-bold text-slate-900 text-base">Biểu đồ Phễu Ứng tuyển (ATS Funnel)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Phân bổ hồ sơ qua 4 trạng thái: Chờ duyệt (@Model.FunnelPending), Đã xem CV (@Model.FunnelViewed), Mời phỏng vấn (@Model.FunnelInterview), Từ chối (@Model.FunnelRejected)</p>
+        </div>
+        <div class="h-72">
+            <canvas id="adminFunnelChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Top Performers -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Top Companies -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <h3 class="font-bold text-slate-900 text-sm mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+                <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+                <span>Top Doanh nghiệp tuyển dụng tích cực</span>
+            </h3>
+            <div class="space-y-3">
+                @foreach (var c in Model.TopCompanies)
+                {
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-xs text-slate-900 truncate">@c.CompanyName</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                @c.ActiveJobsCount tin mở • Phản hồi: <strong class="text-emerald-600">@c.ResponseRatePercent%</strong>
+                                @if (c.AvgRating.HasValue)
+                                {
+                                    <span> • Đánh giá: <strong class="text-amber-600">@(c.AvgRating)★</strong></span>
+                                }
+                            </p>
+                        </div>
+                        <span class="whitespace-nowrap px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">
+                            @c.TotalApplications CV
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Top Hot Jobs -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <h3 class="font-bold text-slate-900 text-sm mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+                <i data-lucide="flame" class="w-4 h-4 text-rose-500"></i>
+                <span>Top Tin tuyển dụng thu hút nhất</span>
+            </h3>
+            <div class="space-y-3">
+                @foreach (var j in Model.TopHotJobs)
+                {
+                    <a href="/Admin/JobApproval/Detail/@j.JobId" class="block p-3.5 rounded-xl bg-slate-50 hover:bg-indigo-50/40 border border-slate-100 hover:border-indigo-200 transition">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold text-xs text-slate-900 truncate">@j.Title</p>
+                            <span class="whitespace-nowrap text-xs font-black text-emerald-700">@j.ApplicationsCount đơn</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-0.5 truncate">@j.CompanyName • @j.InterviewCount hẹn phỏng vấn</p>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Chart) return;
+        Chart.defaults.font.family = 'Montserrat, sans-serif';
+        Chart.defaults.font.size = 11;
+
+        new Chart(document.getElementById('adminFunnelChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Chờ duyệt', 'Đã xem CV', 'Mời phỏng vấn', 'Từ chối'],
+                datasets: [{
+                    label: 'Số hồ sơ',
+                    data: [@Model.FunnelPending, @Model.FunnelViewed, @Model.FunnelInterview, @Model.FunnelRejected],
+                    backgroundColor: ['#f59e0b', '#3b82f6', '#10b981', '#ef4444'],
+                    borderRadius: 8
+                }]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    });
+</script>

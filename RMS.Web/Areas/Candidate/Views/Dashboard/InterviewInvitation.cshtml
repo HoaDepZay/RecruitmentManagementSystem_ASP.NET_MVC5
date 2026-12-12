@@ -1,0 +1,83 @@
+﻿@model RMS.BLL.DTOs.CandidateInterviewInvitationDto
+@{
+    ViewData["Title"] = "Thư mời phỏng vấn";
+}
+
+<div class="space-y-5">
+    <a href="@Url.Action("AppliedJobs", "Dashboard", new { area = "Candidate" })"
+       class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <i data-lucide="arrow-left" class="h-4 w-4"></i>
+        Quay lại việc đã ứng tuyển
+    </a>
+
+    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <header class="bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-7 text-white sm:px-8">
+            <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold">
+                <i data-lucide="calendar-check" class="h-4 w-4"></i>
+                Lời mời phỏng vấn
+            </div>
+            <h1 class="text-2xl font-black tracking-tight sm:text-3xl">@Model.JobTitle</h1>
+            <p class="mt-2 text-sm font-medium text-blue-100">@Model.CompanyName</p>
+            <p class="mt-4 text-xs text-blue-100">Cập nhật lời mời: @Model.InvitedAt.ToString("dd/MM/yyyy HH:mm")</p>
+        </header>
+
+        <div class="space-y-6 p-6 sm:p-8">
+            <div>
+                <p class="text-sm leading-7 text-slate-700">Xin chào, nhà tuyển dụng của <strong>@Model.CompanyName</strong> trân trọng mời bạn tham gia buổi phỏng vấn cho vị trí <strong>@Model.JobTitle</strong>. Thông tin buổi hẹn được gửi như sau:</p>
+            </div>
+
+            <section aria-labelledby="interview-details-heading" class="rounded-2xl border border-blue-100 bg-blue-50/70 p-5 sm:p-6">
+                <h2 id="interview-details-heading" class="mb-4 flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                    <i data-lucide="clipboard-list" class="h-4 w-4 text-blue-700"></i>
+                    Chi tiết buổi phỏng vấn
+                </h2>
+                <dl class="grid gap-4 sm:grid-cols-2">
+                    <div class="rounded-xl bg-white p-4 shadow-sm">
+                        <dt class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                            <i data-lucide="calendar-clock" class="h-4 w-4 text-blue-600"></i> Thời gian
+                        </dt>
+                        <dd class="mt-2 whitespace-pre-line text-sm font-bold text-slate-900">@Model.InterviewTime</dd>
+                    </div>
+                    <div class="rounded-xl bg-white p-4 shadow-sm">
+                        <dt class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                            <i data-lucide="users-round" class="h-4 w-4 text-blue-600"></i> Hình thức
+                        </dt>
+                        <dd class="mt-2 text-sm font-bold text-slate-900">@Model.InterviewType</dd>
+                    </div>
+                    <div class="rounded-xl bg-white p-4 shadow-sm sm:col-span-2">
+                        <dt class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                            <i data-lucide="map-pin" class="h-4 w-4 text-blue-600"></i> Địa điểm / Link họp
+                        </dt>
+                        <dd class="mt-2 whitespace-pre-line break-words text-sm font-bold text-slate-900">@Model.InterviewLocation</dd>
+                    </div>
+                </dl>
+            </section>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Note) && Model.Note != "Chưa được cung cấp")
+            {
+                <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                    <h2 class="flex items-center gap-2 text-sm font-extrabold text-amber-900">
+                        <i data-lucide="message-square-text" class="h-4 w-4"></i>
+                        Ghi chú từ nhà tuyển dụng
+                    </h2>
+                    <p class="mt-2 whitespace-pre-line text-sm leading-6 text-amber-900">@Model.Note</p>
+                </section>
+            }
+
+            <footer class="border-t border-slate-100 pt-5">
+                <p class="text-sm text-slate-600">Vui lòng liên hệ nhà tuyển dụng nếu bạn cần xác nhận hoặc trao đổi thêm về lịch hẹn.</p>
+                <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+                    <a href="@Url.Action("AppliedJobs", "Dashboard", new { area = "Candidate" })"
+                       class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        <i data-lucide="list-checks" class="h-4 w-4"></i>
+                        Quay lại danh sách hồ sơ
+                    </a>
+                    <a href="@Url.Action("Detail", "Job", new { area = "", id = Model.JobId })"
+                       class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Xem tin tuyển dụng
+                    </a>
+                </div>
+            </footer>
+        </div>
+    </article>
+</div>

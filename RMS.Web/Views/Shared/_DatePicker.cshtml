@@ -1,0 +1,44 @@
+@model RMS.Web.ViewModels.DatePickerViewModel
+@{
+    var id = Model?.Id ?? ViewData["Id"] as string ?? "dp_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    var name = Model?.Name ?? ViewData["Name"] as string ?? "Date";
+    var label = Model?.Label ?? ViewData["Label"] as string;
+    var value = Model?.Value ?? ViewData["Value"] as string ?? "";
+    var placeholder = Model?.Placeholder ?? ViewData["Placeholder"] as string ?? "Chọn ngày...";
+    var required = Model?.Required ?? (ViewData["Required"] is bool b && b);
+    var enableTime = Model?.EnableTime ?? (ViewData["EnableTime"] is bool et && et);
+    var minDate = Model?.MinDate ?? ViewData["MinDate"] as string;
+    var maxDate = Model?.MaxDate ?? ViewData["MaxDate"] as string;
+    var cssClass = Model?.Class ?? ViewData["Class"] as string ?? "";
+    var helpText = Model?.HelpText ?? ViewData["HelpText"] as string;
+}
+
+<div class="w-full @cssClass">
+    @if (!string.IsNullOrEmpty(label))
+    {
+        <label for="@id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            @label @if (required) { <span class="text-rose-500">*</span> }
+        </label>
+    }
+    <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600 z-10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+        </div>
+        <input type="text"
+               id="@id"
+               name="@name"
+               value="@value"
+               placeholder="@placeholder"
+               @(required ? "required" : "")
+               data-flatpickr="@(enableTime ? "datetime" : "date")"
+               class="@(enableTime ? "modern-datetimepicker" : "modern-datepicker") w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition shadow-2xs hover:border-blue-400"
+               min="@minDate"
+               max="@maxDate" />
+    </div>
+    @if (!string.IsNullOrEmpty(helpText))
+    {
+        <p class="text-xs text-slate-400 mt-1">@helpText</p>
+    }
+</div>

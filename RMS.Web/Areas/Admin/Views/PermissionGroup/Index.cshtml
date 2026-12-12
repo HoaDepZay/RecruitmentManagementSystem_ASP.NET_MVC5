@@ -1,0 +1,46 @@
+﻿@model List<RMS.BLL.DTOs.PermissionGroupDto>
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Quản lý Nhóm quyền";
+}
+
+<div class="space-y-6">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="layers" class="w-6 h-6 text-indigo-600"></i>
+                <span>Quản lý Nhóm quyền (Permission Groups)</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Tổ chức các bộ quyền linh hoạt để cấp nhanh cho nhân viên NexusTalent. Click vào thẻ nhóm quyền để chỉnh sửa chi tiết.</p>
+        </div>
+        <a href="/Admin/PermissionGroup/Create" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tạo nhóm quyền mới</span>
+        </a>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach (var g in Model)
+        {
+            <a href="/Admin/PermissionGroup/Detail/@g.Id" class="bg-white p-6 rounded-2xl border @(g.IsActive ? "border-slate-200/80 hover:border-indigo-400" : "border-slate-200 opacity-65") shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4 group">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-xs font-extrabold">@g.Code</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold @(g.IsActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")">
+                            @(g.IsActive ? "Đang bật" : "Đang tắt")
+                        </span>
+                    </div>
+                    <h2 class="text-base font-black text-slate-900 group-hover:text-indigo-700 transition mt-3">@g.Name</h2>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">@g.Description</p>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="font-bold text-indigo-700">@g.Items.Count quyền</span>
+                    <span class="text-slate-500"><b>@g.MemberCount</b> nhân viên đang dùng</span>
+                </div>
+            </a>
+        }
+    </div>
+</div>

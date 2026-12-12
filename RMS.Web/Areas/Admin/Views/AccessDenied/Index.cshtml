@@ -1,0 +1,45 @@
+﻿@using RMS.Core.Entities
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Không có quyền truy cập";
+    string code = ViewBag.Code as string;
+    var perm = ViewBag.Permission as Permission;
+}
+
+<div class="max-w-xl mx-auto py-10">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-8 text-center space-y-5">
+        <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <i data-lucide="lock" class="w-8 h-8"></i>
+        </div>
+        <div>
+            <h1 class="text-xl font-black text-slate-900">Bạn chưa được cấp quyền truy cập chức năng này</h1>
+            @if (perm != null)
+            {
+                <p class="text-sm text-slate-600 mt-2">
+                    Quyền yêu cầu: <b class="text-indigo-700">@perm.Name</b> (<span class="font-mono text-xs">@perm.Code</span>)
+                </p>
+            }
+            else if (!string.IsNullOrWhiteSpace(code))
+            {
+                <p class="text-sm text-slate-600 mt-2">Mã quyền yêu cầu: <span class="font-mono font-bold text-indigo-700">@code</span></p>
+            }
+        </div>
+
+        @if (perm != null)
+        {
+            <form method="POST" action="/Admin/PermissionRequest/Submit" class="text-left bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="permissionId" value="@perm.Id" />
+                <label class="block text-xs font-bold text-slate-700">Gửi yêu cầu xin Admin cấp quyền này:</label>
+                <textarea name="reason" rows="2" required placeholder="Nhập lý do bạn cần truy cập chức năng này..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs"></textarea>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                    Gửi Yêu cầu Cấp quyền tới Admin
+                </button>
+            </form>
+        }
+
+        <a href="/Admin/PermissionRequest" class="inline-flex items-center gap-2 text-xs font-bold text-indigo-600 hover:underline">
+            Xem danh sách Yêu cầu cấp quyền của tôi
+        </a>
+    </div>
+</div>

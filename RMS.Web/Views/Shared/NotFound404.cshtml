@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "404 - Không tìm thấy trang";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    int statusCode = ViewBag.StatusCode ?? 404;
+}
+
+<section class="relative overflow-hidden py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
+    <!-- Subtle emerald ambient background -->
+    <div class="absolute inset-0 pointer-events-none">
+        <div class="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-[#00b14f]/10 blur-3xl"></div>
+        <div class="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-emerald-400/10 blur-3xl"></div>
+    </div>
+
+    <div class="max-w-3xl mx-auto relative z-10">
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xl p-8 sm:p-12 text-center">
+            <!-- Visual 404 Badge -->
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-[#00b14f] to-[#087a3b] text-white shadow-lg shadow-emerald-500/25 mb-6">
+                <i data-lucide="compass" class="w-10 h-10"></i>
+            </div>
+
+            <div class="flex items-center justify-center gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wider uppercase bg-emerald-50 text-[#00b14f] border border-emerald-200">
+                    Lỗi @statusCode
+                </span>
+            </div>
+
+            <h1 class="text-6xl sm:text-7xl font-black tracking-tight text-slate-900 mb-3">
+                4<span class="text-[#00b14f]">0</span>4
+            </h1>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 mb-3">
+                Ôi! Trang bạn tìm kiếm không tồn tại
+            </h2>
+            <p class="text-sm sm:text-base text-slate-500 max-w-xl mx-auto mb-8 leading-relaxed">
+                Đường dẫn có thể đã bị thay đổi, hết hạn hoặc nhập sai địa chỉ. Bạn có thể tìm kiếm cơ hội việc làm mới hoặc quay lại trang chủ NexusTalent.
+            </p>
+
+            <!-- Quick Job Search -->
+            <form action="/Job" method="GET" class="max-w-lg mx-auto mb-8">
+                <div class="flex items-center bg-slate-50 border border-slate-200 rounded-2xl p-1.5 focus-within:border-[#00b14f] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#00b14f]/10 transition">
+                    <div class="pl-3 pr-2 text-slate-400">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </div>
+                    <input type="text"
+                           name="q"
+                           placeholder="Tìm nhanh việc làm, kỹ năng, công ty..."
+                           class="w-full bg-transparent text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none py-2" />
+                    <button type="submit"
+                            class="px-5 py-2.5 bg-[#00b14f] hover:bg-[#009643] text-white text-xs sm:text-sm font-bold rounded-xl transition flex-shrink-0 cursor-pointer">
+                        Tìm việc
+                    </button>
+                </div>
+            </form>
+
+            <!-- Navigation Actions -->
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <a href="/"
+                   class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#00b14f] hover:bg-[#009643] text-white font-bold text-sm shadow-sm hover:shadow transition">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                    <span>Về trang chủ</span>
+                </a>
+                <a href="/Job"
+                   class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#009643] font-bold text-sm border border-emerald-200 transition">
+                    <i data-lucide="briefcase" class="w-4 h-4"></i>
+                    <span>Việc làm mới nhất</span>
+                </a>
+                <a href="/Company"
+                   class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                    <span>Danh sách công ty</span>
+                </a>
+                <button type="button"
+                        onclick="window.history.back()"
+                        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-600 font-semibold text-sm border border-slate-200 transition cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Quay lại</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>

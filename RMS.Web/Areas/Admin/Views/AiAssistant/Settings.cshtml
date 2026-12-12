@@ -1,0 +1,264 @@
+﻿@model RMS.BLL.DTOs.AiSettingDto
+@using RMS.BLL.DTOs
+@using RMS.Web.ViewModels
+@{
+    ViewData["Title"] = "Cấu hình & Hạn mức Trợ lý AI";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var staffQuotas = ViewBag.StaffQuotas as List<AiStaffQuotaRowDto> ?? new List<AiStaffQuotaRowDto>();
+    var usageLogs = ViewBag.UsageLogs as List<AiUsageLogRowDto> ?? new List<AiUsageLogRowDto>();
+    var allAiPerms = ViewBag.AiControllablePermissions as List<AiPermissionToggleDto> ?? new List<AiPermissionToggleDto>();
+
+    var enabledGroups = (Model.AllowedModuleGroupsCsv ?? "")
+        .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+        .Select(x => x.Trim().ToUpperInvariant())
+        .ToHashSet();
+
+    var enabledPerms = (Model.AllowedPermissionsCsv ?? "")
+        .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+        .Select(x => x.Trim().ToUpperInvariant())
+        .ToHashSet();
+
+    var moduleDefs = new (string Code, string Title, string Desc)[]
+    {
+        ("ANALYTICS", "Thống kê & Phân tích (ANALYTICS)", "Cho phép AI đọc KPI tổng quan, Cung - Cầu Ngành nghề/Sub-categories và Dashboard Báo cáo."),
+        ("MODERATION", "Kiểm duyệt & Chống lừa đảo (MODERATION)", "Cho phép AI tra cứu báo cáo lừa đảo, Auto-Quarantine, danh sách tin tuyển dụng và doanh nghiệp chờ duyệt."),
+        ("CURATION_SUB", "Điều phối & Gói dịch vụ (CURATION_SUB)", "Cho phép AI xem doanh thu Subscription và danh sách tin/NTD đang ghim Top/Section.")
+    };
+
+    var aiMatrixItems = allAiPerms.Select(p => new PermissionMatrixItem
+    {
+        Key = p.PermissionCode.ToUpperInvariant(),
+        ModuleGroup = p.ModuleGroup.ToUpperInvariant(),
+        Name = p.PermissionName,
+        Code = p.PermissionCode
+    }).ToList();
+
+    var aiMatrixGroups = moduleDefs.Select(m =>
+    {
+        var members = aiMatrixItems
+            .Where(i => i.ModuleGroup == m.Code)
+            .Select(i => new PermissionMatrixGroupMember { Key = i.Key, CanDelegate = false })
+            .ToList();
+        return new PermissionMatrixGroup
+        {
+            Key = m.Code,
+            Name = m.Title,
+            Description = $"{m.Desc} ({members.Count} quyền)",
+            Items = members
+        };
+    }).ToList();
+}
+
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i>
+                <span>Quản trị Cấu hình, API Key, Hạn mức Token &amp; Audit AI</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Cấu hình Gemini API Key, tick chọn nhóm dữ liệu AI được phép đọc, cấp thêm quota nhân viên và xem nhật ký gọi AI.</p>
+        </div>
+        <a href="/Admin/AiAssistant" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Mở Trợ lý AI</a>
+    </div>
+
+    <!-- Global AI Settings -->
+    <form method="post" action="/Admin/AiAssistant/Settings"
+          class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-6">
+        @Html.AntiForgeryToken()
+
+        <div class="flex items-center justify-between p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Bật Trợ lý AI trên Area Admin</p>
+                <p class="text-xs text-slate-500">Tắt ngay lập tức nếu cần bảo trì hoặc tạm ngưng sử dụng AI.</p>
+            </div>
+            <input type="checkbox" name="IsEnabled" value="true" @(Model.IsEnabled ? "checked" : "") class="w-5 h-5 rounded text-indigo-600" />
+        </div>
+
+        <!-- Model & API Key Configuration -->
+        <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="key-round" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Kết nối Model &amp; Gemini API Key</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Ưu tiên dùng key cấu hình tại đây (áp dụng ngay không cần restart); nếu để trống sẽ tự đọc từ file <code>.env</code>.</p>
+                </div>
+                @if (Model.HasSavedApiKey)
+                {
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Đã lưu trong DB: @Model.MaskedApiKey
+                    </span>
+                }
+                else
+                {
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        Đang dùng từ biến môi trường (.env)
+                    </span>
+                }
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                        Name = "AiModel",
+                        Label = "Model AI (Google Gemini)",
+                        SelectedValue = Model.AiModel ?? "gemini-3.5-flash-lite",
+                        Searchable = false,
+                        Size = "sm",
+                        Items = new List<DropdownItemViewModel> {
+                            new DropdownItemViewModel { Value = "gemini-3.5-flash-lite", Text = "gemini-3.5-flash-lite (Khuyên dùng - Miễn phí & Mới nhất)" },
+                            new DropdownItemViewModel { Value = "gemini-2.5-flash-lite", Text = "gemini-2.5-flash-lite (Nhẹ & Nhanh)" },
+                            new DropdownItemViewModel { Value = "gemini-2.5-pro", Text = "gemini-2.5-pro (Phân tích sâu)" }
+                        }
+                    })
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Gemini API Key mới (để trống nếu giữ nguyên key cũ)</label>
+                    <input type="password" name="NewApiKey" autocomplete="new-password" placeholder="AIzaSy..."
+                           class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+                    @if (Model.HasSavedApiKey)
+                    {
+                        <label class="inline-flex items-center gap-1.5 mt-1.5 text-[11px] text-rose-600 font-semibold cursor-pointer">
+                            <input type="checkbox" name="ClearApiKey" value="true" class="rounded text-rose-600" />
+                            <span>Xóa API Key đang lưu trong DB (quay về dùng .env)</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Nhóm quyền AI & 2. Danh sách Quyền lẻ (dùng chung <vc:permission-matrix>) -->
+        <div class="pt-4 border-t border-slate-100">
+            @Html.Partial("~/Views/Shared/Components/PermissionMatrix/Default.cshtml", new PermissionMatrixViewModel {
+                CustomItems = aiMatrixItems,
+                CustomGroups = aiMatrixGroups,
+                ShowGroups = true,
+                ShowDelegateColumn = false,
+                EnableSearch = true,
+                GroupSectionTitle = "1. Nhóm quyền dữ liệu AI được phép đọc",
+                PermissionSectionTitle = "2. Danh sách Quyền lẻ AI (List Check)",
+                PermissionSectionHint = "Các quyền thuộc nhóm đã chọn sẽ tự động đánh dấu. Bỏ chọn nhóm ở mục 1 nếu muốn cấp/thu hồi từng quyền lẻ bên dưới.",
+                ActionColumnTitle = "Cho phép AI đọc",
+                GroupInputName = "allowedModuleGroups",
+                PermissionInputName = "allowedPermissions",
+                SelectedGroupKeys = enabledGroups.ToList(),
+                DirectPermissionKeys = enabledPerms
+            })
+        </div>
+
+        <!-- Token & Rate Limits -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Token mặc định / ngày</label>
+                <input type="number" name="DailyTokenLimitPerUser" value="@Model.DailyTokenLimitPerUser" min="1000" max="10000000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Số câu hỏi / ngày</label>
+                <input type="number" name="DailyMessageLimitPerUser" value="@Model.DailyMessageLimitPerUser" min="1" max="5000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Rate limit (lượt/phút)</label>
+                <input type="number" name="RequestsPerMinuteLimit" value="@Model.RequestsPerMinuteLimit" min="1" max="60" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Sliding Window (tin)</label>
+                <input type="number" name="MaxHistoryMessages" value="@Model.MaxHistoryMessages" min="2" max="20" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Max Output Tokens</label>
+                <input type="number" name="MaxOutputTokens" value="@Model.MaxOutputTokens" min="256" max="4096" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">System Safety Prompt</label>
+            <textarea name="SystemSafetyPrompt" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">@Model.SystemSafetyPrompt</textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs text-slate-400">Cập nhật: @Model.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Lưu cấu hình toàn cục</button>
+        </div>
+    </form>
+
+    <!-- Per-Staff Dynamic Quota & Bonus -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-100">
+            <h2 class="text-base font-extrabold text-slate-900">Điều chỉnh &amp; Cấp thêm Quota cho từng Nhân viên</h2>
+            <p class="text-xs text-slate-500">Để trống ô hạn mức riêng nếu muốn dùng theo cấu hình mặc định toàn cục.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-3">Nhân viên</th>
+                        <th class="px-4 py-3">Đã dùng hôm nay</th>
+                        <th class="px-4 py-3 text-right">Hạn mức riêng &amp; Cấp thêm hôm nay (+Bonus)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var s in staffQuotas)
+                    {
+                        <tr>
+                            <td class="px-4 py-3">
+                                <p class="font-bold text-slate-900">@s.FullName</p>
+                                <p class="text-slate-400">@s.Email</p>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="font-bold text-indigo-700">@s.UsedMessagesToday lượt</span> • @s.UsedTokensToday.ToString("N0") tokens
+                                @if (s.BonusMessagesToday > 0 || s.BonusTokensToday > 0)
+                                {
+                                    <p class="text-emerald-600 font-semibold">Bonus hôm nay: +@s.BonusMessagesToday lượt / +@s.BonusTokensToday.ToString("N0") tokens</p>
+                                }
+                            </td>
+                            <td class="px-4 py-3">
+                                <form method="post" action="/Admin/AiAssistant/UpdateStaffQuota" class="flex flex-wrap items-center gap-2 justify-end">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="targetUserId" value="@s.UserId" />
+                                    <input type="number" name="customDailyTokenLimit" value="@s.CustomDailyTokenLimit" placeholder="Token/ngày" class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                                    <input type="number" name="customDailyMessageLimit" value="@s.CustomDailyMessageLimit" placeholder="Lượt/ngày" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                                    <input type="number" name="addBonusTokens" value="0" min="0" placeholder="+Tokens" class="w-24 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/40" />
+                                    <input type="number" name="addBonusMessages" value="0" min="0" placeholder="+Lượt" class="w-20 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/40" />
+                                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Cập nhật</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Usage Audit Logs -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-100">
+            <h2 class="text-base font-extrabold text-slate-900">Nhật ký Sử dụng AI gần đây (50 lượt mới nhất)</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-3">Thời gian</th>
+                        <th class="px-4 py-3">Nhân viên</th>
+                        <th class="px-4 py-3">Model</th>
+                        <th class="px-4 py-3">Tools đã gọi</th>
+                        <th class="px-4 py-3 text-right">Tokens (Prompt / Out / Tổng)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var l in usageLogs)
+                    {
+                        <tr>
+                            <td class="px-4 py-2.5 text-slate-500">@l.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="px-4 py-2.5 font-semibold text-slate-800">@l.StaffEmail</td>
+                            <td class="px-4 py-2.5 font-mono text-indigo-600">@l.Model</td>
+                            <td class="px-4 py-2.5 font-mono text-slate-600">@l.ToolsCalled</td>
+                            <td class="px-4 py-2.5 text-right font-bold">@l.PromptTokens / @l.CompletionTokens / <span class="text-indigo-700">@l.TotalTokens</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

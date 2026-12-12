@@ -1,0 +1,77 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Kích hoạt Tài khoản Nhân viên NexusTalent";
+    string token = ViewBag.Token as string;
+    string email = ViewBag.Email as string;
+    string fullName = ViewBag.FullName as string;
+    DateTime? expiresAt = ViewBag.ExpiresAt as DateTime?;
+}
+
+<div class="min-h-[70vh] flex items-center justify-center py-12 px-4">
+    <div class="max-w-md w-full bg-white rounded-2xl border border-slate-200/80 shadow-lg p-8 space-y-6">
+        <div class="text-center space-y-2">
+            <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                <i data-lucide="shield-check" class="w-7 h-7"></i>
+            </div>
+            <h1 class="text-2xl font-black text-slate-900">Gia nhập Đội ngũ NexusTalent</h1>
+            <p class="text-xs text-slate-500">Thiết lập mật khẩu để kích hoạt tài khoản quản trị nội bộ của bạn.</p>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                @ViewBag.Error
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(token) && !string.IsNullOrEmpty(email))
+        {
+            <form method="POST" action="/Auth/AcceptStaffInvite" class="space-y-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="token" value="@token" />
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Email nhân viên</label>
+                    <input type="text" value="@email" disabled class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên *</label>
+                    <input type="text" name="fullName" value="@fullName" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại</label>
+                    <input type="text" name="phone" placeholder="09xxxxxxxx" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
+                    <input type="password" name="password" required minlength="6" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Xác nhận mật khẩu *</label>
+                    <input type="password" name="confirmPassword" required minlength="6" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                </div>
+
+                @if (expiresAt.HasValue)
+                {
+                    <p class="text-[11px] text-slate-400 text-center">Liên kết mời có hiệu lực đến: <b>@expiresAt.Value.ToString("dd/MM/yyyy HH:mm")</b></p>
+                }
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition">
+                    Kích hoạt Tài khoản
+                </button>
+            </form>
+        }
+        else
+        {
+            <div class="text-center">
+                <a href="/Auth/Login" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                    Về trang Đăng nhập
+                </a>
+            </div>
+        }
+    </div>
+</div>

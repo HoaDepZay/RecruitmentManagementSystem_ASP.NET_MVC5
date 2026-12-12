@@ -1,0 +1,68 @@
+@model RMS.BLL.DTOs.TrustSafetySettingDto
+@{
+    ViewData["Title"] = "Cấu hình Ngưỡng Trust & Safety";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="max-w-3xl space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">Cấu hình Thông số Trust &amp; Safety (Dynamic)</h1>
+            <p class="text-xs text-slate-500 mt-1">Điều chỉnh linh hoạt ngưỡng tự động tạm ẩn (Auto-Quarantine), điều kiện báo cáo và từ khóa rủi ro.</p>
+        </div>
+        <a href="/Admin/JobReport" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Quay lại Báo cáo</a>
+    </div>
+
+    <form method="post" action="/Admin/JobReport/Settings" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+        @Html.AntiForgeryToken()
+
+        <div class="flex items-center justify-between p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Bật cơ chế Tự động Tạm ẩn (Auto-Quarantine)</p>
+                <p class="text-xs text-slate-500">Tự động chuyển đối tượng sang trạng thái <code>UNDER_REVIEW</code> khi vượt ngưỡng bên dưới.</p>
+            </div>
+            <input type="checkbox" name="AutoQuarantineEnabled" value="true" @(Model.AutoQuarantineEnabled ? "checked" : "") class="w-5 h-5 rounded text-indigo-600" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Số báo cáo độc lập tối thiểu</label>
+                <input type="number" name="MinIndependentReports" value="@Model.MinIndependentReports" min="1" max="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tổng điểm Trọng số tối thiểu (TrustWeight)</label>
+                <input type="number" name="MinTrustWeightScore" value="@Model.MinTrustWeightScore" min="1" max="200" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Khung thời gian quét (Giờ)</label>
+                <input type="number" name="WindowHours" value="@Model.WindowHours" min="1" max="720" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Số báo cáo Lừa đảo có ảnh tối thiểu</label>
+                <input type="number" name="MinHighRiskEvidenceReports" value="@Model.MinHighRiskEvidenceReports" min="1" max="20" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Số ngày hợp lệ sau khi Apply để được Report</label>
+                <input type="number" name="ApplyEligibilityDays" value="@Model.ApplyEligibilityDays" min="1" max="90" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Số ngày gửi cảnh báo khẩn cho Ứng viên</label>
+                <input type="number" name="AlertApplicantsDays" value="@Model.AlertApplicantsDays" min="1" max="90" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Giới hạn lượt Report / ngày / User</label>
+                <input type="number" name="MaxReportsPerDay" value="@Model.MaxReportsPerDay" min="1" max="50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Từ khóa Rủi ro cao (cách nhau bởi dấu phẩy)</label>
+            <textarea name="HighRiskKeywords" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">@Model.HighRiskKeywords</textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <span class="text-xs text-slate-400">Cập nhật gần nhất: @Model.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition">Lưu cấu hình</button>
+        </div>
+    </form>
+</div>

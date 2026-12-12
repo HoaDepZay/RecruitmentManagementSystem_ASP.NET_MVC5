@@ -1,0 +1,353 @@
+@model List<RMS.Core.Entities.CandidateCv>
+@{
+    ViewData["Title"] = "Quản lý CV";
+}
+
+<div class="space-y-6" x-data="resumeManager()">
+    <!-- Header Page Info -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div>
+            <h1 class="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                </div>
+                <span>Quản lý Hồ sơ CV</span>
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">Lưu trữ và quản lý các bản CV của bạn trên hệ thống đám mây MinIO.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+            <span>Lưu trữ MinIO bảo mật (Bucket: rms)</span>
+        </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
+        <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-5 h-5 text-primary"></i>
+            <span>Tải lên CV mới</span>
+        </h2>
+
+        <form id="uploadCvForm" x-on:submit.prevent="submitUpload" class="space-y-5">
+            @Html.AntiForgeryToken()
+
+            <!-- Drag and drop upload zone -->
+            <div class="border-2 border-dashed border-slate-300 hover:border-primary rounded-2xl p-6 sm:p-8 text-center transition-colors bg-slate-50/50 hover:bg-blue-50/20 cursor-pointer relative"
+                 :class="{ 'border-primary bg-blue-50/30': isDragging }"
+                 @@dragover.prevent="isDragging = true"
+                 @@dragleave.prevent="isDragging = false"
+                 @@drop.prevent="handleDrop($event)">
+                <input type="file" name="cvFile" id="cvFileInput" accept=".pdf,.doc,.docx" 
+                       class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                       @@change="handleFileChange($event)">
+                <div class="flex flex-col items-center justify-center pointer-events-none">
+                    <div class="w-14 h-14 rounded-2xl bg-blue-100/70 text-primary flex items-center justify-center mb-3 shadow-2xs">
+                        <i data-lucide="file-up" class="w-7 h-7"></i>
+                    </div>
+                    <p class="text-sm font-bold text-slate-800" x-text="fileName ? 'Đã chọn file: ' + fileName : 'Kéo thả file CV vào đây hoặc bấm để chọn'"></p>
+                    <p class="text-xs text-slate-500 mt-1" x-text="fileSize ? 'Kích thước: ' + fileSize : 'Hỗ trợ định dạng PDF, DOC, DOCX (Dung lượng tối đa 10MB)'"></p>
+                </div>
+            </div>
+
+            <!-- Optional CV name & Set Default -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <div>
+                    <label for="cvName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tên hiển thị CV (Tùy chọn)</label>
+                    <div class="relative rounded-xl shadow-2xs">
+                        <input type="text" name="cvName" id="cvName" x-model="customCvName" class="block w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/40 focus:border-primary text-sm text-slate-800 transition" placeholder="VD: CV Lập trình viên .NET 2026">
+                    </div>
+                </div>
+                <div class="flex items-center pt-5 sm:pt-6">
+                    <label class="relative flex items-center gap-2.5 cursor-pointer">
+                        <input type="checkbox" name="isDefault" value="true" x-model="isDefault" class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2">
+                        <span class="text-sm font-semibold text-slate-700">Đặt làm CV mặc định khi nộp hồ sơ</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit" 
+                        :disabled="isUploading"
+                        class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-sm hover:shadow transition-all duration-200 hover:-translate-y-0.5 text-sm">
+                    <template x-if="!isUploading">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                            <span>Tải lên MinIO</span>
+                        </div>
+                    </template>
+                    <template x-if="isUploading">
+                        <div class="flex items-center gap-2">
+                            <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                            </svg>
+                            <span>Đang tải lên MinIO...</span>
+                        </div>
+                    </template>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- CV List Section -->
+    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="folder-archive" class="w-5 h-5 text-primary"></i>
+                <span>Danh sách CV của bạn (@(Model?.Count ?? 0))</span>
+            </h2>
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="space-y-4" id="cvListContainer">
+                @foreach (var cv in Model)
+                {
+                    var ext = System.IO.Path.GetExtension(cv.FileUrl)?.ToLower();
+                    bool isPdf = ext == ".pdf";
+
+                    <div @@click='openCvDetail(@System.Text.Json.JsonSerializer.Serialize(new { id = cv.Id, name = cv.CvName, fileUrl = cv.FileUrl, isDefault = cv.IsDefault, createdAt = cv.CreatedAt.ToString("dd/MM/yyyy HH:mm") }))'
+                         class="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border transition-all duration-200 gap-4 group @(cv.IsDefault ? "border-blue-200 bg-blue-50/30 shadow-xs hover:border-blue-400" : "border-slate-200 hover:border-blue-300 hover:shadow-xs bg-white")">
+                        <div class="flex items-start sm:items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 @(isPdf ? "bg-red-50 text-red-600" : "bg-blue-50 text-blue-600")">
+                                <i data-lucide="@(isPdf ? "file-text" : "file")" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-base font-bold text-slate-900 group-hover:text-primary transition">@cv.CvName</h3>
+                                    @if (cv.IsDefault)
+                                    {
+                                        <span class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">
+                                            <i data-lucide="check" class="w-3.5 h-3.5"></i> Mặc định
+                                        </span>
+                                    }
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                                    <span>Tải lên: @cv.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                                    <span>&bull;</span>
+                                    <span class="font-mono text-slate-400">@cv.FileUrl</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-12 px-4" id="emptyCvState">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="file-question" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">Chưa có CV nào được tải lên</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Tải lên bản CV đầu tiên của bạn ở biểu mẫu bên trên để sẵn sàng ứng tuyển vào các vị trí mơ ước!</p>
+            </div>
+        }
+    </div>
+
+    <!-- CV Detail Modal -->
+    <div x-show="showCvDetail" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showCvDetail = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-black text-slate-900">Chi tiết Hồ sơ CV</h3>
+                <button type="button" @@click="showCvDetail = false" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <template x-if="selectedCv">
+                <div class="space-y-4 text-sm">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold text-slate-900 text-base" x-text="selectedCv.name"></p>
+                            <template x-if="selectedCv.isDefault">
+                                <span class="text-xs font-bold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full">Mặc định</span>
+                            </template>
+                        </div>
+                        <p class="text-xs text-slate-500">Tải lên: <span class="font-semibold text-slate-700" x-text="selectedCv.createdAt"></span></p>
+                        <p class="text-xs font-mono text-slate-400 break-all" x-text="selectedCv.fileUrl"></p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                        <a :href="'/Candidate/Resume/ViewCv/' + selectedCv.id" target="_blank"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            <span>Xem CV</span>
+                        </a>
+                        <a :href="'/Candidate/Resume/DownloadCv/' + selectedCv.id"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl text-primary bg-blue-50 hover:bg-blue-100 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Tải về</span>
+                        </a>
+                        <template x-if="!selectedCv.isDefault">
+                            <button type="button" @@click="const id = selectedCv.id; showCvDetail = false; setDefaultCv(id);"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition">
+                                <i data-lucide="star" class="w-4 h-4"></i>
+                                <span>Đặt mặc định</span>
+                            </button>
+                        </template>
+                        <button type="button" @@click="const id = selectedCv.id; showCvDetail = false; deleteCv(id);"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl text-rose-600 bg-rose-50 hover:bg-rose-100 transition ml-auto">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>Xóa</span>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+
+<script>
+    function resumeManager() {
+        return {
+            fileName: '',
+            fileSize: '',
+            customCvName: '',
+            isDefault: false,
+            isUploading: false,
+            isDragging: false,
+            showCvDetail: false,
+            selectedCv: null,
+
+            openCvDetail(cv) {
+                this.selectedCv = cv;
+                this.showCvDetail = true;
+            },
+
+            handleFileChange(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    this.fileName = file.name;
+                    this.fileSize = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                    if (!this.customCvName) {
+                        this.customCvName = file.name.replace(/\.[^/.]+$/, "");
+                    }
+                } else {
+                    this.fileName = '';
+                    this.fileSize = '';
+                }
+            },
+
+            handleDrop(event) {
+                this.isDragging = false;
+                const file = event.dataTransfer.files[0];
+                if (file) {
+                    const input = document.getElementById('cvFileInput');
+                    input.files = event.dataTransfer.files;
+                    this.handleFileChange({ target: input });
+                }
+            },
+
+            async submitUpload() {
+                const input = document.getElementById('cvFileInput');
+                if (!input.files || input.files.length === 0) {
+                    if (window.showToast) {
+                        window.showToast('Vui lòng chọn một file CV (PDF, DOC, DOCX) trước khi bấm tải lên!', 'warning', 'Chưa chọn file');
+                    }
+                    return;
+                }
+
+                this.isUploading = true;
+                const form = document.getElementById('uploadCvForm');
+                const formData = new FormData(form);
+
+                try {
+                    const response = await fetch('/Candidate/Resume/Upload', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        if (window.showToast) {
+                            window.showToast(data.message, 'success', 'Tải lên MinIO thành công');
+                        }
+                        // Reset form
+                        this.fileName = '';
+                        this.fileSize = '';
+                        this.customCvName = '';
+                        this.isDefault = false;
+                        input.value = '';
+
+                        // Refresh page to update list smoothly
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1200);
+                    } else {
+                        if (window.showToast) {
+                            window.showToast(data.message, 'error', 'Tải lên thất bại');
+                        }
+                    }
+                } catch (err) {
+                    if (window.showToast) {
+                        window.showToast('Lỗi mạng hoặc kết nối máy chủ MinIO: ' + err.message, 'error');
+                    }
+                } finally {
+                    this.isUploading = false;
+                }
+            },
+
+            async setDefaultCv(id) {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+                const formData = new URLSearchParams();
+                formData.append('id', id);
+                formData.append('__RequestVerificationToken', token);
+
+                try {
+                    const resp = await fetch('/Candidate/Resume/SetDefault', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        if (window.showToast) window.showToast(data.message, 'success');
+                        setTimeout(() => window.location.reload(), 800);
+                    } else {
+                        if (window.showToast) window.showToast(data.message, 'error');
+                    }
+                } catch (e) {
+                    if (window.showToast) window.showToast(e.message, 'error');
+                }
+            },
+
+            async deleteCv(id) {
+                if (!confirm('Bạn có chắc chắn muốn xóa bản CV này? Thao tác sẽ xóa vĩnh viễn trên MinIO.')) return;
+
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+                const formData = new URLSearchParams();
+                formData.append('id', id);
+                formData.append('__RequestVerificationToken', token);
+
+                try {
+                    const resp = await fetch('/Candidate/Resume/Delete', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        if (window.showToast) window.showToast(data.message, 'success');
+                        setTimeout(() => window.location.reload(), 800);
+                    } else {
+                        if (window.showToast) window.showToast(data.message, 'error');
+                    }
+                } catch (e) {
+                    if (window.showToast) window.showToast(e.message, 'error');
+                }
+            }
+        };
+    }
+</script>

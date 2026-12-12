@@ -1,0 +1,28 @@
+@model RMS.Web.ViewComponents.SectionHeaderModel
+
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight @(Model.BadgeTone == "amber" ? "text-amber-700" : "text-[#00b14f]")">
+                @Model.Title
+            </h2>
+            @if (!string.IsNullOrEmpty(Model.BadgeText))
+            {
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide @(Model.BadgeTone == "amber" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-[#009643]")">
+                    @Model.BadgeText
+                </span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Subtitle))
+        {
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">@Model.Subtitle</p>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(Model.ViewAllUrl))
+    {
+        <a href="@Model.ViewAllUrl" class="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#00b14f] transition self-start sm:self-auto">
+            <span>@Model.ViewAllLabel</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </a>
+    }
+</div>

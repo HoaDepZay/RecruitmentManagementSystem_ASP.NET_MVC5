@@ -1,0 +1,110 @@
+﻿@model RMS.BLL.DTOs.PermissionGroupDto
+@using RMS.Core.Entities
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    bool isCreate = Model.Id == 0;
+    ViewData["Title"] = isCreate ? "Tạo Nhóm quyền mới" : $"Chi tiết Nhóm quyền - {Model.Name}";
+    var allPerms = ViewBag.AllPermissions as List<Permission> ?? new List<Permission>();
+    var selectedIds = Model.Items.Select(i => i.PermissionId).ToHashSet();
+    var delegatableIds = Model.Items.Where(i => i.CanDelegate).Select(i => i.PermissionId).ToHashSet();
+}
+
+<div class="space-y-6">
+    <a href="/Admin/PermissionGroup" class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Quay lại Danh sách Nhóm quyền</span>
+    </a>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6">
+        <h1 class="text-xl font-black text-slate-900">@(isCreate ? "Tạo Nhóm quyền mới" : $"Cấu hình Nhóm quyền: {Model.Name}")</h1>
+
+        <form id="permGroupForm" method="POST" action="/Admin/PermissionGroup/Save" onsubmit="return validateGroupForm(event)" class="space-y-6">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Mã nhóm (Code) *</label>
+                    <input type="text" name="Code" value="@Model.Code" required placeholder="VD: SENIOR_MODERATOR"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-bold uppercase" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Tên nhóm quyền *</label>
+                    <input type="text" name="Name" value="@Model.Name" required placeholder="Kiểm duyệt viên Cấp cao"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold" />
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Mô tả</label>
+                    <input type="text" name="Description" value="@Model.Description" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
+                </div>
+                <div class="md:col-span-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") class="rounded text-indigo-600" />
+                        <span>Đang kích hoạt nhóm quyền này</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase">
+                        <tr>
+                            <th class="p-3.5">Cụm</th>
+                            <th class="p-3.5">Quyền</th>
+                            <th class="p-3.5 text-center">Thuộc nhóm</th>
+                            <th class="p-3.5 text-center">Cho phép ủy quyền (CanDelegate)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var p in allPerms)
+                        {
+                            <tr class="hover:bg-slate-50/60">
+                                <td class="p-3.5 font-mono text-[11px] text-slate-500">@p.ModuleGroup</td>
+                                <td class="p-3.5">
+                                    <span class="font-bold text-slate-900">@p.Name</span>
+                                    <span class="block text-[11px] text-slate-400">@p.Description</span>
+                                </td>
+                                <td class="p-3.5 text-center">
+                                    <input type="checkbox" name="PermissionIds" value="@p.Id" @(selectedIds.Contains(p.Id) ? "checked" : "") class="rounded text-indigo-600" />
+                                </td>
+                                <td class="p-3.5 text-center">
+                                    <input type="checkbox" name="DelegatablePermissionIds" value="@p.Id" @(delegatableIds.Contains(p.Id) ? "checked" : "") class="rounded text-amber-600" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="groupFormError" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                Vui lòng chọn ít nhất 1 quyền thuộc nhóm trước khi lưu.
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <a href="/Admin/PermissionGroup" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</a>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+                    @(isCreate ? "Tạo Nhóm quyền" : "Lưu thay đổi")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function validateGroupForm(e) {
+            const form = document.getElementById('permGroupForm');
+            const errBox = document.getElementById('groupFormError');
+            if (form.querySelectorAll('input[name="PermissionIds"]:checked').length === 0) {
+                if (e) e.preventDefault();
+                errBox.classList.remove('hidden');
+                errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
+            errBox.classList.add('hidden');
+            return true;
+        }
+    </script>
+}

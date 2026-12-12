@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="RMS.Web/RMS.Web.csproj" />
+  <Project Path="RMS.Core/RMS.Core.csproj" />
+  <Project Path="RMS.DAL/RMS.DAL.csproj" />
+  <Project Path="RMS.BLL/RMS.BLL.csproj" />
+</Solution>

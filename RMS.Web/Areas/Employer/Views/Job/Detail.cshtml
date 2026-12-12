@@ -1,0 +1,210 @@
+﻿@model RMS.BLL.DTOs.EmployerJobItemDto
+@using RMS.BLL.DTOs
+@{
+    Layout = "~/Areas/Employer/Views/Shared/_EmployerLayout.cshtml";
+    ViewData["Title"] = $"Chi tiết Tin Tuyển Dụng - {Model.Title}";
+    var detail = ViewBag.JobDetail as JobDetailDto;
+    var currentRole = (ViewBag.CurrentRole as string) ?? "HR_STAFF";
+    var canCreateOrEdit = currentRole == "ADMIN" || currentRole == "HR_MANAGER";
+    var isAdmin = currentRole == "ADMIN";
+    int remainingBoosts = (int)(ViewBag.RemainingBoosts ?? 0);
+    bool isBoosted = (bool)(ViewBag.IsBoosted ?? false);
+}
+
+<div class="space-y-6" x-data="{
+    showStatusModal: false,
+    showDeleteModal: false,
+    newStatus: '@(Model.Status == "PUBLISHED" ? "CLOSED" : "PUBLISHED")'
+}">
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Top Navigation & Actions -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="/Employer/Job" class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-blue-600 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Quay lại Danh sách Tin</span>
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+            @if (Model.Status == "PUBLISHED")
+            {
+                if (isBoosted)
+                {
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <i data-lucide="flame" class="w-4 h-4 text-amber-600"></i>
+                        <span>Đang trên Top</span>
+                    </span>
+                }
+                else
+                {
+                    <form action="@Url.Action("BoostJob", "Job", new { area = "Employer" })" method="POST" class="inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="jobId" value="@Model.Id" />
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs transition">
+                            <i data-lucide="rocket" class="w-4 h-4"></i>
+                            <span>Đẩy Top (@remainingBoosts)</span>
+                        </button>
+                    </form>
+                }
+            }
+
+            <a href="/Employer/Job/Candidates/@Model.Id" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Quản lý ứng viên (@Model.TotalApplicants)</span>
+            </a>
+
+            @if (canCreateOrEdit)
+            {
+                <a href="/Employer/Job/Edit/@Model.Id" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                    <span>Chỉnh sửa tin</span>
+                </a>
+
+                if (Model.Status == "PUBLISHED")
+                {
+                    <button type="button" @@click="newStatus = 'CLOSED'; showStatusModal = true" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">
+                        <i data-lucide="pause-circle" class="w-4 h-4"></i>
+                        <span>Đóng tin</span>
+                    </button>
+                }
+                else
+                {
+                    <button type="button" @@click="newStatus = 'PUBLISHED'; showStatusModal = true" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i>
+                        <span>Mở lại tin</span>
+                    </button>
+                }
+            }
+
+            @if (isAdmin)
+            {
+                <button type="button" @@click="showDeleteModal = true" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Xóa tin</span>
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- Main Summary Card -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-6">
+        <div class="border-b border-slate-100 pb-5">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="text-2xl font-black text-slate-900">@Model.Title</h1>
+                @if (Model.Status == "PUBLISHED")
+                {
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đang tuyển</span>
+                }
+                else if (Model.Status == "CLOSED")
+                {
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Đã đóng</span>
+                }
+                else
+                {
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">@Model.Status</span>
+                }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 mt-3">
+                <span>Hạn nộp: <b class="text-slate-800">@Model.Deadline.ToString("dd/MM/yyyy")</b></span>
+                <span>•</span>
+                <span>Cấp bậc: <b class="text-slate-800">@Model.LevelName</b></span>
+                <span>•</span>
+                <span>Loại hình: <b class="text-slate-800">@Model.JobType</b></span>
+                <span>•</span>
+                <span>Mức lương: <b class="text-emerald-700">@(Model.IsSalaryAgreement ? "Thỏa thuận" : $"{Model.SalaryMin:N0} - {Model.SalaryMax:N0} VNĐ")</b></span>
+            </div>
+        </div>
+
+        <!-- Metrics Pipeline -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center text-xs">
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <p class="text-slate-500 font-medium">Tổng hồ sơ</p>
+                <p class="text-lg font-black text-slate-800 mt-0.5">@Model.TotalApplicants</p>
+            </div>
+            <div class="p-3 bg-blue-50/60 rounded-xl border border-blue-100">
+                <p class="text-blue-600 font-medium">Mới nộp</p>
+                <p class="text-lg font-black text-blue-700 mt-0.5">@Model.PendingCount</p>
+            </div>
+            <div class="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100">
+                <p class="text-indigo-600 font-medium">Đã xem CV</p>
+                <p class="text-lg font-black text-indigo-700 mt-0.5">@Model.ViewedCount</p>
+            </div>
+            <div class="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100">
+                <p class="text-emerald-600 font-medium">Mời phỏng vấn</p>
+                <p class="text-lg font-black text-emerald-700 mt-0.5">@Model.InterviewCount</p>
+            </div>
+            <div class="p-3 bg-rose-50/60 rounded-xl border border-rose-100">
+                <p class="text-rose-600 font-medium">Từ chối</p>
+                <p class="text-lg font-black text-rose-700 mt-0.5">@Model.RejectedCount</p>
+            </div>
+        </div>
+
+        @if (detail != null)
+        {
+            if (!string.IsNullOrWhiteSpace(detail.JobDescription))
+            {
+                <div class="space-y-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Mô tả công việc</h2>
+                    <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 text-sm text-slate-700 whitespace-pre-line leading-relaxed">@detail.JobDescription</div>
+                </div>
+            }
+            if (!string.IsNullOrWhiteSpace(detail.Requirements))
+            {
+                <div class="space-y-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Yêu cầu ứng viên</h2>
+                    <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 text-sm text-slate-700 whitespace-pre-line leading-relaxed">@detail.Requirements</div>
+                </div>
+            }
+            if (!string.IsNullOrWhiteSpace(detail.Benefits))
+            {
+                <div class="space-y-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Quyền lợi</h2>
+                    <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 text-sm text-slate-700 whitespace-pre-line leading-relaxed">@detail.Benefits</div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- MODAL ĐÓNG / MỞ LẠI TIN -->
+    <div x-show="showStatusModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showStatusModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-slate-800" x-text="newStatus == 'PUBLISHED' ? 'Mở lại tin tuyển dụng' : 'Đóng tin tuyển dụng'"></h3>
+            <p class="text-sm text-slate-600 mt-2">
+                Bạn có chắc chắn muốn <span class="font-bold" x-text="newStatus == 'PUBLISHED' ? 'mở lại nhận hồ sơ' : 'tạm dừng nhận hồ sơ'"></span> cho tin <b>@Model.Title</b>?
+            </p>
+            <form action="/Employer/Job/ChangeStatus" method="post" class="flex items-center justify-end gap-3 mt-6">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="jobId" value="@Model.Id" />
+                <input type="hidden" name="newStatus" :value="newStatus" />
+                <button type="button" @@click="showStatusModal = false" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button type="submit" class="px-5 py-2 text-sm font-bold text-white rounded-xl shadow-sm" :class="newStatus == 'PUBLISHED' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'">
+                    Xác nhận
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL XÓA TIN -->
+    <div x-show="showDeleteModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+        <div @@click.away="showDeleteModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Xác nhận xóa tin tuyển dụng</h3>
+            </div>
+            <p class="text-sm text-slate-600">
+                Tin tuyển dụng <b>@Model.Title</b> sẽ bị xóa khỏi hệ thống. Các hồ sơ ứng tuyển cũ vẫn được lưu trong cơ sở dữ liệu.
+            </p>
+            <form action="/Employer/Job/Delete" method="post" class="flex items-center justify-end gap-3 mt-6">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="jobId" value="@Model.Id" />
+                <button type="button" @@click="showDeleteModal = false" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl shadow-sm">
+                    Xóa tin
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

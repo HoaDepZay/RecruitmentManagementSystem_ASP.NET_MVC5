@@ -1,0 +1,124 @@
+﻿@model RMS.Core.Entities.Job
+@using RMS.Core.Entities
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = $"Chi tiết Tin Tuyển dụng - {Model.Title}";
+    var company = ViewBag.Company as Company;
+    string categoryName = ViewBag.CategoryName as string ?? "Chưa phân loại";
+}
+
+<div class="space-y-6">
+    <!-- Top Breadcrumb & Actions -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="/Admin/JobApproval" class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Quay lại Danh sách Việc làm</span>
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/Job/Detail/@Model.Id" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+                <span>Xem trên Cổng Public</span>
+            </a>
+
+            @if (Model.Status == "PUBLISHED")
+            {
+                <form action="@Url.Action("CloseJob", "JobApproval", new { area = "Admin", id = Model.Id })" method="POST" class="inline" onsubmit="return confirm('Bạn có chắc chắn muốn đóng tin tuyển dụng này?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
+                        <i data-lucide="pause-circle" class="w-4 h-4"></i>
+                        <span>Đóng tin</span>
+                    </button>
+                </form>
+                <form action="@Url.Action("BlockJob", "JobApproval", new { area = "Admin", id = Model.Id })" method="POST" class="inline" onsubmit="return confirm('Bạn có chắc chắn muốn khóa vi phạm tin tuyển dụng này?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition shadow-xs">
+                        <i data-lucide="shield-ban" class="w-4 h-4"></i>
+                        <span>Khóa tin vi phạm</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form action="@Url.Action("ReopenJob", "JobApproval", new { area = "Admin", id = Model.Id })" method="POST" class="inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Mở lại tin</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/FlashAlert/Default.cshtml")
+
+    <!-- Summary Card -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-5">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-slate-100 pb-5">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-2xl font-black text-slate-900">@Model.Title</h1>
+                    @if (Model.Status == "PUBLISHED")
+                    {
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đang tuyển</span>
+                    }
+                    else if (Model.Status == "CLOSED")
+                    {
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">Đã đóng</span>
+                    }
+                    else if (Model.Status == "BLOCKED")
+                    {
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Bị khóa vi phạm</span>
+                    }
+                    else
+                    {
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">@Model.Status</span>
+                    }
+                </div>
+                <p class="text-sm text-slate-500 mt-1.5">
+                    Doanh nghiệp: <strong class="text-slate-800">@(company?.CompanyName ?? "Doanh nghiệp ẩn")</strong>
+                    <span class="mx-2">•</span>
+                    ID: <strong class="text-slate-700">#@Model.Id</strong>
+                </p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mức lương</p>
+                <p class="text-sm font-black text-emerald-700 mt-1">
+                    @(Model.IsSalaryAgreement ? "Thỏa thuận" : $"{Model.SalaryMin:N0} - {Model.SalaryMax:N0} đ")
+                </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Danh mục</p>
+                <p class="text-sm font-bold text-slate-800 mt-1">@categoryName</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hạn nộp hồ sơ</p>
+                <p class="text-sm font-bold text-slate-800 mt-1">@Model.Deadline.ToString("dd/MM/yyyy")</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ngày đăng</p>
+                <p class="text-sm font-bold text-slate-800 mt-1">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.JobDescription))
+        {
+            <div class="space-y-2 pt-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Mô tả công việc</h2>
+                <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 text-sm text-slate-700 whitespace-pre-line leading-relaxed">@Model.JobDescription</div>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.Benefits))
+        {
+            <div class="space-y-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Quyền lợi</h2>
+                <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 text-sm text-slate-700 whitespace-pre-line leading-relaxed">@Model.Benefits</div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,164 @@
+﻿@model List<RMS.BLL.DTOs.CandidateApplicationHistoryDto>
+@{
+    Layout = "~/Areas/Candidate/Views/Shared/_CandidateLayout.cshtml";
+    ViewData["Title"] = "Việc Làm Đã Ứng Tuyển";
+}
+
+<div class="flex-1 space-y-6" x-data="{
+    search: '',
+    statusFilter: 'ALL',
+    sortOrder: 'DESC',
+    matches(title, company, status) {
+        const q = this.search.trim().toLowerCase();
+        const matchText = !q || title.toLowerCase().includes(q) || company.toLowerCase().includes(q);
+        const matchStatus = this.statusFilter === 'ALL' || status === this.statusFilter;
+        return matchText && matchStatus;
+    }
+}">
+    <!-- Header -->
+    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900">Việc Làm Đã Ứng Tuyển</h2>
+            <p class="text-xs text-gray-500 mt-1">Theo dõi tiến độ và phản hồi từ các nhà tuyển dụng theo thời gian thực</p>
+        </div>
+        <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 self-start sm:self-auto">
+            Tổng cộng: @(Model?.Count ?? 0) hồ sơ
+        </span>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-sm">
+            <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-blue-500">
+                <i data-lucide="file-text" class="w-8 h-8"></i>
+            </div>
+            <h4 class="text-lg font-bold text-gray-800">Bạn chưa ứng tuyển công việc nào</h4>
+            <p class="text-sm text-gray-500 max-w-md mx-auto mt-1 mb-6">Hãy khám phá hàng ngàn cơ hội việc làm hấp dẫn đang chờ đón bạn.</p>
+            <a href="/Job" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-sm text-sm transition">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Tìm việc làm ngay</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- Search & Filter Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" x-model="search" placeholder="Tìm theo tên công việc hoặc tên công ty..."
+                       class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" @@click="statusFilter = 'ALL'"
+                        :class="statusFilter === 'ALL' ? 'bg-primary text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Tất cả</button>
+                <button type="button" @@click="statusFilter = 'PENDING'"
+                        :class="statusFilter === 'PENDING' ? 'bg-blue-600 text-white shadow-sm' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Chờ tiếp nhận</button>
+                <button type="button" @@click="statusFilter = 'VIEWED'"
+                        :class="statusFilter === 'VIEWED' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Đã xem</button>
+                <button type="button" @@click="statusFilter = 'INTERVIEW'"
+                        :class="statusFilter === 'INTERVIEW' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Phỏng vấn</button>
+                <button type="button" @@click="statusFilter = 'REJECTED'"
+                        :class="statusFilter === 'REJECTED' ? 'bg-rose-600 text-white shadow-sm' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Chưa phù hợp</button>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            @foreach (var app in Model)
+            {
+                var safeTitle = (app.JobTitle ?? "").Replace("'", "\\'");
+                var safeComp = (app.CompanyName ?? "").Replace("'", "\\'");
+                var targetUrl = app.Status == "INTERVIEW"
+                    ? Url.Action("InterviewInvitation", "Dashboard", new { area = "Candidate", id = app.ApplicationId })
+                    : $"/Job/Detail/{app.JobId}";
+
+                <div x-show="matches('@safeTitle', '@safeComp', '@app.Status')"
+                     x-transition
+                     onclick="window.location='@targetUrl'"
+                     class="cursor-pointer bg-white rounded-2xl border border-gray-100 hover:border-blue-300 p-6 shadow-sm hover:shadow-md transition group">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0 overflow-hidden p-1.5">
+                                <i data-lucide="building-2" class="w-7 h-7"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-gray-900 group-hover:text-blue-600 transition">
+                                    @app.JobTitle
+                                </h3>
+                                <p class="text-sm text-gray-600 font-medium">@app.CompanyName</p>
+                                <p class="text-xs text-gray-400 mt-1">Nộp hồ sơ vào lúc: <b class="text-gray-600">@app.AppliedAt.ToString("dd/MM/yyyy HH:mm")</b></p>
+                            </div>
+                        </div>
+
+                        <!-- Status Badge -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            @if (app.Status == "PENDING")
+                            {
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    <span>Chờ tiếp nhận</span>
+                                </span>
+                            }
+                            else if (app.Status == "VIEWED")
+                            {
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span>Đã xem hồ sơ</span>
+                                </span>
+                            }
+                            else if (app.Status == "INTERVIEW")
+                            {
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse">
+                                    <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                                    <span>Mời phỏng vấn</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                                    <span>Chưa phù hợp</span>
+                                </span>
+                            }
+                        </div>
+                    </div>
+
+                    @if (app.Status == "INTERVIEW")
+                    {
+                        <div class="mt-4 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 text-sm text-emerald-900">
+                            <i data-lucide="calendar-check" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
+                            <p>Nhà tuyển dụng đã gửi thông tin phỏng vấn. Mở thư mời để xem thời gian, hình thức, địa điểm và ghi chú.</p>
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(app.EmployerNote))
+                    {
+                        var calloutColor = app.Status == "INTERVIEW" ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-gray-50 border-gray-200 text-gray-700";
+                        <div class="mt-4 pt-4 border-t border-gray-100">
+                            <div class="p-3.5 rounded-xl border text-xs @calloutColor space-y-1">
+                                <p class="font-bold flex items-center gap-1.5">
+                                    @if (app.Status == "INTERVIEW")
+                                    {
+                                        <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
+                                        <span>Lịch hẹn phỏng vấn & Ghi chú từ NTD:</span>
+                                    }
+                                    else
+                                    {
+                                        <i data-lucide="message-square" class="w-4 h-4 text-slate-500"></i>
+                                        <span>Phản hồi từ NTD:</span>
+                                    }
+                                </p>
+                                <p class="leading-relaxed whitespace-pre-line">@app.EmployerNote</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+    }
+</div>

@@ -1,0 +1,342 @@
+﻿@model RMS.Web.ViewComponents.EmployerJobFormModel
+@using RMS.Web.ViewModels
+@{
+    var categories = Model.Categories ?? new List<RMS.Core.Entities.Category>();
+    var subCategories = Model.SubCategories ?? new List<RMS.Core.Entities.SubCategory>();
+    var levels = Model.Levels ?? new List<RMS.Core.Entities.Level>();
+    var actionUrl = Model.IsEdit ? "/Employer/Job/Edit" : "/Employer/Job/Create";
+    var pageTitle = Model.IsEdit ? "Chỉnh Sửa Tin Tuyển Dụng" : "Đăng Tin Tuyển Dụng Mới";
+    var pageSubtitle = Model.IsEdit ? "Cập nhật thông tin vị trí tuyển dụng của doanh nghiệp" : "Điền đầy đủ thông tin để thu hút các ứng viên tiềm năng nhất";
+    var submitText = Model.IsEdit ? "Lưu thay đổi" : "Đăng tin tuyển dụng";
+    var submitIcon = Model.IsEdit ? "save" : "rocket";
+
+    var initMin = Model.SalaryMin.HasValue ? ((long)Model.SalaryMin.Value).ToString() : "";
+    var initMax = Model.SalaryMax.HasValue ? ((long)Model.SalaryMax.Value).ToString() : "";
+    var safeProvince = (Model.WorkProvince ?? "").Replace("'", "\\'");
+    var safeWard = (Model.WorkWard ?? "").Replace("'", "\\'");
+}
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div>
+            <h2 class="text-2xl font-black text-slate-800 tracking-tight">@pageTitle</h2>
+            <p class="text-xs text-slate-500 mt-1">@pageSubtitle</p>
+        </div>
+        <a href="/Employer/Job" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-800 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Quay lại danh sách</span>
+        </a>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-sm">
+            <p class="font-bold mb-1">Vui lòng kiểm tra lại thông tin:</p>
+            @Html.ValidationSummary(false, "", new { @class = "text-xs space-y-1 text-rose-700" })
+        </div>
+    }
+
+    <div x-data="createJobFormHandler({
+        isAgreement: @(Model.IsSalaryAgreement ? "true" : "false"),
+        hasOtherCategory: @(!string.IsNullOrWhiteSpace(Model.CustomCategoryName) ? "true" : "false"),
+        initMin: '@initMin',
+        initMax: '@initMax',
+        selectedProvince: '@Html.Raw(safeProvince)',
+        selectedWard: '@Html.Raw(safeWard)'
+    })">
+        <form action="@actionUrl" method="post" class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-sm space-y-8" x-on:submit="prepareSubmit()">
+            @Html.AntiForgeryToken()
+            @if (Model.IsEdit)
+            {
+                <input type="hidden" name="Id" value="@Model.Id" />
+            }
+
+            <!-- 1. Thông tin chung -->
+            <div>
+                <h3 class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-4 border-b pb-2 flex items-center gap-2">
+                    <i data-lucide="briefcase" class="w-4 h-4"></i>
+                    <span>1. Thông tin cơ bản vị trí</span>
+                </h3>
+
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tiêu đề vị trí tuyển dụng <span class="text-rose-500">*</span></label>
+                        <input type="text" name="Title" value="@Model.Title" required placeholder="VD: Senior Backend .NET Developer"
+                               class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                                Name = "LevelId",
+                                Label = "Cấp bậc",
+                                SelectedValue = Model.LevelId?.ToString() ?? "",
+                                Placeholder = "-- Chọn cấp bậc --",
+                                Items = new[] { new DropdownItemViewModel { Value = "", Text = "-- Mọi cấp bậc --" } }
+                                    .Concat(levels.Select(lvl => new DropdownItemViewModel { Value = lvl.Id.ToString(), Text = lvl.Name })).ToList()
+                            })
+                        </div>
+
+                        <div>
+                            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                                Name = "JobType",
+                                Label = "Hình thức làm việc",
+                                Required = true,
+                                Searchable = false,
+                                SelectedValue = Model.JobType ?? "FULL_TIME",
+                                Placeholder = "-- Chọn hình thức --",
+                                Items = new List<DropdownItemViewModel> {
+                                    new DropdownItemViewModel { Value = "FULL_TIME", Text = "Toàn thời gian (Full-time)", Icon = "briefcase" },
+                                    new DropdownItemViewModel { Value = "PART_TIME", Text = "Bán thời gian (Part-time)", Icon = "clock" },
+                                    new DropdownItemViewModel { Value = "REMOTE", Text = "Làm việc từ xa (Remote)", Icon = "globe" }
+                                }
+                            })
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Số lượng tuyển <span class="text-rose-500">*</span></label>
+                            <input type="number" name="Quantity" min="1" value="@Model.Quantity" required
+                                   class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition shadow-sm hover:border-blue-400" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                                Name = "EducationLevel",
+                                Label = "Trình độ học vấn",
+                                Searchable = false,
+                                SelectedValue = Model.EducationLevel ?? "",
+                                Placeholder = "-- Chọn trình độ học vấn --",
+                                Items = new List<DropdownItemViewModel> {
+                                    new DropdownItemViewModel { Value = "", Text = "-- Không yêu cầu --", Icon = "graduation-cap" },
+                                    new DropdownItemViewModel { Value = "Trung cấp / Cao đẳng", Text = "Trung cấp / Cao đẳng", Icon = "graduation-cap" },
+                                    new DropdownItemViewModel { Value = "Đại học", Text = "Đại học", Icon = "graduation-cap" },
+                                    new DropdownItemViewModel { Value = "Thạc sĩ", Text = "Thạc sĩ", Icon = "graduation-cap" },
+                                    new DropdownItemViewModel { Value = "Tiến sĩ", Text = "Tiến sĩ", Icon = "graduation-cap" }
+                                }
+                            })
+                        </div>
+
+                        <div>
+                            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                                Name = "ExperienceRequired",
+                                Label = "Kinh nghiệm yêu cầu",
+                                Searchable = false,
+                                SelectedValue = Model.ExperienceRequired ?? "",
+                                Placeholder = "-- Chọn mức kinh nghiệm --",
+                                Items = new List<DropdownItemViewModel> {
+                                    new DropdownItemViewModel { Value = "", Text = "-- Không yêu cầu kinh nghiệm --", Icon = "award" },
+                                    new DropdownItemViewModel { Value = "Chưa có kinh nghiệm (Fresher)", Text = "Chưa có kinh nghiệm (Fresher)", Icon = "award" },
+                                    new DropdownItemViewModel { Value = "Dưới 1 năm", Text = "Dưới 1 năm", Icon = "award" },
+                                    new DropdownItemViewModel { Value = "1 - 2 năm", Text = "1 - 2 năm", Icon = "award" },
+                                    new DropdownItemViewModel { Value = "2 - 5 năm", Text = "2 - 5 năm", Icon = "award" },
+                                    new DropdownItemViewModel { Value = "Trên 5 năm", Text = "Trên 5 năm", Icon = "award" }
+                                }
+                            })
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                        <div>
+                            @Html.Partial("_DatePicker", new DatePickerViewModel {
+                                Name = "Deadline",
+                                Label = "Hạn chót nộp hồ sơ",
+                                Required = true,
+                                Value = Model.Deadline.ToString("yyyy-MM-dd"),
+                                MinDate = DateTime.Today.ToString("yyyy-MM-dd")
+                            })
+                        </div>
+
+                        <div class="flex items-center justify-between gap-4 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">Lương thỏa thuận</p>
+                                <p class="text-[11px] text-slate-400">Bật nếu không công khai khoảng lương cụ thể</p>
+                            </div>
+                            <input type="hidden" name="IsSalaryAgreement" :value="isAgreement ? 'true' : 'false'" />
+                            <button type="button" role="switch" :aria-checked="isAgreement"
+                                    x-on:click="isAgreement = !isAgreement"
+                                    class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                                    :class="isAgreement ? 'bg-blue-600' : 'bg-slate-300'">
+                                <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                                      :class="isAgreement ? 'translate-x-5' : 'translate-x-0'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="!isAgreement" x-transition class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mức lương tối thiểu</label>
+                            <div class="relative">
+                                <input type="hidden" name="SalaryMin" :value="salaryMinRaw" />
+                                <input type="text" x-model="salaryMinDisplay" x-on:input="formatSalary('min')" placeholder="VD: 15.000.000"
+                                       class="w-full pl-4 pr-16 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">VNĐ</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mức lương tối đa</label>
+                            <div class="relative">
+                                <input type="hidden" name="SalaryMax" :value="salaryMaxRaw" />
+                                <input type="text" x-model="salaryMaxDisplay" x-on:input="formatSalary('max')" placeholder="VD: 30.000.000"
+                                       class="w-full pl-4 pr-16 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold bg-white focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">VNĐ</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Ngành nghề & Địa điểm -->
+            <div>
+                <h3 class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-4 border-b pb-2 flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i>
+                    <span>2. Phân loại Ngành nghề & Địa điểm làm việc</span>
+                </h3>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Ngành nghề &amp; Chuyên môn con (Sub-categories)</label>
+                        <div class="space-y-4 max-h-96 overflow-y-auto p-4 border border-slate-200 rounded-xl bg-slate-50/50">
+                            @foreach (var cat in categories)
+                            {
+                                var isChecked = Model.CategoryIds != null && Model.CategoryIds.Contains(cat.Id);
+                                var catSubs = subCategories.Where(s => s.CategoryId == cat.Id).ToList();
+                                <div class="space-y-2 pb-3 border-b border-slate-200/60 last:border-b-0 last:pb-0">
+                                    <label class="flex items-center gap-2.5 text-sm font-bold text-slate-800 hover:text-blue-600 cursor-pointer">
+                                        <input type="checkbox" name="CategoryIds" value="@cat.Id" checked="@isChecked" class="w-4 h-4 text-blue-600 rounded" />
+                                        <span>@cat.Name</span>
+                                    </label>
+                                    @if (catSubs.Any())
+                                    {
+                                        <div class="pl-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                            @foreach (var sub in catSubs)
+                                            {
+                                                var isSubChecked = Model.SubCategoryIds != null && Model.SubCategoryIds.Contains(sub.Id);
+                                                <label class="flex items-center gap-2 text-xs text-slate-600 hover:text-blue-600 cursor-pointer">
+                                                    <input type="checkbox" name="SubCategoryIds" value="@sub.Id" checked="@isSubChecked" class="w-3.5 h-3.5 text-blue-600 rounded shrink-0" />
+                                                    <span class="truncate" title="@sub.Name">@sub.Name</span>
+                                                </label>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            <div class="pt-2 mt-2 border-t border-slate-200">
+                                <label class="flex items-center gap-2.5 text-sm font-bold text-primary cursor-pointer">
+                                    <input type="checkbox" x-model="hasOtherCategory" class="w-4 h-4 text-blue-600 rounded" />
+                                    <span>Khác (Thêm ngành nghề mới)</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div x-show="hasOtherCategory" x-transition class="mt-3">
+                            <input type="text" name="CustomCategoryName" value="@Model.CustomCategoryName"
+                                   placeholder="Nhập tên ngành nghề khác (VD: Trí tuệ nhân tạo / Blockchain)..."
+                                   class="w-full px-4 py-2.5 border border-blue-300 bg-blue-50/30 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div class="relative" x-on:click.outside="openProvince = false">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tỉnh / Thành phố (Bộ địa chỉ mới VN)</label>
+                            <input type="hidden" name="WorkProvince" :value="selectedProvince" />
+                            <button type="button" x-on:click="openProvince = !openProvince"
+                                    class="w-full flex items-center justify-between px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 shadow-sm hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition">
+                                <span class="truncate flex items-center gap-2" :class="{ 'text-slate-400': !selectedProvince }">
+                                    <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>
+                                    <span x-text="selectedProvince || '-- Chọn Tỉnh / Thành phố --'"></span>
+                                </span>
+                                <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': openProvince }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="openProvince" x-transition style="display:none;"
+                                 class="absolute z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden py-1.5">
+                                <div class="px-2.5 pb-2 pt-1 border-b border-slate-100">
+                                    <input type="text" x-model="provinceSearch" placeholder="Tìm Tỉnh/Thành phố..." x-on:click.stop
+                                           class="w-full px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+                                </div>
+                                <div class="max-h-56 overflow-y-auto p-1 space-y-0.5">
+                                    <template x-for="p in filteredProvinces" :key="p.name">
+                                        <button type="button" x-on:click="selectProvince(p.name)"
+                                                class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                                                :class="{ 'bg-blue-50 text-blue-700 font-bold': selectedProvince === p.name }">
+                                            <span x-text="p.name"></span>
+                                            <svg x-show="selectedProvince === p.name" class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative" x-on:click.outside="openWard = false">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Phường / Xã làm việc</label>
+                            <input type="hidden" name="WorkWard" :value="selectedWard" />
+                            <button type="button" x-on:click="if(wardsList.length) openWard = !openWard"
+                                    :disabled="!selectedProvince"
+                                    class="w-full flex items-center justify-between px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 shadow-sm hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition disabled:bg-slate-50 disabled:cursor-not-allowed">
+                                <span class="truncate flex items-center gap-2" :class="{ 'text-slate-400': !selectedWard }">
+                                    <i data-lucide="navigation" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>
+                                    <span x-text="selectedWard || (selectedProvince ? '-- Chọn Phường / Xã --' : '-- Vui lòng chọn Tỉnh/TP trước --')"></span>
+                                </span>
+                                <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': openWard }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="openWard" x-transition style="display:none;"
+                                 class="absolute z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden py-1.5">
+                                <div class="px-2.5 pb-2 pt-1 border-b border-slate-100">
+                                    <input type="text" x-model="wardSearch" placeholder="Tìm Phường/Xã..." x-on:click.stop
+                                           class="w-full px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+                                </div>
+                                <div class="max-h-56 overflow-y-auto p-1 space-y-0.5">
+                                    <template x-for="w in filteredWards" :key="w">
+                                        <button type="button" x-on:click="selectedWard = w; openWard = false;"
+                                                class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition"
+                                                :class="{ 'bg-blue-50 text-blue-700 font-bold': selectedWard === w }">
+                                            <span x-text="w"></span>
+                                            <svg x-show="selectedWard === w" class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Mô tả & Quyền lợi -->
+            <div>
+                <h3 class="text-sm font-bold text-blue-600 uppercase tracking-wider mb-4 border-b pb-2 flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>3. Nội dung chi tiết tuyển dụng</span>
+                </h3>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Mô tả công việc <span class="text-rose-500">*</span></label>
+                        <textarea name="JobDescription" rows="6" required placeholder="- Mô tả trách nhiệm công việc hằng ngày...&#10;- Dự án hoặc sản phẩm sẽ tham gia..."
+                                  class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition">@Model.JobDescription</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Yêu cầu ứng viên <span class="text-rose-500">*</span></label>
+                        <textarea name="Requirements" rows="6" required placeholder="- Trình độ chuyên môn, kỹ năng bắt buộc...&#10;- Kinh nghiệm thực tế, kỹ năng mềm hoặc ngoại ngữ..."
+                                  class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition">@Model.Requirements</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Chế độ đãi ngộ & Quyền lợi <span class="text-rose-500">*</span></label>
+                        <textarea name="Benefits" rows="5" required placeholder="- Thưởng tháng 13, thưởng hiệu suất...&#10;- Bảo hiểm sức khỏe cao cấp...&#10;- Môi trường làm việc năng động, lộ trình thăng tiến rõ ràng..."
+                                  class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 outline-none transition">@Model.Benefits</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
+                <a href="/Employer/Job" class="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy bỏ</a>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm hover:shadow transition">
+                    <i data-lucide="@submitIcon" class="w-4 h-4"></i>
+                    <span>@submitText</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

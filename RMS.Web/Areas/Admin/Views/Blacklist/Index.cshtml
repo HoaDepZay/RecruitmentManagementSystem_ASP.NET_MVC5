@@ -1,0 +1,116 @@
+﻿@model List<RMS.BLL.DTOs.EntityBlacklistDto>
+@{
+    ViewData["Title"] = "Danh sách đen (Blacklist)";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var pagination = ViewBag.Pagination as RMS.Web.Models.PaginationViewModel;
+    string currentType = ViewBag.CurrentType ?? "ALL";
+    string search = ViewBag.SearchQuery ?? "";
+}
+
+<div class="space-y-6">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+        <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <i data-lucide="ban" class="w-5 h-5 text-rose-600"></i>
+            <span>Danh sách đen Chống tái phạm (Blacklist)</span>
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">Chặn tự động đăng ký mới đối với Mã số thuế, tên miền Email doanh nghiệp hoặc SĐT/Zalo từng lừa đảo.</p>
+    </div>
+
+    <!-- Add Blacklist Form -->
+    <form method="post" action="/Admin/Blacklist/Add" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        @Html.AntiForgeryToken()
+        <div>
+            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new RMS.Web.ViewModels.DropdownViewModel {
+                Name = "entityType",
+                Label = "Loại định danh",
+                SelectedValue = "TAX_CODE",
+                Searchable = false,
+                Size = "sm",
+                Items = new List<RMS.Web.ViewModels.DropdownItemViewModel> {
+                    new DropdownItemViewModel { Value = "TAX_CODE", Text = "Mã số thuế (TAX_CODE)" },
+                    new DropdownItemViewModel { Value = "EMAIL_DOMAIN", Text = "Tên miền Email (EMAIL_DOMAIN)" },
+                    new DropdownItemViewModel { Value = "PHONE_ZALO", Text = "SĐT / Zalo / Telegram" }
+                }
+            })
+        </div>
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Giá trị *</label>
+            <input type="text" name="entityValue" required placeholder="VD: 0312345678 hoặc scam.vn" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Lý do</label>
+            <input type="text" name="reason" placeholder="Lừa đảo thu phí..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Thêm vào Blacklist</button>
+    </form>
+
+    <!-- Filter -->
+    <form method="get" action="/Admin/Blacklist" class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap gap-3">
+        <input type="text" name="q" value="@search" placeholder="Tìm MST, domain, SĐT, lý do..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        <div class="w-48">
+            @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new RMS.Web.ViewModels.DropdownViewModel {
+                Name = "type",
+                SelectedValue = currentType,
+                Searchable = false,
+                Size = "sm",
+                Items = new List<RMS.Web.ViewModels.DropdownItemViewModel> {
+                    new DropdownItemViewModel { Value = "ALL", Text = "Tất cả loại" },
+                    new DropdownItemViewModel { Value = "TAX_CODE", Text = "Mã số thuế" },
+                    new DropdownItemViewModel { Value = "EMAIL_DOMAIN", Text = "Domain Email" },
+                    new DropdownItemViewModel { Value = "PHONE_ZALO", Text = "SĐT / Zalo" }
+                }
+            })
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Tìm kiếm</button>
+    </form>
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                    <th class="px-4 py-3">Loại</th>
+                    <th class="px-4 py-3">Giá trị bị chặn</th>
+                    <th class="px-4 py-3">Nguồn / Lý do</th>
+                    <th class="px-4 py-3">Trạng thái</th>
+                    <th class="px-4 py-3 text-right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+                @foreach (var item in Model)
+                {
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-4 py-3 font-mono text-xs font-bold text-indigo-700">@item.EntityType</td>
+                        <td class="px-4 py-3 font-bold text-slate-900">@item.EntityValue</td>
+                        <td class="px-4 py-3 text-xs text-slate-600">
+                            @if (!string.IsNullOrEmpty(item.SourceCompanyName))
+                            {
+                                <span class="font-bold text-slate-800">[@item.SourceCompanyName] </span>
+                            }
+                            @item.Reason
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold @(item.IsActive ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-500")">
+                                @(item.IsActive ? "Đang chặn" : "Đã gỡ")
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <form method="post" action="/Admin/Blacklist/Toggle" class="inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <button type="submit" class="px-3 py-1 rounded-lg text-xs font-bold @(item.IsActive ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-rose-50 text-rose-700 hover:bg-rose-100")">
+                                    @(item.IsActive ? "Gỡ chặn" : "Kích hoạt lại")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (pagination != null)
+    {
+        @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", pagination)
+    }
+</div>

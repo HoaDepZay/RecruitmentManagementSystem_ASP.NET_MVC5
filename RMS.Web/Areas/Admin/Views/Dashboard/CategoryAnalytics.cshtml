@@ -1,0 +1,338 @@
+﻿@model RMS.BLL.DTOs.AdminDashboardAnalyticsDto
+@using RMS.BLL.DTOs
+@using System.Text.Json
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Thống kê Ngành nghề & Sub-categories";
+    var topSubsForChart = Model.TopSubCategories.Take(10).ToList();
+    var pagedCategories = ViewBag.PagedCategories as List<CategorySupplyDemandDto> ?? Model.AllCategories;
+    var subsByCat = ViewBag.SubCategoriesByCat as Dictionary<int, List<SubCategorySupplyDemandDto>> ?? new Dictionary<int, List<SubCategorySupplyDemandDto>>();
+    string search = ViewBag.Search as string ?? "";
+    var topCatIds = Model.TopCategories.Select(c => c.CategoryId).ToList();
+    var topSubIds = topSubsForChart.Select(s => s.SubCategoryId).ToList();
+    var allCatsJson = JsonSerializer.Serialize(Model.AllCategories.Select(c => new {
+        id = c.CategoryId,
+        name = c.CategoryName,
+        jobs = c.ActiveJobsCount,
+        apps = c.ApplicationsCount,
+        demand = c.CandidateDemandCount
+    }));
+    var allSubsJson = JsonSerializer.Serialize(Model.TopSubCategories.Select(s => new {
+        id = s.SubCategoryId,
+        name = s.SubCategoryName,
+        catName = s.CategoryName,
+        jobs = s.ActiveJobsCount,
+        apps = s.ApplicationsCount,
+        demand = s.CandidateDemandCount
+    }));
+}
+
+<div class="space-y-6" x-data='{
+    openCats: [],
+    showCatPicker: false,
+    showSubPicker: false,
+    subPickerSearch: "",
+    allCats: @Html.Raw(allCatsJson),
+    allSubs: @Html.Raw(allSubsJson),
+    defaultCatIds: @Html.Raw(JsonSerializer.Serialize(topCatIds)),
+    defaultSubIds: @Html.Raw(JsonSerializer.Serialize(topSubIds)),
+    selectedCatIds: @Html.Raw(JsonSerializer.Serialize(topCatIds)),
+    selectedSubIds: @Html.Raw(JsonSerializer.Serialize(topSubIds)),
+    toggleCat(id) {
+        if (this.openCats.includes(id)) {
+            this.openCats = this.openCats.filter(x => x !== id);
+        } else {
+            this.openCats.push(id);
+        }
+    },
+    syncCatChart() {
+        if (!window._adminCategoryChart) return;
+        const chosen = this.allCats.filter(c => this.selectedCatIds.includes(c.id));
+        window._adminCategoryChart.data.labels = chosen.map(c => c.name);
+        window._adminCategoryChart.data.datasets[0].data = chosen.map(c => c.jobs);
+        window._adminCategoryChart.data.datasets[1].data = chosen.map(c => c.apps);
+        window._adminCategoryChart.data.datasets[2].data = chosen.map(c => c.demand);
+        window._adminCategoryChart.update();
+    },
+    syncSubChart() {
+        if (!window._adminSubCategoryChart) return;
+        const chosen = this.allSubs.filter(s => this.selectedSubIds.includes(s.id));
+        window._adminSubCategoryChart.data.labels = chosen.map(s => s.name);
+        window._adminSubCategoryChart.data.datasets[0].data = chosen.map(s => s.jobs);
+        window._adminSubCategoryChart.data.datasets[1].data = chosen.map(s => s.apps);
+        window._adminSubCategoryChart.data.datasets[2].data = chosen.map(s => s.demand);
+        window._adminSubCategoryChart.update();
+    }
+}'>
+    <!-- Header -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="folder-kanban" class="w-6 h-6 text-indigo-600"></i>
+                <span>Thống kê Ngành nghề &amp; Chuyên môn (Sub-categories)</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">Phân tích cung – cầu theo Danh mục chính và từng Chuyên môn con (Sub-category) trên toàn hệ thống.</p>
+        </div>
+
+        <a href="/Admin/Category" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+            <span>Quản lý Danh mục &amp; Sub</span>
+        </a>
+    </div>
+
+    <!-- Summary Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng Danh mục chính</p>
+            <h3 class="text-2xl font-black text-slate-900 mt-1">@Model.AllCategories.Count</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng Sub-categories</p>
+            <h3 class="text-2xl font-black text-indigo-700 mt-1">@Model.TopSubCategories.Count</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tin tuyển dụng đang mở</p>
+            <h3 class="text-2xl font-black text-emerald-700 mt-1">@Model.ActiveJobs</h3>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <p class="text-[11px] font-bold text-slate-400 uppercase">Tổng đơn ứng tuyển</p>
+            <h3 class="text-2xl font-black text-blue-700 mt-1">@Model.TotalApplications</h3>
+        </div>
+    </div>
+
+    <!-- Charts Stacked Sections -->
+    <div class="space-y-6">
+        <!-- Chart 1: Categories -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">Cung – Cầu theo Danh mục chính</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Đang so sánh <b class="text-indigo-700" x-text="selectedCatIds.length"></b> / @Model.AllCategories.Count danh mục (mặc định Top 8)
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" @@click="showCatPicker = !showCatPicker"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition"
+                            :class="showCatPicker ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200'">
+                        <i data-lucide="list-checks" class="w-4 h-4"></i>
+                        <span>Chọn danh mục so sánh</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category Checkbox Picker -->
+            <div x-show="showCatPicker" x-transition style="display: none;" class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                    <span class="text-xs font-bold text-slate-600">Tick chọn các Danh mục muốn so sánh trên biểu đồ:</span>
+                    <div class="flex items-center gap-2 text-xs font-bold">
+                        <button type="button" @@click="selectedCatIds = [...defaultCatIds]; syncCatChart()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-indigo-700">Mặc định (Top 8)</button>
+                        <button type="button" @@click="selectedCatIds = allCats.map(c => c.id); syncCatChart()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-slate-700">Chọn tất cả</button>
+                        <button type="button" @@click="selectedCatIds = []; syncCatChart()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-rose-300 text-rose-600">Bỏ chọn</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+                    <template x-for="c in allCats" :key="c.id">
+                        <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200/80 hover:border-indigo-300 cursor-pointer text-xs">
+                            <input type="checkbox" :value="c.id" x-model.number="selectedCatIds" @@change="syncCatChart()" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                            <span class="font-semibold text-slate-800 truncate" x-text="c.name" :title="c.name"></span>
+                        </label>
+                    </template>
+                </div>
+            </div>
+
+            <div class="h-80">
+                <canvas id="adminCategoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 2: Sub-categories -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">So sánh Chuyên môn (Sub-categories)</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Đang so sánh <b class="text-indigo-700" x-text="selectedSubIds.length"></b> / @Model.TopSubCategories.Count chuyên môn (mặc định Top 10 nổi bật)
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" @@click="showSubPicker = !showSubPicker"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition"
+                            :class="showSubPicker ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200'">
+                        <i data-lucide="list-checks" class="w-4 h-4"></i>
+                        <span>Chọn chuyên môn so sánh</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-category Checkbox Picker -->
+            <div x-show="showSubPicker" x-transition style="display: none;" class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                    <input type="text" x-model="subPickerSearch" placeholder="Lọc nhanh tên chuyên môn hoặc danh mục..."
+                           class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <div class="flex items-center gap-2 text-xs font-bold">
+                        <button type="button" @@click="selectedSubIds = [...defaultSubIds]; syncSubChart()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-indigo-700">Mặc định (Top 10)</button>
+                        <button type="button" @@click="selectedSubIds = []; syncSubChart()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-rose-300 text-rose-600">Bỏ chọn</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+                    <template x-for="s in allSubs.filter(x => !subPickerSearch.trim() || x.name.toLowerCase().includes(subPickerSearch.trim().toLowerCase()) || x.catName.toLowerCase().includes(subPickerSearch.trim().toLowerCase()))" :key="s.id">
+                        <label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200/80 hover:border-indigo-300 cursor-pointer text-xs">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" :value="s.id" x-model.number="selectedSubIds" @@change="syncSubChart()" class="rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
+                                <span class="font-semibold text-slate-800 truncate" x-text="s.name" :title="s.name"></span>
+                            </span>
+                            <span class="text-[10px] font-semibold text-slate-400 shrink-0 truncate max-w-[100px]" x-text="s.catName"></span>
+                        </label>
+                    </template>
+                </div>
+            </div>
+
+            <div class="h-80">
+                <canvas id="adminSubCategoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unified Categories + Sub-categories Dropdown List with Search & Pagination -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h3 class="font-bold text-slate-900 text-sm">Chi tiết Cung – Cầu Ngành nghề &amp; Chuyên môn (Sub-categories)</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Bấm nút mũi tên để xổ danh sách Sub-categories bên trong, hoặc nhấn vào dòng danh mục để vào trang quản lý chi tiết.</p>
+            </div>
+
+            <form method="GET" action="/Admin/Dashboard/CategoryAnalytics" class="flex items-center gap-2 w-full md:w-auto">
+                <input type="hidden" name="days" value="@Model.FilterDays" />
+                <div class="relative flex-1 md:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" name="search" value="@search" placeholder="Tìm danh mục hoặc sub-category..."
+                           class="w-full pl-9 pr-8 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    @if (!string.IsNullOrWhiteSpace(search))
+                    {
+                        <a href="/Admin/Dashboard/CategoryAnalytics?days=@Model.FilterDays" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" title="Xóa tìm kiếm">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </a>
+                    }
+                </div>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-xs">Tìm</button>
+            </form>
+        </div>
+
+        @if (!pagedCategories.Any())
+        {
+            <div class="p-12 text-center text-sm text-slate-500">
+                Không tìm thấy ngành nghề hoặc chuyên môn nào phù hợp với từ khóa <b>"@search"</b>.
+            </div>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                        <tr>
+                            <th class="p-4 w-12 text-center"></th>
+                            <th class="p-4">Danh mục chính / Chuyên môn con</th>
+                            <th class="p-4 text-center">Số Sub-categories</th>
+                            <th class="p-4 text-center">Tin đang mở</th>
+                            <th class="p-4 text-center">Đơn ứng tuyển</th>
+                            <th class="p-4 text-center">Ứng viên kỳ vọng</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var cat in pagedCategories)
+                        {
+                            var subs = subsByCat.ContainsKey(cat.CategoryId) ? subsByCat[cat.CategoryId] : new List<SubCategorySupplyDemandDto>();
+                            <tr onclick="window.location='/Admin/Category/Detail/@cat.CategoryId'" class="cursor-pointer hover:bg-indigo-50/40 transition group">
+                                <td class="p-4 text-center" onclick="event.stopPropagation()">
+                                    <button type="button" @@click="toggleCat(@cat.CategoryId)"
+                                            class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 inline-flex items-center justify-center transition"
+                                            title="Xem danh sách Sub-categories">
+                                        <i data-lucide="chevron-right" class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': openCats.includes(@cat.CategoryId) }"></i>
+                                    </button>
+                                </td>
+                                <td class="p-4 font-bold text-slate-900 group-hover:text-indigo-700">
+                                    @cat.CategoryName
+                                </td>
+                                <td class="p-4 text-center">
+                                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">@cat.SubCategoryCount</span>
+                                </td>
+                                <td class="p-4 text-center font-bold text-emerald-700">@cat.ActiveJobsCount</td>
+                                <td class="p-4 text-center font-bold text-blue-700">@cat.ApplicationsCount</td>
+                                <td class="p-4 text-center font-bold text-amber-700">@cat.CandidateDemandCount</td>
+                            </tr>
+
+                            <!-- Collapsible Sub-categories Row -->
+                            <tr x-show="openCats.includes(@cat.CategoryId)" x-transition style="display: none;" class="bg-slate-50/80">
+                                <td colspan="6" class="p-0">
+                                    <div class="px-6 py-4 pl-14 border-l-4 border-indigo-400">
+                                        @if (!subs.Any())
+                                        {
+                                            <p class="text-xs text-slate-400 italic">Danh mục này chưa có Sub-category nào.</p>
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-white rounded-xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+                                                @foreach (var sub in subs)
+                                                {
+                                                    <div class="px-4 py-2.5 flex items-center justify-between gap-4 text-xs hover:bg-slate-50/70 transition">
+                                                        <div class="flex items-center gap-2 min-w-0">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0"></span>
+                                                            <span class="font-semibold text-slate-800 truncate" title="@sub.SubCategoryName">@sub.SubCategoryName</span>
+                                                        </div>
+                                                        <div class="flex items-center gap-2 shrink-0 font-bold">
+                                                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700" title="Tin đang mở">@sub.ActiveJobsCount tin</span>
+                                                            <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700" title="Đơn ứng tuyển">@sub.ApplicationsCount đơn</span>
+                                                            <span class="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700" title="Ứng viên kỳ vọng">@sub.CandidateDemandCount UV</span>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Chart) return;
+        Chart.defaults.font.family = 'Montserrat, sans-serif';
+        Chart.defaults.font.size = 11;
+
+        window._adminCategoryChart = new Chart(document.getElementById('adminCategoryChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.TopCategories.Select(c => c.CategoryName))),
+                datasets: [
+                    { label: 'Tin đang tuyển', data: @Html.Raw(JsonSerializer.Serialize(Model.TopCategories.Select(c => c.ActiveJobsCount))), backgroundColor: '#10b981', borderRadius: 6 },
+                    { label: 'Đơn ứng tuyển', data: @Html.Raw(JsonSerializer.Serialize(Model.TopCategories.Select(c => c.ApplicationsCount))), backgroundColor: '#2563eb', borderRadius: 6 },
+                    { label: 'Ứng viên kỳ vọng', data: @Html.Raw(JsonSerializer.Serialize(Model.TopCategories.Select(c => c.CandidateDemandCount))), backgroundColor: '#f59e0b', borderRadius: 6 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+
+        window._adminSubCategoryChart = new Chart(document.getElementById('adminSubCategoryChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(topSubsForChart.Select(s => s.SubCategoryName))),
+                datasets: [
+                    { label: 'Tin đang tuyển', data: @Html.Raw(JsonSerializer.Serialize(topSubsForChart.Select(s => s.ActiveJobsCount))), backgroundColor: '#4f46e5', borderRadius: 6 },
+                    { label: 'Đơn ứng tuyển', data: @Html.Raw(JsonSerializer.Serialize(topSubsForChart.Select(s => s.ApplicationsCount))), backgroundColor: '#06b6d4', borderRadius: 6 },
+                    { label: 'Ứng viên kỳ vọng', data: @Html.Raw(JsonSerializer.Serialize(topSubsForChart.Select(s => s.CandidateDemandCount))), backgroundColor: '#f59e0b', borderRadius: 6 }
+                ]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    });
+</script>

@@ -1,0 +1,81 @@
+﻿@model RMS.Web.ViewModels.JobDetailPageViewModel
+@{
+    var job = Model.Job;
+    bool isAuth = User.Identity?.IsAuthenticated == true;
+}
+
+<!-- MODAL ỨNG TUYỂN (ALPINE.JS) -->
+<div x-show="showApplyModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" style="display: none;">
+    <div @@click.away="showApplyModal = false" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2.5 text-[#00b14f]">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-[#00b14f]">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Nộp Hồ Sơ Ứng Tuyển</h3>
+                    <p class="text-xs text-slate-500">@job.Title</p>
+                </div>
+            </div>
+            <button type="button" @@click="showApplyModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form action="/Job/Apply" method="post" class="space-y-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="JobId" value="@job.Id" />
+
+            <div>
+                @if (Model.CandidateCvs.Any())
+                {
+                    var cvItems = Model.CandidateCvs.Select(cv => new RMS.Web.ViewModels.DropdownItemViewModel
+                    {
+                        Value = cv.Id.ToString(),
+                        Text = cv.CvName + (cv.IsDefault ? " (CV Mặc định)" : "")
+                    }).ToList();
+                    var defaultCvId = Model.CandidateCvs.FirstOrDefault(c => c.IsDefault)?.Id.ToString() ?? Model.CandidateCvs.First().Id.ToString();
+
+                    var cvDropdown = new RMS.Web.ViewModels.DropdownViewModel
+                    {
+                        Name = "CvId",
+                        Label = "Chọn bản CV để ứng tuyển",
+                        Required = true,
+                        SelectedValue = defaultCvId,
+                        Items = cvItems,
+                        Searchable = false
+                    };
+                    @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", cvDropdown)
+                }
+                else
+                {
+                    <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 flex-shrink-0"></i>
+                        <div>
+                            Bạn chưa có bản CV nào trong hồ sơ cá nhân.
+                            <a href="/Candidate/Resume" class="font-bold underline ml-1">Đến trang quản lý CV để tải lên ngay ↗</a>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Thư giới thiệu bản thân (Cover letter)</label>
+                <textarea name="CoverLetter" rows="4" placeholder="Tóm tắt ngắn gọn thế mạnh, kinh nghiệm nổi bật hoặc lý do bạn phù hợp với vị trí này..."
+                          class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-[#00b14f]/25 focus:border-[#00b14f] outline-none transition"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" @@click="showApplyModal = false" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 bg-[#00b14f] hover:bg-[#009643] text-white text-sm font-bold rounded-xl shadow-xs hover:shadow transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Xác nhận gửi hồ sơ</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL BÁO CÁO VI PHẠM (ALPINE.JS) -->
+<!-- Report Violation Modal (Shared Trust & Safety) -->
+@Html.Partial("_ReportTargetModal", new ViewDataDictionary(ViewData) { { "ReportTargetType", "JOB" }, { "ReportTargetId", job.Id }, { "ReportTargetTitle", job.Title } })

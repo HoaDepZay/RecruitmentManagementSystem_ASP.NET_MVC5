@@ -1,0 +1,84 @@
+<!-- Toast Notification System -->
+<div id="toast-container" class="fixed top-5 right-5 z-[99999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+<script>
+    window.showToast = function (message, type = 'success', title = '') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        toast.className = 'pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl border transition-all duration-300 transform translate-x-full opacity-0 bg-white';
+
+        let iconName = 'check-circle-2';
+        let borderClass = 'border-emerald-200';
+        let iconBg = 'bg-emerald-50 text-emerald-600';
+        let titleColor = 'text-emerald-950';
+
+        if (type === 'error' || type === 'danger') {
+            iconName = 'alert-circle';
+            borderClass = 'border-rose-200';
+            iconBg = 'bg-rose-50 text-rose-600';
+            titleColor = 'text-rose-950';
+            if (!title) title = 'Có lỗi xảy ra';
+        } else if (type === 'warning') {
+            iconName = 'alert-triangle';
+            borderClass = 'border-amber-200';
+            iconBg = 'bg-amber-50 text-amber-600';
+            titleColor = 'text-amber-950';
+            if (!title) title = 'Chú ý';
+        } else if (type === 'info') {
+            iconName = 'info';
+            borderClass = 'border-blue-200';
+            iconBg = 'bg-blue-50 text-blue-600';
+            titleColor = 'text-blue-950';
+            if (!title) title = 'Thông báo';
+        } else {
+            if (!title) title = 'Thành công';
+        }
+
+        toast.classList.add(borderClass);
+        toast.innerHTML = `
+            <div class="w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
+                <i data-lucide="${iconName}" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h4 class="text-sm font-bold ${titleColor} leading-snug">${title}</h4>
+                <p class="text-xs text-slate-600 mt-0.5 leading-relaxed break-words">${message}</p>
+            </div>
+            <button type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition" onclick="this.closest('.pointer-events-auto').remove()">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        `;
+
+        container.appendChild(toast);
+        if (window.lucide) {
+            window.lucide.createIcons({ root: toast });
+        }
+
+        // Animate in
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.add('translate-x-0', 'opacity-100');
+        });
+
+        // Auto remove after 4.5s
+        setTimeout(() => {
+            toast.classList.remove('translate-x-0', 'opacity-100');
+            toast.classList.add('translate-x-full', 'opacity-0');
+            setTimeout(() => toast.remove(), 350);
+        }, 4500);
+    };
+
+    // Auto trigger on TempData
+    document.addEventListener('DOMContentLoaded', function () {
+        var successMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Success"]?.ToString() ?? TempData["SuccessMessage"]?.ToString()));
+        if (successMsg) {
+            window.showToast(successMsg, 'success');
+        }
+
+        var errorMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"]?.ToString() ?? TempData["ErrorMessage"]?.ToString()));
+        if (errorMsg) {
+            window.showToast(errorMsg, 'error');
+        }
+    });
+</script>

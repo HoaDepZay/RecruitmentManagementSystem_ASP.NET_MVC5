@@ -1,0 +1,138 @@
+﻿@model RMS.BLL.DTOs.AdminDashboardAnalyticsDto
+@using System.Text.Json
+@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Thị trường, Kỹ năng & Lương";
+}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="compass" class="w-6 h-6 text-indigo-600"></i>
+                <span>Thị trường, Kỹ năng &amp; Mặt bằng Lương</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">So sánh mức lương chào tuyển vs kỳ vọng, cơ cấu hình thức làm việc, phân bổ khu vực và Top kỹ năng.</p>
+        </div>
+    </div>
+
+    <!-- Salary & JobType + Location Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600"></i>
+                    <span>Hình thức làm việc &amp; Mức lương</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Cơ cấu tin đang mở &amp; mặt bằng lương trung bình</p>
+            </div>
+            <div class="h-56 my-4">
+                <canvas id="adminJobTypeChart"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
+                <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3">
+                    <p class="text-[10px] font-bold uppercase text-emerald-700">Lương NTD chào TB</p>
+                    <p class="font-black text-emerald-900 text-sm mt-0.5">@(Model.AvgOfferedSalary > 0 ? $"{Model.AvgOfferedSalary:N0} đ" : "Thỏa thuận")</p>
+                </div>
+                <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+                    <p class="text-[10px] font-bold uppercase text-blue-700">Lương Ứng viên kỳ vọng</p>
+                    <p class="font-black text-blue-900 text-sm mt-0.5">@(Model.AvgDesiredSalary > 0 ? $"{Model.AvgDesiredSalary:N0} đ" : "Chưa có dữ liệu")</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div class="mb-4">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Cung – Cầu theo Khu vực</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">So sánh số lượng việc làm đang tuyển và nhu cầu ứng viên tại các tỉnh/thành</p>
+            </div>
+            <div class="h-64">
+                <canvas id="adminLocationChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Skills & Location Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <h3 class="font-bold text-slate-900 text-sm mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-indigo-600"></i>
+                <span>Top Kỹ năng Ứng viên</span>
+            </h3>
+            @if (!Model.TopSkills.Any())
+            {
+                <p class="text-xs text-slate-400">Chưa có dữ liệu kỹ năng.</p>
+            }
+            else
+            {
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var s in Model.TopSkills)
+                    {
+                        <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
+                            @s.SkillName <span class="text-indigo-400 ml-1">(@s.Count)</span>
+                        </span>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+            <h3 class="font-bold text-slate-900 text-sm mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+                <i data-lucide="map" class="w-4 h-4 text-emerald-600"></i>
+                <span>Chi tiết theo Khu vực</span>
+            </h3>
+            <div class="space-y-2.5 text-xs">
+                @foreach (var loc in Model.TopLocations)
+                {
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                        <span class="font-bold text-slate-800">@loc.LocationName</span>
+                        <span class="text-slate-600">
+                            <strong class="text-emerald-700">@loc.ActiveJobsCount</strong> việc đang tuyển •
+                            <strong class="text-blue-700">@loc.CandidateDemandCount</strong> ứng viên kỳ vọng
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Chart) return;
+        Chart.defaults.font.family = 'Montserrat, sans-serif';
+        Chart.defaults.font.size = 11;
+
+        const jtLabels = @Html.Raw(JsonSerializer.Serialize(Model.JobTypeCounts.Keys));
+        const jtValues = @Html.Raw(JsonSerializer.Serialize(Model.JobTypeCounts.Values));
+        new Chart(document.getElementById('adminJobTypeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: jtLabels.length ? jtLabels : ['Chưa có dữ liệu'],
+                datasets: [{
+                    data: jtValues.length ? jtValues : [1],
+                    backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#64748b'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('adminLocationChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.TopLocations.Select(l => l.LocationName))),
+                datasets: [
+                    { label: 'Việc đang tuyển', data: @Html.Raw(JsonSerializer.Serialize(Model.TopLocations.Select(l => l.ActiveJobsCount))), backgroundColor: '#10b981', borderRadius: 6 },
+                    { label: 'Ứng viên kỳ vọng', data: @Html.Raw(JsonSerializer.Serialize(Model.TopLocations.Select(l => l.CandidateDemandCount))), backgroundColor: '#2563eb', borderRadius: 6 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    });
+</script>

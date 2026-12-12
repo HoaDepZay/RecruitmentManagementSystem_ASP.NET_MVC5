@@ -1,0 +1,63 @@
+﻿@model RMS.Web.ViewComponents.SearchBannerModel
+@using RMS.Web.ViewModels
+
+<section class="relative bg-gradient-to-br from-[#063320] via-[#0b5835] to-[#084429] text-white @(Model.Compact ? "py-4" : "pt-8 pb-16")">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-[#00b14f]/20 blur-3xl"></div>
+        <div class="absolute -bottom-20 right-0 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+        @if (!Model.Compact && !string.IsNullOrEmpty(Model.Title))
+        {
+            <div class="text-center max-w-3xl mx-auto mb-6">
+                <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">@Model.Title</h1>
+                @if (!string.IsNullOrEmpty(Model.Subtitle))
+                {
+                    <p class="text-emerald-100/90 text-xs sm:text-sm mt-2 font-medium">@Model.Subtitle</p>
+                }
+            </div>
+        }
+
+        <form action="/Job" method="GET" class="bg-white rounded-2xl p-2 shadow-xl max-w-6xl mx-auto flex flex-col md:flex-row items-stretch md:items-center gap-2 relative z-30">
+            <div class="flex-1 flex items-center gap-2.5 px-4 py-2 md:border-r border-slate-200 min-w-0">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 flex-shrink-0"></i>
+                <input type="text"
+                       name="q"
+                       value="@Model.Keyword"
+                       class="w-full text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
+                       placeholder="Vị trí tuyển dụng, kỹ năng, tên công ty..." />
+            </div>
+
+            <div class="w-full md:w-56 flex-shrink-0">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "locationId",
+                    Placeholder = "Tất cả địa điểm",
+                    SelectedValue = Model.SelectedLocationId?.ToString() ?? "",
+                    Icon = "map-pin",
+                    Searchable = true,
+                    Items = new[] { new DropdownItemViewModel { Value = "", Text = "Tất cả địa điểm" } }
+                        .Concat(Model.Locations.Select(l => new DropdownItemViewModel { Value = l.Id.ToString(), Text = l.Name })).ToList()
+                })
+            </div>
+
+            <div class="w-full md:w-60 flex-shrink-0">
+                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
+                    Name = "categoryId",
+                    Placeholder = "Tất cả ngành nghề",
+                    SelectedValue = Model.SelectedCategoryId?.ToString() ?? "",
+                    Icon = "layers",
+                    Searchable = true,
+                    Items = new[] { new DropdownItemViewModel { Value = "", Text = "Tất cả ngành nghề" } }
+                        .Concat(Model.Categories.Select(c => new DropdownItemViewModel { Value = c.Id.ToString(), Text = c.Name })).ToList()
+                })
+            </div>
+
+            <button type="submit"
+                    class="inline-flex items-center justify-center gap-2 bg-[#00b14f] hover:bg-[#009643] text-white font-bold text-sm px-7 py-2.5 rounded-xl transition-all shadow-sm hover:shadow cursor-pointer flex-shrink-0">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Tìm kiếm</span>
+            </button>
+        </form>
+    </div>
+</section>

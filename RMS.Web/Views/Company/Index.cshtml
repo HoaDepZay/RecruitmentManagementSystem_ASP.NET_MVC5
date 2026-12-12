@@ -1,0 +1,77 @@
+﻿@model List<RMS.Core.Entities.Company>
+@using RMS.BLL.DTOs
+@{
+    ViewData["Title"] = "Danh sách Công ty";
+    var activeJobs = ViewBag.ActiveJobs as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var ratings = ViewBag.Ratings as Dictionary<int, CompanyRatingSummaryDto> ?? new Dictionary<int, CompanyRatingSummaryDto>();
+    string search = ViewBag.Search as string;
+}
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header banner (Emerald Dark Gradient Matching Index) -->
+    <div class="bg-gradient-to-br from-[#063320] via-[#0b5835] to-[#084429] rounded-3xl p-8 sm:p-12 text-white mb-10 shadow-lg relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">Khám phá các Doanh nghiệp hàng đầu</h1>
+            <p class="text-emerald-100 text-sm sm:text-base mb-6">Tìm hiểu văn hóa làm việc, phúc lợi và cơ hội việc làm từ những công ty công nghệ và doanh nghiệp uy tín.</p>
+            
+            <form action="/Company" method="GET" class="flex gap-2 bg-white p-1.5 rounded-2xl shadow-lg">
+                <div class="flex-1 flex items-center px-4 gap-2">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400"></i>
+                    <input type="text" name="search" value="@search" placeholder="Nhập tên công ty, địa điểm làm việc..." class="w-full bg-transparent text-slate-800 placeholder-slate-400 text-sm focus:outline-none" />
+                </div>
+                <button type="submit" class="bg-[#00b14f] hover:bg-[#009643] text-white font-bold px-6 py-2.5 rounded-xl transition text-sm shadow-xs flex items-center gap-1.5 cursor-pointer">
+                    <span>Tìm kiếm</span>
+                </button>
+            </form>
+        </div>
+        <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none">
+            <i data-lucide="building-2" class="w-96 h-96"></i>
+        </div>
+    </div>
+
+    <!-- Company Grid -->
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <span>Danh sách nhà tuyển dụng</span>
+            <span class="text-xs font-semibold text-slate-400">(@Model.Count công ty)</span>
+        </h2>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-16 bg-white border border-slate-200 rounded-3xl">
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="building" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Không tìm thấy công ty phù hợp</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Thử tìm kiếm với từ khóa khác hoặc xem toàn bộ danh sách.</p>
+            <a href="/Company" class="text-primary font-bold text-sm hover:underline">Xem tất cả công ty</a>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach (var comp in Model)
+            {
+                int jobCount = activeJobs.ContainsKey(comp.Id) ? activeJobs[comp.Id] : 0;
+                var rating = ratings.ContainsKey(comp.Id) ? ratings[comp.Id] : null;
+                var cardModel = new RMS.Web.ViewComponents.CompanyCardModel
+                {
+                    Id = comp.Id,
+                    CompanyName = comp.CompanyName,
+                    LogoUrl = comp.LogoUrl,
+                    Address = comp.WorkArea ?? comp.Address,
+                    Industry = comp.Industry ?? "Đa ngành nghề",
+                    CompanySize = comp.CompanySize,
+                    ActiveJobsCount = jobCount,
+                    AverageRating = rating?.AverageRating ?? 0,
+                    TotalReviews = rating?.TotalReviews ?? 0,
+                    IsVerified = true
+                };
+
+                @Html.Partial("~/Views/Shared/Components/CompanyCard/Default.cshtml", @cardModel)
+            }
+        </div>
+        @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
+    }
+</div>
