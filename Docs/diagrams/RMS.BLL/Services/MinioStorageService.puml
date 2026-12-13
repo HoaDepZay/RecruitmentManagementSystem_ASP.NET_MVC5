@@ -1,0 +1,13 @@
+@startuml
+class MinioStorageService {
+    - <<readonly>> _minioClient : IMinioClient
+    - <<readonly>> _settings : MinioSettings
+    + MinioStorageService(settings:IOptions<MinioSettings>)
+    + <<async>> EnsureBucketExistsAsync() : Task
+    + <<async>> UploadFileAsync(fileStream:Stream, fileName:string, contentType:string, folder:string) : Task<string>
+    + <<async>> GetFileStreamAsync(objectName:string) : Task<Stream>
+    + <<async>> DeleteFileAsync(objectName:string) : Task<bool>
+    + <<async>> GetPresignedUrlAsync(objectName:string, expiryInSeconds:int) : Task<string>
+}
+IStorageService <|-- MinioStorageService
+@enduml

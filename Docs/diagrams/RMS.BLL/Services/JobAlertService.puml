@@ -1,0 +1,14 @@
+@startuml
+class JobAlertService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<const>> MaxActiveAlerts : int = 5
+    + JobAlertService(unitOfWork:IUnitOfWork)
+    + <<async>> GetAlertsForCandidateAsync(candidateId:int) : Task<List<JobAlertDto>>
+    + <<async>> CreateAlertAsync(candidateId:int, dto:CreateJobAlertDto) : Task<ServiceResultDto>
+    + <<async>> ToggleAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    + <<async>> DeleteAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    + <<async>> ProcessJobAlertsAsync(jobId:int) : Task
+    - MatchesAlert(job:Job, alert:CandidateJobAlert, jobCategoryIds:List<int>, jobLocationIds:List<int>) : bool
+}
+IJobAlertService <|-- JobAlertService
+@enduml

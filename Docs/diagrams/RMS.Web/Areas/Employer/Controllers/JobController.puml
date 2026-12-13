@@ -1,0 +1,21 @@
+@startuml
+class JobController {
+    - <<readonly>> _jobService : IJobService
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobController(jobService:IJobService, applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index(status:string) : Task<IActionResult>
+    + Create() : IActionResult
+    + <<async>> Create(dto:CreateJobDto) : Task<IActionResult>
+    + <<async>> Edit(id:int) : Task<IActionResult>
+    + <<async>> Edit(dto:UpdateJobDto) : Task<IActionResult>
+    + <<async>> ChangeStatus(jobId:int, newStatus:string) : Task<IActionResult>
+    + <<async>> Delete(jobId:int) : Task<IActionResult>
+    + <<async>> Candidates(id:int, status:string) : Task<IActionResult>
+    + <<async>> ApplicationDetail(id:int) : Task<IActionResult>
+    + <<async>> UpdateApplicationStatus(dto:UpdateApplicationStatusDto, jobId:int) : Task<IActionResult>
+    - PopulateDropdowns() : void
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+}
+Controller <|-- JobController
+@enduml

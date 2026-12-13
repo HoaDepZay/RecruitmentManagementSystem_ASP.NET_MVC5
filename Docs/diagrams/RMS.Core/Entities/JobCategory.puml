@@ -1,0 +1,8 @@
+@startuml
+class JobCategory {
+    + JobId : int <<get>> <<set>>
+    + CategoryId : int <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> Category : Category <<get>> <<set>>
+}
+@enduml

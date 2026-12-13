@@ -1,0 +1,27 @@
+@startuml
+class HomePageViewModel {
+    + TotalActiveJobs : int <<get>> <<set>>
+    + TotalApprovedCompanies : int <<get>> <<set>>
+    + Categories : List<CategorySummaryItem> <<get>> <<set>>
+    + Locations : List<Location> <<get>> <<set>>
+    + BestJobs : List<JobCardModel> <<get>> <<set>>
+    + AttractiveJobs : List<JobCardModel> <<get>> <<set>>
+    + TopCompanies : List<CompanyCardModel> <<get>> <<set>>
+    + CompanyIndustries : List<string> <<get>> <<set>>
+    + SpotlightLogos : List<CompanyCardModel> <<get>> <<set>>
+}
+class CategorySummaryItem {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + JobCount : int <<get>> <<set>>
+    + IconName : string <<get>> <<set>> = "briefcase"
+    + AccentColor : string <<get>> <<set>> = "emerald"
+    + SubItems : List<CategorySubItem> <<get>> <<set>>
+    + FeaturedJobs : List<JobCardModel> <<get>> <<set>>
+}
+class CategorySubItem {
+    + Label : string <<get>> <<set>>
+    + QueryKeyword : string <<get>> <<set>>
+}
+@enduml

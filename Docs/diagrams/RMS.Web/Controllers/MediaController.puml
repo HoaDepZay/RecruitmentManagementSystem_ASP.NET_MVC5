@@ -1,0 +1,9 @@
+@startuml
+class MediaController {
+    - <<readonly>> _storageService : IStorageService
+    - {static} <<readonly>> AllowedPrefixes : string[]
+    + MediaController(storageService:IStorageService)
+    + <<async>> Get(objectName:string) : Task<IActionResult>
+}
+Controller <|-- MediaController
+@enduml

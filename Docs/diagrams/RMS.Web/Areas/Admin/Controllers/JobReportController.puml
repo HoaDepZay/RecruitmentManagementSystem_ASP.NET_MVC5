@@ -1,0 +1,13 @@
+@startuml
+class JobReportController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    + JobReportController(unitOfWork:IUnitOfWork, emailService:IEmailService)
+    - {static} GetReasonText(reason:string) : string
+    + Index(status:string, q:string) : IActionResult
+    + <<async>> BlockJob(reportId:int, adminNote:string) : Task<IActionResult>
+    + Dismiss(reportId:int, adminNote:string) : IActionResult
+    + Detail(id:int) : IActionResult
+}
+Controller <|-- JobReportController
+@enduml

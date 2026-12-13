@@ -1,0 +1,17 @@
+@startuml
+class CompanyReview {
+    + CompanyReview()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+}
+@enduml

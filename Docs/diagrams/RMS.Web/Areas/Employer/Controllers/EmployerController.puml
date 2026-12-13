@@ -1,0 +1,10 @@
+@startuml
+class EmployerController {
+    - <<readonly>> _companyService : ICompanyService
+    - <<readonly>> _applicationService : IApplicationService
+    + EmployerController(companyService:ICompanyService, applicationService:IApplicationService)
+    + CreateJob() : IActionResult
+    + <<async>> ChangeApplicationStatus(applicationId:int, status:string, note:string) : Task<IActionResult>
+}
+Controller <|-- EmployerController
+@enduml

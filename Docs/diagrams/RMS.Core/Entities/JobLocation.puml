@@ -1,0 +1,8 @@
+@startuml
+class JobLocation {
+    + JobId : int <<get>> <<set>>
+    + LocationId : int <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> Location : Location <<get>> <<set>>
+}
+@enduml

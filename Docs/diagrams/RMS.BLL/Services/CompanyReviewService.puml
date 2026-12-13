@@ -1,0 +1,15 @@
+@startuml
+class CompanyReviewService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CompanyReviewService(unitOfWork:IUnitOfWork)
+    + <<async>> GetReviewsForCompanyAsync(companyId:int) : Task<List<CompanyReviewDto>>
+    + <<async>> GetCandidateReviewForCompanyAsync(candidateId:int, companyId:int) : Task<CompanyReviewDto>
+    + <<async>> CreateReviewAsync(candidateId:int, dto:CreateCompanyReviewDto) : Task<ServiceResultDto>
+    + <<async>> UpdateReviewAsync(reviewId:int, candidateId:int, dto:UpdateCompanyReviewDto) : Task<ServiceResultDto>
+    + <<async>> HideReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    + <<async>> ShowReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    + <<async>> GetRatingSummaryAsync(companyId:int) : Task<CompanyRatingSummaryDto>
+    - MapToDto(r:CompanyReview, candidateName:string, companyName:string) : CompanyReviewDto
+}
+ICompanyReviewService <|-- CompanyReviewService
+@enduml

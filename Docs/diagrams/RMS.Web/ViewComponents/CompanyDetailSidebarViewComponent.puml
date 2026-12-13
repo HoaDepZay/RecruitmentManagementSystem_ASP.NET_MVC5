@@ -1,0 +1,6 @@
+@startuml
+class CompanyDetailSidebarViewComponent {
+    + Invoke(model:Company) : IViewComponentResult
+}
+ViewComponent <|-- CompanyDetailSidebarViewComponent
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+class "GenericRepository`1"<T> {
+    # <<readonly>> _context : AppDbContext
+    # <<readonly>> _dbSet : DbSet<T>
+    + GenericRepository(context:AppDbContext)
+    + GetById(id:object) : T
+    + GetAll() : IEnumerable<T>
+    + Find(expression:Expression<Func<T, bool>>) : IEnumerable<T>
+    + Add(entity:T) : void
+    + AddRange(entities:IEnumerable<T>) : void
+    + Update(entity:T) : void
+    + Remove(entity:T) : void
+    + RemoveRange(entities:IEnumerable<T>) : void
+}
+"IGenericRepository`1" "<T>" <|-- "GenericRepository`1"
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+interface IAuthService {
+    LoginAsync(dto:LoginDto) : Task<AuthResultDto>
+    LoginWithGoogleAsync(email:string, fullName:string, avatarUrl:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    VerifyLoginOtpAsync(dto:VerifyOtpDto, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    RegisterAsync(dto:RegisterDto) : Task<AuthResultDto>
+    VerifyRegisterOtpAsync(dto:VerifyOtpDto) : Task<AuthResultDto>
+    RefreshTokenAsync(refreshToken:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    Logout(refreshToken:string) : AuthResultDto
+    ForgotPasswordAsync(dto:ForgotPasswordDto) : Task<AuthResultDto>
+    ResetPassword(dto:ResetPasswordDto) : AuthResultDto
+    RequestChangePasswordOtpAsync(userId:int) : Task<AuthResultDto>
+    ChangePassword(userId:int, dto:ChangePasswordDto) : AuthResultDto
+}
+@enduml

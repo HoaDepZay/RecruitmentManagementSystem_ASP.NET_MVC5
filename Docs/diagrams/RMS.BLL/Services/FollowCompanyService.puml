@@ -1,0 +1,13 @@
+@startuml
+class FollowCompanyService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + FollowCompanyService(unitOfWork:IUnitOfWork)
+    + <<async>> FollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    + <<async>> UnfollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    + <<async>> ToggleFollowAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    + <<async>> GetFollowedCompanyIdsAsync(candidateId:int) : Task<List<int>>
+    + <<async>> IsFollowingAsync(candidateId:int, companyId:int) : Task<bool>
+    + <<async>> NotifyFollowersAsync(companyId:int, jobId:int) : Task
+}
+IFollowCompanyService <|-- FollowCompanyService
+@enduml

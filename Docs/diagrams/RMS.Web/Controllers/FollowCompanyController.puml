@@ -1,0 +1,12 @@
+@startuml
+class FollowCompanyController {
+    - <<readonly>> _followService : IFollowCompanyService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + FollowCompanyController(followService:IFollowCompanyService, unitOfWork:IUnitOfWork)
+    + <<async>> Toggle(companyId:int) : Task<IActionResult>
+    + <<async>> GetFollowed() : Task<IActionResult>
+    + <<async>> IsFollowing(companyId:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+}
+Controller <|-- FollowCompanyController
+@enduml

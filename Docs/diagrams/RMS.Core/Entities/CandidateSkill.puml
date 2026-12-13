@@ -1,0 +1,8 @@
+@startuml
+class CandidateSkill {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + SkillName : string <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+}
+@enduml

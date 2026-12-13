@@ -1,0 +1,14 @@
+@startuml
+class SectionHeaderModel {
+    + Title : string <<get>> <<set>>
+    + Subtitle : string <<get>> <<set>>
+    + BadgeText : string <<get>> <<set>>
+    + BadgeTone : string <<get>> <<set>> = "emerald"
+    + ViewAllUrl : string <<get>> <<set>> = "/Job"
+    + ViewAllLabel : string <<get>> <<set>> = "Xem tất cả"
+}
+class SectionHeaderViewComponent {
+    + Invoke(model:SectionHeaderModel) : IViewComponentResult
+}
+ViewComponent <|-- SectionHeaderViewComponent
+@enduml

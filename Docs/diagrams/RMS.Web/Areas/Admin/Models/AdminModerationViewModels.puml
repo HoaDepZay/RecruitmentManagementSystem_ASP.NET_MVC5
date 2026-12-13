@@ -1,0 +1,59 @@
+@startuml
+class EmployerRequestItemDto {
+    + Id : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + TaxCode : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Website : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + ContactName : string <<get>> <<set>>
+    + LogoUrl : string <<get>> <<set>>
+    + BusinessLicenseUrl : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + RejectionReason : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + OwnerUserId : int? <<get>> <<set>>
+    + OwnerEmail : string <<get>> <<set>>
+    + OwnerEmailVerified : bool <<get>> <<set>>
+    + OwnerStatus : string <<get>> <<set>>
+    + TotalJobs : int <<get>> <<set>>
+}
+class EmployerRequestIndexViewModel {
+    + Companies : List<EmployerRequestItemDto> <<get>> <<set>>
+    + PendingCount : int <<get>> <<set>>
+    + ApprovedCount : int <<get>> <<set>>
+    + RejectedCount : int <<get>> <<set>>
+    + BlockedCount : int <<get>> <<set>>
+    + AllCount : int <<get>> <<set>>
+    + CurrentStatus : string <<get>> <<set>> = "PENDING"
+    + SearchQuery : string <<get>> <<set>>
+}
+class JobReportItemDto {
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + JobStatus : string <<get>> <<set>>
+    + JobDeadline : DateTime? <<get>> <<set>>
+    + ReporterUserId : int? <<get>> <<set>>
+    + ReporterEmail : string <<get>> <<set>>
+    + ReporterName : string <<get>> <<set>>
+    + Reason : string <<get>> <<set>>
+    + ReasonText : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + AdminNote : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + ResolvedAt : DateTime? <<get>> <<set>>
+}
+class JobReportIndexViewModel {
+    + Reports : List<JobReportItemDto> <<get>> <<set>>
+    + PendingCount : int <<get>> <<set>>
+    + ResolvedCount : int <<get>> <<set>>
+    + DismissedCount : int <<get>> <<set>>
+    + AllCount : int <<get>> <<set>>
+    + CurrentStatus : string <<get>> <<set>> = "PENDING"
+    + SearchQuery : string <<get>> <<set>>
+}
+@enduml

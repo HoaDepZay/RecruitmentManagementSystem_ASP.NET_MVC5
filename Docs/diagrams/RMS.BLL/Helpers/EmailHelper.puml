@@ -1,0 +1,5 @@
+@startuml
+class EmailHelper {
+    + {static} SendStatusEmail(toEmail:string, status:string) : bool
+}
+@enduml

@@ -10,9 +10,7 @@ namespace RMS.Web
     {
         public static void Seed()
         {
-            var connStr = RMS.BLL.Services.AppConfigHelper.Get("ConnectionStrings:DefaultConnection")
-                ?? System.Configuration.ConfigurationManager.ConnectionStrings["DefaultConnection"]?.ConnectionString
-                ?? "";
+            var connStr = RMS.BLL.Services.AppConfigHelper.GetActiveConnectionString();
             using (var context = new AppDbContext(connStr))
             {
                 try

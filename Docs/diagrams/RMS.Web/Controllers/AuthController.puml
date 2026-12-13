@@ -1,0 +1,22 @@
+@startuml
+class AuthController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _authService : IAuthService
+    - <<readonly>> _schemeProvider : IAuthenticationSchemeProvider
+    + AuthController(unitOfWork:IUnitOfWork, authService:IAuthService, schemeProvider:IAuthenticationSchemeProvider)
+    + Login(returnUrl:string, remoteError:string) : IActionResult
+    + <<async>> Login(email:string, password:string, returnUrl:string) : Task<IActionResult>
+    + <<async>> GoogleLogin(returnUrl:string) : Task<IActionResult>
+    + <<async>> GoogleCallback(returnUrl:string, remoteError:string) : Task<IActionResult>
+    + <<async>> VerifyLoginOtp(email:string, otpCode:string) : Task<IActionResult>
+    - <<async>> SignInUserAsync(email:string, refreshToken:string, returnUrl:string) : Task<IActionResult>
+    + Register(role:string) : IActionResult
+    + <<async>> Register(dto:RegisterDto) : Task<IActionResult>
+    + <<async>> VerifyRegisterOtp(email:string, otpCode:string) : Task<IActionResult>
+    + ForgotPassword() : IActionResult
+    + <<async>> ForgotPassword(email:string) : Task<IActionResult>
+    + ResetPassword(email:string, otpCode:string, newPassword:string) : IActionResult
+    + <<async>> Logout() : Task<IActionResult>
+}
+Controller <|-- AuthController
+@enduml

@@ -1,0 +1,8 @@
+@startuml
+class EmailService {
+    - <<readonly>> _config : IConfiguration
+    + EmailService(config:IConfiguration)
+    + <<async>> SendEmailAsync(toEmail:string, subject:string, body:string) : Task
+}
+IEmailService <|-- EmailService
+@enduml

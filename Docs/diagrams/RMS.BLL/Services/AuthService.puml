@@ -1,0 +1,25 @@
+@startuml
+class AuthService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _configuration : IConfiguration
+    - <<readonly>> _emailService : IEmailService
+    + AuthService(unitOfWork:IUnitOfWork, configuration:IConfiguration, emailService:IEmailService)
+    - VerifyPassword(inputPassword:string, storedHash:string) : bool
+    - ValidatePasswordComplexity(password:string, errorMessage:string) : bool
+    + <<async>> LoginAsync(dto:LoginDto) : Task<AuthResultDto>
+    + LoginWithGoogleAsync(email:string, fullName:string, avatarUrl:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    + <<async>> VerifyLoginOtpAsync(dto:VerifyOtpDto, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    + <<async>> RegisterAsync(dto:RegisterDto) : Task<AuthResultDto>
+    + <<async>> VerifyRegisterOtpAsync(dto:VerifyOtpDto) : Task<AuthResultDto>
+    + <<async>> RefreshTokenAsync(refreshToken:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    + Logout(refreshToken:string) : AuthResultDto
+    + <<async>> ForgotPasswordAsync(dto:ForgotPasswordDto) : Task<AuthResultDto>
+    + ResetPassword(dto:ResetPasswordDto) : AuthResultDto
+    + <<async>> RequestChangePasswordOtpAsync(userId:int) : Task<AuthResultDto>
+    + ChangePassword(userId:int, dto:ChangePasswordDto) : AuthResultDto
+    - GenerateAccessToken(user:User, jti:string) : string
+    - GenerateRefreshToken() : string
+    - ValidateEmployerApproval(user:User) : (bool Allowed, string Message)
+}
+IAuthService <|-- AuthService
+@enduml

@@ -1,0 +1,30 @@
+@startuml
+class EmployerJobFormModel {
+    + IsEdit : bool <<get>> <<set>>
+    + Id : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + JobType : string <<get>> <<set>> = "FULL_TIME"
+    + Quantity : int <<get>> <<set>> = 1
+    + Deadline : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + CustomCategoryName : string <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + Categories : List<Category> <<get>> <<set>>
+    + Locations : List<Location> <<get>> <<set>>
+    + Levels : List<Level> <<get>> <<set>>
+}
+class EmployerJobFormViewComponent {
+    + Invoke(model:EmployerJobFormModel) : IViewComponentResult
+}
+ViewComponent <|-- EmployerJobFormViewComponent
+@enduml

@@ -1,0 +1,14 @@
+@startuml
+class CandidateCv {
+    + CandidateCv()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CvName : string <<get>> <<set>>
+    + FileUrl : string <<get>> <<set>>
+    + IsDefault : bool <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Applications : ICollection<Application> <<get>> <<set>>
+}
+@enduml

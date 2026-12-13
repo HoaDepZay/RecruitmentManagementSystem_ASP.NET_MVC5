@@ -1,0 +1,14 @@
+@startuml
+class MemberController {
+    - <<readonly>> _memberService : ICompanyMemberService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + MemberController(memberService:ICompanyMemberService, unitOfWork:IUnitOfWork)
+    + <<async>> Index() : Task<IActionResult>
+    + Index(dummy:object) : IActionResult
+    + <<async>> Invite(dto:InviteMemberDto) : Task<IActionResult>
+    + <<async>> UpdateRole(memberUserId:int, newRole:string) : Task<IActionResult>
+    + <<async>> Remove(memberUserId:int) : Task<IActionResult>
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+}
+Controller <|-- MemberController
+@enduml

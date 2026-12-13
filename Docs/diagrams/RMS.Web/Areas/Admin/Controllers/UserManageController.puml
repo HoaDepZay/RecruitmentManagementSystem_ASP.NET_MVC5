@@ -1,0 +1,10 @@
+@startuml
+class UserManageController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + UserManageController(unitOfWork:IUnitOfWork)
+    + Index(role:string, search:string) : IActionResult
+    + ToggleBlock(id:int) : IActionResult
+    + VerifyEmail(id:int) : IActionResult
+}
+Controller <|-- UserManageController
+@enduml

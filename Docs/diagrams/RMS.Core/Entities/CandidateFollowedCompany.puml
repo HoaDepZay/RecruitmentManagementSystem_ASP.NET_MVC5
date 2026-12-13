@@ -1,0 +1,10 @@
+@startuml
+class CandidateFollowedCompany {
+    + CandidateFollowedCompany()
+    + CandidateId : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + FollowedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+}
+@enduml

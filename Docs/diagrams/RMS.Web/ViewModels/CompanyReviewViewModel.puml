@@ -1,0 +1,21 @@
+@startuml
+class CompanyReviewViewModel {
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + ReviewId : int? <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+    + IsEditing : bool <<get>>
+}
+class CompanyReviewListViewModel {
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + RatingSummary : CompanyRatingSummaryDto <<get>> <<set>>
+    + Reviews : List<CompanyReviewDto> <<get>> <<set>>
+    + CurrentUserReview : CompanyReviewDto <<get>> <<set>>
+    + CanReview : bool <<get>> <<set>>
+}
+@enduml

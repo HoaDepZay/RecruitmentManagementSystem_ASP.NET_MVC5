@@ -1,0 +1,31 @@
+@startuml
+class Job {
+    + Job()
+    + Id : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + Quantity : int <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+    + <<virtual>> Level : Level <<get>> <<set>>
+    + <<virtual>> JobCategories : ICollection<JobCategory> <<get>> <<set>>
+    + <<virtual>> JobLocations : ICollection<JobLocation> <<get>> <<set>>
+    + <<virtual>> SavedJobs : ICollection<SavedJob> <<get>> <<set>>
+    + <<virtual>> Applications : ICollection<Application> <<get>> <<set>>
+}
+@enduml

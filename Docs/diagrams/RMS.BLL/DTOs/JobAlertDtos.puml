@@ -1,0 +1,26 @@
+@startuml
+class CreateJobAlertDto {
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+}
+class JobAlertDto {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + CategoryName : string <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + LocationName : string <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + IsActive : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+}
+@enduml

@@ -1,0 +1,37 @@
+@startuml
+class CandidateProfileViewModel {
+    + CandidateId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + CareerExpectation : CareerExpectationDto <<get>> <<set>>
+}
+class EditCandidateProfileViewModel {
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + CareerSummary : string <<get>> <<set>>
+    + Locations : List<LocationSelectItem> <<get>> <<set>>
+    + Categories : List<CategorySelectItem> <<get>> <<set>>
+}
+class LocationSelectItem {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+}
+class CategorySelectItem {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+}
+@enduml

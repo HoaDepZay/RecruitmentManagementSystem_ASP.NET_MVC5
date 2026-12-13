@@ -1,0 +1,9 @@
+@startuml
+class CandidateController {
+    - <<readonly>> _applicationService : IApplicationService
+    + CandidateController(applicationService:IApplicationService)
+    + Index() : IActionResult
+    + <<async>> ApplyJob(dto:ApplyJobDto) : Task<IActionResult>
+}
+Controller <|-- CandidateController
+@enduml

@@ -1,0 +1,6 @@
+@startuml
+class JobDetailModalsViewComponent {
+    + Invoke(model:JobDetailPageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- JobDetailModalsViewComponent
+@enduml

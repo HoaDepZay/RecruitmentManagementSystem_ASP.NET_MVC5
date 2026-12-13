@@ -1,0 +1,43 @@
+@startuml
+class LoginDto {
+    + Email : string <<get>> <<set>>
+    + Password : string <<get>> <<set>>
+}
+class RegisterDto {
+    + Email : string <<get>> <<set>>
+    + Password : string <<get>> <<set>>
+    + Role : string <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + TaxCode : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Website : string <<get>> <<set>>
+    + BusinessLicenseUrl : string <<get>> <<set>>
+}
+class VerifyOtpDto {
+    + Email : string <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+}
+class ForgotPasswordDto {
+    + Email : string <<get>> <<set>>
+}
+class ResetPasswordDto {
+    + Email : string <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+    + NewPassword : string <<get>> <<set>>
+}
+class ChangePasswordDto {
+    + OldPassword : string <<get>> <<set>>
+    + NewPassword : string <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+}
+class AuthResultDto {
+    + Success : bool <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + AccessToken : string <<get>> <<set>>
+    + RefreshToken : string <<get>> <<set>>
+    + UserInfo : object <<get>> <<set>>
+    + RequireOtp : bool <<get>> <<set>>
+}
+@enduml

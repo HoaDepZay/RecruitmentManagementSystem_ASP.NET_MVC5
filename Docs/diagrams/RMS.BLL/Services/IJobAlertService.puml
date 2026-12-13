@@ -1,0 +1,9 @@
+@startuml
+interface IJobAlertService {
+    GetAlertsForCandidateAsync(candidateId:int) : Task<List<JobAlertDto>>
+    CreateAlertAsync(candidateId:int, dto:CreateJobAlertDto) : Task<ServiceResultDto>
+    ToggleAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    DeleteAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    ProcessJobAlertsAsync(jobId:int) : Task
+}
+@enduml

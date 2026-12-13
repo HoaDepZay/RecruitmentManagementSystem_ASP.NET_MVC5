@@ -1,0 +1,39 @@
+@startuml
+class CreateCompanyReviewDto {
+    + CompanyId : int <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+}
+class UpdateCompanyReviewDto {
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+}
+class CompanyReviewDto {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CandidateName : string <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+}
+class CompanyRatingSummaryDto {
+    + CompanyId : int <<get>> <<set>>
+    + AverageRating : double <<get>> <<set>>
+    + TotalReviews : int <<get>> <<set>>
+    + FiveStars : int <<get>> <<set>>
+    + FourStars : int <<get>> <<set>>
+    + ThreeStars : int <<get>> <<set>>
+    + TwoStars : int <<get>> <<set>>
+    + OneStar : int <<get>> <<set>>
+}
+@enduml

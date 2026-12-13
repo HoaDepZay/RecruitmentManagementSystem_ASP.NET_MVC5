@@ -1,0 +1,8 @@
+@startuml
+interface ICandidateService {
+    GetCandidateByUserIdAsync(userId:int) : Task<CandidateProfileDto>
+    UpdateCandidateProfileAsync(userId:int, dto:UpdateCandidateDto) : Task<ServiceResultDto>
+    UpdateJobSearchStatusAsync(candidateId:int, status:bool) : Task<ServiceResultDto>
+    GetPublicCandidatesAsync(searchDto:CandidateSearchDto) : Task<List<PublicCandidateDto>>
+}
+@enduml

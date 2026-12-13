@@ -1,0 +1,19 @@
+@startuml
+class Application {
+    + Application()
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CvId : int <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> CandidateCv : CandidateCv <<get>> <<set>>
+    + <<virtual>> ApplicationHistories : ICollection<ApplicationHistory> <<get>> <<set>>
+}
+@enduml

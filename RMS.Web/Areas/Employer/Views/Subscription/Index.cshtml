@@ -165,7 +165,7 @@
             <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs space-y-1.5 text-slate-700">
                 <p><b>Số tiền thanh toán:</b> <span class="text-blue-700 font-black" x-text="Number(selectedPlan.price).toLocaleString('vi-VN') + ' VNĐ'"></span></p>
                 <p><b>Ngân hàng:</b> MB Bank — STK: <b>0123456789</b> — Chủ TK: <b>NEXUSTALENT JSC</b></p>
-                <p><b>Nội dung CK:</b> <span class="font-mono font-bold">SUB @currentSub?.CompanyId <span x-text="selectedPlan.id"></span></span></p>
+                <p><b>Nội dung CK:</b> <span class="font-mono font-bold">SUB @(currentSub?.CompanyId) <span x-text="selectedPlan.id"></span></span></p>
             </div>
             <form action="@Url.Action("RequestUpgrade", "Subscription", new { area = "Employer" })" method="POST" class="space-y-3">
                 @Html.AntiForgeryToken()

@@ -1,0 +1,78 @@
+@startuml
+class AppDbContext {
+    + AppDbContext(connectionString:string)
+    + Categories : DbSet<Category> <<get>> <<set>>
+    + Locations : DbSet<Location> <<get>> <<set>>
+    + Levels : DbSet<Level> <<get>> <<set>>
+    + Users : DbSet<User> <<get>> <<set>>
+    + UserOtps : DbSet<UserOtp> <<get>> <<set>>
+    + UserRefreshTokens : DbSet<UserRefreshToken> <<get>> <<set>>
+    + Companies : DbSet<Company> <<get>> <<set>>
+    + CompanyMembers : DbSet<CompanyMember> <<get>> <<set>>
+    + Candidates : DbSet<Candidate> <<get>> <<set>>
+    + CandidateCvs : DbSet<CandidateCv> <<get>> <<set>>
+    + CandidateSkills : DbSet<CandidateSkill> <<get>> <<set>>
+    + CandidateExperiences : DbSet<CandidateExperience> <<get>> <<set>>
+    + CandidateEducations : DbSet<CandidateEducation> <<get>> <<set>>
+    + Jobs : DbSet<Job> <<get>> <<set>>
+    + JobCategories : DbSet<JobCategory> <<get>> <<set>>
+    + JobLocations : DbSet<JobLocation> <<get>> <<set>>
+    + SavedJobs : DbSet<SavedJob> <<get>> <<set>>
+    + Applications : DbSet<Application> <<get>> <<set>>
+    + ApplicationHistories : DbSet<ApplicationHistory> <<get>> <<set>>
+    + Notifications : DbSet<Notification> <<get>> <<set>>
+    + JobReports : DbSet<JobReport> <<get>> <<set>>
+    + CandidateJobAlerts : DbSet<CandidateJobAlert> <<get>> <<set>>
+    + CompanyReviews : DbSet<CompanyReview> <<get>> <<set>>
+    + CandidateFollowedCompanies : DbSet<CandidateFollowedCompany> <<get>> <<set>>
+    + CandidateCareerExpectations : DbSet<CandidateCareerExpectation> <<get>> <<set>>
+    # <<override>> OnModelCreating(modelBuilder:DbModelBuilder) : void
+}
+DbContext <|-- AppDbContext
+class "GenericRepository`1"<T> {
+    # <<readonly>> _context : AppDbContext
+    # <<readonly>> _dbSet : DbSet<T>
+    + GenericRepository(context:AppDbContext)
+    + GetById(id:object) : T
+    + GetAll() : IEnumerable<T>
+    + Find(expression:Expression<Func<T, bool>>) : IEnumerable<T>
+    + Add(entity:T) : void
+    + AddRange(entities:IEnumerable<T>) : void
+    + Update(entity:T) : void
+    + Remove(entity:T) : void
+    + RemoveRange(entities:IEnumerable<T>) : void
+}
+"IGenericRepository`1" "<T>" <|-- "GenericRepository`1"
+class UnitOfWork {
+    - <<readonly>> _context : AppDbContext
+    + Users : IGenericRepository<User> <<get>>
+    + UserOtps : IGenericRepository<UserOtp> <<get>>
+    + UserRefreshTokens : IGenericRepository<UserRefreshToken> <<get>>
+    + Categories : IGenericRepository<Category> <<get>>
+    + Locations : IGenericRepository<Location> <<get>>
+    + Levels : IGenericRepository<Level> <<get>>
+    + Companies : IGenericRepository<Company> <<get>>
+    + CompanyMembers : IGenericRepository<CompanyMember> <<get>>
+    + Candidates : IGenericRepository<Candidate> <<get>>
+    + CandidateCvs : IGenericRepository<CandidateCv> <<get>>
+    + CandidateSkills : IGenericRepository<CandidateSkill> <<get>>
+    + CandidateExperiences : IGenericRepository<CandidateExperience> <<get>>
+    + CandidateEducations : IGenericRepository<CandidateEducation> <<get>>
+    + Jobs : IGenericRepository<Job> <<get>>
+    + JobCategories : IGenericRepository<JobCategory> <<get>>
+    + JobLocations : IGenericRepository<JobLocation> <<get>>
+    + SavedJobs : IGenericRepository<SavedJob> <<get>>
+    + Applications : IGenericRepository<Application> <<get>>
+    + ApplicationHistories : IGenericRepository<ApplicationHistory> <<get>>
+    + Notifications : IGenericRepository<Notification> <<get>>
+    + JobReports : IGenericRepository<JobReport> <<get>>
+    + CandidateJobAlerts : IGenericRepository<CandidateJobAlert> <<get>>
+    + CompanyReviews : IGenericRepository<CompanyReview> <<get>>
+    + CandidateFollowedCompanies : IGenericRepository<CandidateFollowedCompany> <<get>>
+    + CandidateCareerExpectations : IGenericRepository<CandidateCareerExpectation> <<get>>
+    + UnitOfWork(context:AppDbContext)
+    + Complete() : int
+    + Dispose() : void
+}
+IUnitOfWork <|-- UnitOfWork
+@enduml

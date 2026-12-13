@@ -1,0 +1,5 @@
+@startuml
+interface ICompanyService {
+    CanPostJob(companyId:int, errorMessage:string) : bool
+}
+@enduml

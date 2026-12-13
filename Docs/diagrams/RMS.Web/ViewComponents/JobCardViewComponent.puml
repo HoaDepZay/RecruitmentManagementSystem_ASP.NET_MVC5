@@ -1,0 +1,25 @@
+@startuml
+class JobCardModel {
+    + Id : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + LocationName : string <<get>> <<set>>
+    + LocationCode : string <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + SalaryText : string <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + LevelName : string <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + IsSaved : bool <<get>> <<set>>
+    + IsHot : bool <<get>> <<set>>
+    + Variant : string <<get>> <<set>> = "detailed"
+}
+class JobCardViewComponent {
+    + Invoke(job:JobCardModel) : IViewComponentResult
+}
+ViewComponent <|-- JobCardViewComponent
+@enduml

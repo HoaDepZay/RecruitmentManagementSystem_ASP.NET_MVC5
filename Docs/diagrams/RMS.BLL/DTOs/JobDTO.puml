@@ -1,0 +1,90 @@
+@startuml
+class CreateJobDto {
+    + Title : string <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + JobType : string <<get>> <<set>> = "FULL_TIME"
+    + Quantity : int <<get>> <<set>> = 1
+    + Deadline : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>> = false
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + CustomCategoryName : string <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+}
+class UpdateJobDto {
+    + Id : int <<get>> <<set>>
+}
+class JobDetailDto {
+    + Id : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + CompanyAddress : string <<get>> <<set>>
+    + CompanyWebsite : string <<get>> <<set>>
+    + CompanySize : string <<get>> <<set>>
+    + CompanyIndustry : string <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + LevelName : string <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + Quantity : int <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime? <<get>> <<set>>
+    + Categories : List<string> <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + Locations : List<string> <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + TotalApplicants : int <<get>> <<set>>
+    + IsSaved : bool <<get>> <<set>>
+    + HasApplied : bool <<get>> <<set>>
+    + ApplicationStatus : string <<get>> <<set>>
+}
+class EmployerJobItemDto {
+    + Id : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + LevelName : string <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + TotalApplicants : int <<get>> <<set>>
+    + PendingCount : int <<get>> <<set>>
+    + ViewedCount : int <<get>> <<set>>
+    + InterviewCount : int <<get>> <<set>>
+    + RejectedCount : int <<get>> <<set>>
+    + Categories : List<string> <<get>> <<set>>
+    + Locations : List<string> <<get>> <<set>>
+}
+class JobFilterDto {
+    + Keyword : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + Page : int <<get>> <<set>> = 1
+    + PageSize : int <<get>> <<set>> = 10
+}
+CreateJobDto <|-- UpdateJobDto
+@enduml

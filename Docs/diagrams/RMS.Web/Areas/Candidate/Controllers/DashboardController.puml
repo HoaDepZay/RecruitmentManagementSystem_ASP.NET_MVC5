@@ -1,0 +1,16 @@
+@startuml
+class DashboardController {
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + DashboardController(applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index() : Task<IActionResult>
+    + <<async>> AppliedJobs() : Task<IActionResult>
+    + SavedJobs() : IActionResult
+    + UnsaveJob(jobId:int) : IActionResult
+    + FollowedCompanies() : IActionResult
+    + UnfollowCompany(companyId:int) : IActionResult
+    - GetCurrentUserId() : int
+    - GetCurrentCandidate() : RMS.Core.Entities.Candidate
+}
+Controller <|-- DashboardController
+@enduml

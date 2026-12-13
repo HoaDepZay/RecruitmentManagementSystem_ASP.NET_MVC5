@@ -1,0 +1,11 @@
+@startuml
+interface ICompanyReviewService {
+    GetReviewsForCompanyAsync(companyId:int) : Task<List<CompanyReviewDto>>
+    GetCandidateReviewForCompanyAsync(candidateId:int, companyId:int) : Task<CompanyReviewDto>
+    CreateReviewAsync(candidateId:int, dto:CreateCompanyReviewDto) : Task<ServiceResultDto>
+    UpdateReviewAsync(reviewId:int, candidateId:int, dto:UpdateCompanyReviewDto) : Task<ServiceResultDto>
+    HideReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    ShowReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    GetRatingSummaryAsync(companyId:int) : Task<CompanyRatingSummaryDto>
+}
+@enduml

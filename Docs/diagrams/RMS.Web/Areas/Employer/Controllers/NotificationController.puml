@@ -1,0 +1,11 @@
+@startuml
+class NotificationController {
+    - <<readonly>> _notificationService : INotificationService
+    + NotificationController(notificationService:INotificationService)
+    + <<async>> Recent(take:int) : Task<IActionResult>
+    + <<async>> MarkRead(id:int) : Task<IActionResult>
+    + <<async>> MarkAllRead() : Task<IActionResult>
+    - GetCurrentUserId() : int
+}
+Controller <|-- NotificationController
+@enduml

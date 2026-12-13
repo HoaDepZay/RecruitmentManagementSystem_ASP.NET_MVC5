@@ -1,0 +1,16 @@
+@startuml
+class CompanyMemberService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    - <<readonly>> _notificationService : INotificationService
+    + CompanyMemberService(unitOfWork:IUnitOfWork, emailService:IEmailService, notificationService:INotificationService)
+    + <<async>> GetCompanyMembersAsync(companyId:int, currentUserId:int) : Task<List<CompanyMemberDto>>
+    + <<async>> GetUserRoleInCompanyAsync(companyId:int, userId:int) : Task<string>
+    + <<async>> InviteOrAddMemberAsync(companyId:int, dto:InviteMemberDto, requesterUserId:int) : Task<CompanyMemberResultDto>
+    + <<async>> UpdateMemberRoleAsync(companyId:int, memberUserId:int, newRole:string, requesterUserId:int) : Task<CompanyMemberResultDto>
+    + <<async>> RemoveMemberAsync(companyId:int, memberUserId:int, requesterUserId:int) : Task<CompanyMemberResultDto>
+    - {static} GetRolePriority(role:string) : int
+    - {static} GetRoleDisplayName(role:string) : string
+}
+ICompanyMemberService <|-- CompanyMemberService
+@enduml

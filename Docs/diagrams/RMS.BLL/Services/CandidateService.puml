@@ -1,0 +1,11 @@
+@startuml
+class CandidateService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CandidateService(unitOfWork:IUnitOfWork)
+    + <<async>> GetCandidateByUserIdAsync(userId:int) : Task<CandidateProfileDto>
+    + <<async>> UpdateCandidateProfileAsync(userId:int, dto:UpdateCandidateDto) : Task<ServiceResultDto>
+    + <<async>> UpdateJobSearchStatusAsync(candidateId:int, status:bool) : Task<ServiceResultDto>
+    + <<async>> GetPublicCandidatesAsync(searchDto:CandidateSearchDto) : Task<List<PublicCandidateDto>>
+}
+ICandidateService <|-- CandidateService
+@enduml

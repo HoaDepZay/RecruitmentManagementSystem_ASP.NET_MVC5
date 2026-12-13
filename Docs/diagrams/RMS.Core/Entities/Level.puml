@@ -1,0 +1,9 @@
+@startuml
+class Level {
+    + Level()
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + <<virtual>> Jobs : ICollection<Job> <<get>> <<set>>
+}
+@enduml

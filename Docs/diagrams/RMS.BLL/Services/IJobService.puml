@@ -1,0 +1,12 @@
+@startuml
+interface IJobService {
+    GetEmployerJobsAsync(companyId:int, statusFilter:string) : Task<List<EmployerJobItemDto>>
+    GetJobDetailForEditAsync(jobId:int, companyId:int) : Task<JobDetailDto>
+    CreateJobAsync(dto:CreateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    UpdateJobAsync(dto:UpdateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    ChangeJobStatusAsync(jobId:int, newStatus:string, companyId:int, userId:int) : Task<ServiceResultDto>
+    DeleteJobAsync(jobId:int, companyId:int, userId:int) : Task<ServiceResultDto>
+    SearchPublicJobsAsync(filter:JobFilterDto) : Task<List<JobDetailDto>>
+    GetPublicJobDetailAsync(jobId:int, candidateUserId:int?) : Task<JobDetailDto>
+}
+@enduml

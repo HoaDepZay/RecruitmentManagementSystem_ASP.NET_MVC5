@@ -1,0 +1,18 @@
+@startuml
+class JobReport {
+    + JobReport()
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + ReporterUserId : int? <<get>> <<set>>
+    + ReporterEmail : string <<get>> <<set>>
+    + ReporterName : string <<get>> <<set>>
+    + Reason : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + AdminNote : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + ResolvedAt : DateTime? <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> ReporterUser : User <<get>> <<set>>
+}
+@enduml

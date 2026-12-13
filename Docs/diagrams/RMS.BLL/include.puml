@@ -1,0 +1,607 @@
+@startuml
+class ApplicationDTO {
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CvId : int <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + AppliedAt : DateTime? <<get>> <<set>>
+}
+class ApplyJobDto {
+    + JobId : int <<get>> <<set>>
+    + CvId : int? <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+}
+class JobApplicationItemDto {
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CandidateName : string <<get>> <<set>>
+    + CandidateEmail : string <<get>> <<set>>
+    + CandidatePhone : string <<get>> <<set>>
+    + CvId : int <<get>> <<set>>
+    + CvName : string <<get>> <<set>>
+    + CvUrl : string <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime? <<get>> <<set>>
+}
+class UpdateApplicationStatusDto {
+    + ApplicationId : int <<get>> <<set>>
+    + NewStatus : string <<get>> <<set>>
+    + InterviewTime : string <<get>> <<set>>
+    + InterviewLocation : string <<get>> <<set>>
+    + InterviewType : string <<get>> <<set>> = "Trực tiếp"
+    + Note : string <<get>> <<set>>
+    + SendEmail : bool <<get>> <<set>> = true
+}
+class CandidateApplicationHistoryDto {
+    + ApplicationId : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime? <<get>> <<set>>
+}
+class ServiceResultDto {
+    + Success : bool <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + Data : object <<get>> <<set>>
+}
+class LoginDto {
+    + Email : string <<get>> <<set>>
+    + Password : string <<get>> <<set>>
+}
+class RegisterDto {
+    + Email : string <<get>> <<set>>
+    + Password : string <<get>> <<set>>
+    + Role : string <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + TaxCode : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Website : string <<get>> <<set>>
+    + BusinessLicenseUrl : string <<get>> <<set>>
+}
+class VerifyOtpDto {
+    + Email : string <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+}
+class ForgotPasswordDto {
+    + Email : string <<get>> <<set>>
+}
+class ResetPasswordDto {
+    + Email : string <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+    + NewPassword : string <<get>> <<set>>
+}
+class ChangePasswordDto {
+    + OldPassword : string <<get>> <<set>>
+    + NewPassword : string <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+}
+class AuthResultDto {
+    + Success : bool <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + AccessToken : string <<get>> <<set>>
+    + RefreshToken : string <<get>> <<set>>
+    + UserInfo : object <<get>> <<set>>
+    + RequireOtp : bool <<get>> <<set>>
+}
+class UpdateCandidateDto {
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+}
+class CandidateSearchDto {
+    + Keywords : string <<get>> <<set>>
+    + Skill : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + Page : int <<get>> <<set>> = 1
+    + PageSize : int <<get>> <<set>> = 20
+}
+class CandidateProfileDto {
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + CareerExpectation : CareerExpectationDto <<get>> <<set>>
+}
+class PublicCandidateDto {
+    + Id : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + Skills : List<string> <<get>> <<set>>
+    + LatestExperience : string <<get>> <<set>>
+    + LatestEducation : string <<get>> <<set>>
+    + CareerExpectation : CareerExpectationDto <<get>> <<set>>
+}
+class UpsertCareerExpectationDto {
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+}
+class CareerExpectationDto {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredLocationName : string <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + DesiredCategoryName : string <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+}
+class CompanyMemberDto {
+    + UserId : int <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + CompanyRole : string <<get>> <<set>>
+    + JoinedAt : DateTime <<get>> <<set>>
+    + IsSelf : bool <<get>> <<set>>
+    + IsOwner : bool <<get>> <<set>>
+}
+class InviteMemberDto {
+    + Email : string <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + CompanyRole : string <<get>> <<set>> = "HR_STAFF"
+}
+class UpdateMemberRoleDto {
+    + MemberUserId : int <<get>> <<set>>
+    + NewRole : string <<get>> <<set>>
+}
+class CompanyMemberResultDto {
+    + Success : bool <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + Data : object <<get>> <<set>>
+}
+class CreateCompanyReviewDto {
+    + CompanyId : int <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+}
+class UpdateCompanyReviewDto {
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+}
+class CompanyReviewDto {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CandidateName : string <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+}
+class CompanyRatingSummaryDto {
+    + CompanyId : int <<get>> <<set>>
+    + AverageRating : double <<get>> <<set>>
+    + TotalReviews : int <<get>> <<set>>
+    + FiveStars : int <<get>> <<set>>
+    + FourStars : int <<get>> <<set>>
+    + ThreeStars : int <<get>> <<set>>
+    + TwoStars : int <<get>> <<set>>
+    + OneStar : int <<get>> <<set>>
+}
+class CreateJobAlertDto {
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+}
+class JobAlertDto {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + CategoryName : string <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + LocationName : string <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + IsActive : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+}
+class CreateJobDto {
+    + Title : string <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + JobType : string <<get>> <<set>> = "FULL_TIME"
+    + Quantity : int <<get>> <<set>> = 1
+    + Deadline : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>> = false
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + CustomCategoryName : string <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+}
+class UpdateJobDto {
+    + Id : int <<get>> <<set>>
+}
+class JobDetailDto {
+    + Id : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + CompanyAddress : string <<get>> <<set>>
+    + CompanyWebsite : string <<get>> <<set>>
+    + CompanySize : string <<get>> <<set>>
+    + CompanyIndustry : string <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + LevelName : string <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + Quantity : int <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime? <<get>> <<set>>
+    + Categories : List<string> <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + Locations : List<string> <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + TotalApplicants : int <<get>> <<set>>
+    + IsSaved : bool <<get>> <<set>>
+    + HasApplied : bool <<get>> <<set>>
+    + ApplicationStatus : string <<get>> <<set>>
+}
+class EmployerJobItemDto {
+    + Id : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + LevelName : string <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + TotalApplicants : int <<get>> <<set>>
+    + PendingCount : int <<get>> <<set>>
+    + ViewedCount : int <<get>> <<set>>
+    + InterviewCount : int <<get>> <<set>>
+    + RejectedCount : int <<get>> <<set>>
+    + Categories : List<string> <<get>> <<set>>
+    + Locations : List<string> <<get>> <<set>>
+}
+class JobFilterDto {
+    + Keyword : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + Page : int <<get>> <<set>> = 1
+    + PageSize : int <<get>> <<set>> = 10
+}
+CreateJobDto <|-- UpdateJobDto
+class MinioSettings {
+    + Endpoint : string <<get>> <<set>> = "100.109.65.2:9000"
+    + AccessKey : string <<get>> <<set>> = ""
+    + SecretKey : string <<get>> <<set>> = "31052006"
+    + BucketName : string <<get>> <<set>> = "rms"
+    + WithSSL : bool <<get>> <<set>> = false
+}
+class NotificationItemDto {
+    + Id : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsRead : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + TimeAgo : string <<get>> <<set>>
+}
+class NotificationSummaryDto {
+    + UnreadCount : int <<get>> <<set>>
+    + Items : List<NotificationItemDto> <<get>> <<set>>
+}
+class EmailHelper {
+    + {static} SendStatusEmail(toEmail:string, status:string) : bool
+}
+class MinioHelper {
+    + {static} UploadCV(fileStream:Stream, fileName:string) : string
+}
+class ApplicationService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    - <<readonly>> _notificationService : INotificationService
+    + ApplicationService(unitOfWork:IUnitOfWork, emailService:IEmailService, notificationService:INotificationService)
+    + <<async>> ApplyJobAsync(dto:ApplyJobDto, candidateUserId:int) : Task<ServiceResultDto>
+    + <<async>> GetJobApplicationsAsync(jobId:int, companyId:int, statusFilter:string) : Task<List<JobApplicationItemDto>>
+    + <<async>> GetApplicationDetailAsync(applicationId:int, companyId:int, userId:int) : Task<JobApplicationItemDto>
+    + <<async>> UpdateApplicationStatusAsync(dto:UpdateApplicationStatusDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> GetCandidateApplicationsAsync(candidateUserId:int) : Task<List<CandidateApplicationHistoryDto>>
+    + <<async>> ToggleSaveJobAsync(jobId:int, candidateUserId:int) : Task<ServiceResultDto>
+}
+IApplicationService <|-- ApplicationService
+class AuthService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _configuration : IConfiguration
+    - <<readonly>> _emailService : IEmailService
+    + AuthService(unitOfWork:IUnitOfWork, configuration:IConfiguration, emailService:IEmailService)
+    - VerifyPassword(inputPassword:string, storedHash:string) : bool
+    - ValidatePasswordComplexity(password:string, errorMessage:string) : bool
+    + <<async>> LoginAsync(dto:LoginDto) : Task<AuthResultDto>
+    + LoginWithGoogleAsync(email:string, fullName:string, avatarUrl:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    + <<async>> VerifyLoginOtpAsync(dto:VerifyOtpDto, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    + <<async>> RegisterAsync(dto:RegisterDto) : Task<AuthResultDto>
+    + <<async>> VerifyRegisterOtpAsync(dto:VerifyOtpDto) : Task<AuthResultDto>
+    + <<async>> RefreshTokenAsync(refreshToken:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    + Logout(refreshToken:string) : AuthResultDto
+    + <<async>> ForgotPasswordAsync(dto:ForgotPasswordDto) : Task<AuthResultDto>
+    + ResetPassword(dto:ResetPasswordDto) : AuthResultDto
+    + <<async>> RequestChangePasswordOtpAsync(userId:int) : Task<AuthResultDto>
+    + ChangePassword(userId:int, dto:ChangePasswordDto) : AuthResultDto
+    - GenerateAccessToken(user:User, jti:string) : string
+    - GenerateRefreshToken() : string
+    - ValidateEmployerApproval(user:User) : (bool Allowed, string Message)
+}
+IAuthService <|-- AuthService
+class CandidateService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CandidateService(unitOfWork:IUnitOfWork)
+    + <<async>> GetCandidateByUserIdAsync(userId:int) : Task<CandidateProfileDto>
+    + <<async>> UpdateCandidateProfileAsync(userId:int, dto:UpdateCandidateDto) : Task<ServiceResultDto>
+    + <<async>> UpdateJobSearchStatusAsync(candidateId:int, status:bool) : Task<ServiceResultDto>
+    + <<async>> GetPublicCandidatesAsync(searchDto:CandidateSearchDto) : Task<List<PublicCandidateDto>>
+}
+ICandidateService <|-- CandidateService
+class CareerExpectationService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - {static} <<readonly>> ValidJobTypes : string[]
+    + CareerExpectationService(unitOfWork:IUnitOfWork)
+    + <<async>> GetExpectationAsync(candidateId:int) : Task<CareerExpectationDto>
+    + <<async>> UpsertExpectationAsync(candidateId:int, dto:UpsertCareerExpectationDto) : Task<ServiceResultDto>
+}
+ICareerExpectationService <|-- CareerExpectationService
+class CompanyMemberService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    - <<readonly>> _notificationService : INotificationService
+    + CompanyMemberService(unitOfWork:IUnitOfWork, emailService:IEmailService, notificationService:INotificationService)
+    + <<async>> GetCompanyMembersAsync(companyId:int, currentUserId:int) : Task<List<CompanyMemberDto>>
+    + <<async>> GetUserRoleInCompanyAsync(companyId:int, userId:int) : Task<string>
+    + <<async>> InviteOrAddMemberAsync(companyId:int, dto:InviteMemberDto, requesterUserId:int) : Task<CompanyMemberResultDto>
+    + <<async>> UpdateMemberRoleAsync(companyId:int, memberUserId:int, newRole:string, requesterUserId:int) : Task<CompanyMemberResultDto>
+    + <<async>> RemoveMemberAsync(companyId:int, memberUserId:int, requesterUserId:int) : Task<CompanyMemberResultDto>
+    - {static} GetRolePriority(role:string) : int
+    - {static} GetRoleDisplayName(role:string) : string
+}
+ICompanyMemberService <|-- CompanyMemberService
+class CompanyReviewService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CompanyReviewService(unitOfWork:IUnitOfWork)
+    + <<async>> GetReviewsForCompanyAsync(companyId:int) : Task<List<CompanyReviewDto>>
+    + <<async>> GetCandidateReviewForCompanyAsync(candidateId:int, companyId:int) : Task<CompanyReviewDto>
+    + <<async>> CreateReviewAsync(candidateId:int, dto:CreateCompanyReviewDto) : Task<ServiceResultDto>
+    + <<async>> UpdateReviewAsync(reviewId:int, candidateId:int, dto:UpdateCompanyReviewDto) : Task<ServiceResultDto>
+    + <<async>> HideReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    + <<async>> ShowReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    + <<async>> GetRatingSummaryAsync(companyId:int) : Task<CompanyRatingSummaryDto>
+    - MapToDto(r:CompanyReview, candidateName:string, companyName:string) : CompanyReviewDto
+}
+ICompanyReviewService <|-- CompanyReviewService
+class CompanyService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CompanyService(unitOfWork:IUnitOfWork)
+    + CanPostJob(companyId:int, errorMessage:string) : bool
+}
+ICompanyService <|-- CompanyService
+class EmailService {
+    - <<readonly>> _config : IConfiguration
+    + EmailService(config:IConfiguration)
+    + <<async>> SendEmailAsync(toEmail:string, subject:string, body:string) : Task
+}
+IEmailService <|-- EmailService
+class FollowCompanyService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + FollowCompanyService(unitOfWork:IUnitOfWork)
+    + <<async>> FollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    + <<async>> UnfollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    + <<async>> ToggleFollowAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    + <<async>> GetFollowedCompanyIdsAsync(candidateId:int) : Task<List<int>>
+    + <<async>> IsFollowingAsync(candidateId:int, companyId:int) : Task<bool>
+    + <<async>> NotifyFollowersAsync(companyId:int, jobId:int) : Task
+}
+IFollowCompanyService <|-- FollowCompanyService
+interface IApplicationService {
+    ApplyJobAsync(dto:ApplyJobDto, candidateUserId:int) : Task<ServiceResultDto>
+    GetCandidateApplicationsAsync(candidateUserId:int) : Task<List<CandidateApplicationHistoryDto>>
+    ToggleSaveJobAsync(jobId:int, candidateUserId:int) : Task<ServiceResultDto>
+    GetJobApplicationsAsync(jobId:int, companyId:int, statusFilter:string) : Task<List<JobApplicationItemDto>>
+    GetApplicationDetailAsync(applicationId:int, companyId:int, userId:int) : Task<JobApplicationItemDto>
+    UpdateApplicationStatusAsync(dto:UpdateApplicationStatusDto, companyId:int, userId:int) : Task<ServiceResultDto>
+}
+interface IAuthService {
+    LoginAsync(dto:LoginDto) : Task<AuthResultDto>
+    LoginWithGoogleAsync(email:string, fullName:string, avatarUrl:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    VerifyLoginOtpAsync(dto:VerifyOtpDto, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    RegisterAsync(dto:RegisterDto) : Task<AuthResultDto>
+    VerifyRegisterOtpAsync(dto:VerifyOtpDto) : Task<AuthResultDto>
+    RefreshTokenAsync(refreshToken:string, userAgent:string, ipAddress:string) : Task<AuthResultDto>
+    Logout(refreshToken:string) : AuthResultDto
+    ForgotPasswordAsync(dto:ForgotPasswordDto) : Task<AuthResultDto>
+    ResetPassword(dto:ResetPasswordDto) : AuthResultDto
+    RequestChangePasswordOtpAsync(userId:int) : Task<AuthResultDto>
+    ChangePassword(userId:int, dto:ChangePasswordDto) : AuthResultDto
+}
+interface ICandidateService {
+    GetCandidateByUserIdAsync(userId:int) : Task<CandidateProfileDto>
+    UpdateCandidateProfileAsync(userId:int, dto:UpdateCandidateDto) : Task<ServiceResultDto>
+    UpdateJobSearchStatusAsync(candidateId:int, status:bool) : Task<ServiceResultDto>
+    GetPublicCandidatesAsync(searchDto:CandidateSearchDto) : Task<List<PublicCandidateDto>>
+}
+interface ICareerExpectationService {
+    GetExpectationAsync(candidateId:int) : Task<CareerExpectationDto>
+    UpsertExpectationAsync(candidateId:int, dto:UpsertCareerExpectationDto) : Task<ServiceResultDto>
+}
+interface ICompanyMemberService {
+    GetCompanyMembersAsync(companyId:int, currentUserId:int) : Task<List<CompanyMemberDto>>
+    InviteOrAddMemberAsync(companyId:int, dto:InviteMemberDto, requesterUserId:int) : Task<CompanyMemberResultDto>
+    UpdateMemberRoleAsync(companyId:int, memberUserId:int, newRole:string, requesterUserId:int) : Task<CompanyMemberResultDto>
+    RemoveMemberAsync(companyId:int, memberUserId:int, requesterUserId:int) : Task<CompanyMemberResultDto>
+    GetUserRoleInCompanyAsync(companyId:int, userId:int) : Task<string>
+}
+interface ICompanyReviewService {
+    GetReviewsForCompanyAsync(companyId:int) : Task<List<CompanyReviewDto>>
+    GetCandidateReviewForCompanyAsync(candidateId:int, companyId:int) : Task<CompanyReviewDto>
+    CreateReviewAsync(candidateId:int, dto:CreateCompanyReviewDto) : Task<ServiceResultDto>
+    UpdateReviewAsync(reviewId:int, candidateId:int, dto:UpdateCompanyReviewDto) : Task<ServiceResultDto>
+    HideReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    ShowReviewAsync(reviewId:int) : Task<ServiceResultDto>
+    GetRatingSummaryAsync(companyId:int) : Task<CompanyRatingSummaryDto>
+}
+interface ICompanyService {
+    CanPostJob(companyId:int, errorMessage:string) : bool
+}
+interface IEmailService {
+    SendEmailAsync(toEmail:string, subject:string, body:string) : Task
+}
+interface IFollowCompanyService {
+    FollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    UnfollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    ToggleFollowAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    GetFollowedCompanyIdsAsync(candidateId:int) : Task<List<int>>
+    IsFollowingAsync(candidateId:int, companyId:int) : Task<bool>
+    NotifyFollowersAsync(companyId:int, jobId:int) : Task
+}
+interface IJobAlertService {
+    GetAlertsForCandidateAsync(candidateId:int) : Task<List<JobAlertDto>>
+    CreateAlertAsync(candidateId:int, dto:CreateJobAlertDto) : Task<ServiceResultDto>
+    ToggleAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    DeleteAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    ProcessJobAlertsAsync(jobId:int) : Task
+}
+interface IJobService {
+    GetEmployerJobsAsync(companyId:int, statusFilter:string) : Task<List<EmployerJobItemDto>>
+    GetJobDetailForEditAsync(jobId:int, companyId:int) : Task<JobDetailDto>
+    CreateJobAsync(dto:CreateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    UpdateJobAsync(dto:UpdateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    ChangeJobStatusAsync(jobId:int, newStatus:string, companyId:int, userId:int) : Task<ServiceResultDto>
+    DeleteJobAsync(jobId:int, companyId:int, userId:int) : Task<ServiceResultDto>
+    SearchPublicJobsAsync(filter:JobFilterDto) : Task<List<JobDetailDto>>
+    GetPublicJobDetailAsync(jobId:int, candidateUserId:int?) : Task<JobDetailDto>
+}
+interface INotificationService {
+    CreateUserNotificationAsync(userId:int, title:string, content:string, linkUrl:string) : Task
+    CreateCompanyNotificationAsync(companyId:int, title:string, content:string, linkUrl:string) : Task
+    GetUserNotificationsAsync(userId:int, take:int) : Task<NotificationSummaryDto>
+    GetUnreadCountAsync(userId:int) : Task<int>
+    MarkAsReadAsync(notificationId:int, userId:int) : Task<bool>
+    MarkAllAsReadAsync(userId:int) : Task<int>
+}
+class JobAlertService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<const>> MaxActiveAlerts : int = 5
+    + JobAlertService(unitOfWork:IUnitOfWork)
+    + <<async>> GetAlertsForCandidateAsync(candidateId:int) : Task<List<JobAlertDto>>
+    + <<async>> CreateAlertAsync(candidateId:int, dto:CreateJobAlertDto) : Task<ServiceResultDto>
+    + <<async>> ToggleAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    + <<async>> DeleteAlertAsync(alertId:int, candidateId:int) : Task<ServiceResultDto>
+    + <<async>> ProcessJobAlertsAsync(jobId:int) : Task
+    - MatchesAlert(job:Job, alert:CandidateJobAlert, jobCategoryIds:List<int>, jobLocationIds:List<int>) : bool
+}
+IJobAlertService <|-- JobAlertService
+class JobExpireScheduler {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobExpireScheduler(unitOfWork:IUnitOfWork)
+    + ExpireOutdatedJobs() : void
+}
+class JobService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobService(unitOfWork:IUnitOfWork)
+    + <<async>> GetEmployerJobsAsync(companyId:int, statusFilter:string) : Task<List<EmployerJobItemDto>>
+    + <<async>> GetJobDetailForEditAsync(jobId:int, companyId:int) : Task<JobDetailDto>
+    + <<async>> CreateJobAsync(dto:CreateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> UpdateJobAsync(dto:UpdateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> ChangeJobStatusAsync(jobId:int, newStatus:string, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> DeleteJobAsync(jobId:int, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> SearchPublicJobsAsync(filter:JobFilterDto) : Task<List<JobDetailDto>>
+    + <<async>> GetPublicJobDetailAsync(jobId:int, candidateUserId:int?) : Task<JobDetailDto>
+    - EnsureCustomCategory(customCategoryName:string) : int
+    - ResolveLocationIds(locationIds:List<int>, workProvince:string) : List<int>
+    - GetMemberRole(companyId:int, userId:int) : string
+}
+IJobService <|-- JobService
+class MinioStorageService {
+    - <<readonly>> _minioClient : IMinioClient
+    - <<readonly>> _settings : MinioSettings
+    + MinioStorageService(settings:IOptions<MinioSettings>)
+    + <<async>> EnsureBucketExistsAsync() : Task
+    + <<async>> UploadFileAsync(fileStream:Stream, fileName:string, contentType:string, folder:string) : Task<string>
+    + <<async>> GetFileStreamAsync(objectName:string) : Task<Stream>
+    + <<async>> DeleteFileAsync(objectName:string) : Task<bool>
+    + <<async>> GetPresignedUrlAsync(objectName:string, expiryInSeconds:int) : Task<string>
+}
+IStorageService <|-- MinioStorageService
+class NotificationService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _realtimeNotifier : IRealtimeNotifier
+    + NotificationService(unitOfWork:IUnitOfWork, realtimeNotifier:IRealtimeNotifier)
+    + <<async>> CreateUserNotificationAsync(userId:int, title:string, content:string, linkUrl:string) : Task
+    + <<async>> CreateCompanyNotificationAsync(companyId:int, title:string, content:string, linkUrl:string) : Task
+    + GetUserNotificationsAsync(userId:int, take:int) : Task<NotificationSummaryDto>
+    + GetUnreadCountAsync(userId:int) : Task<int>
+    + MarkAsReadAsync(notificationId:int, userId:int) : Task<bool>
+    + MarkAllAsReadAsync(userId:int) : Task<int>
+    - {static} FormatTimeAgo(createdAt:DateTime) : string
+}
+INotificationService <|-- NotificationService
+@enduml

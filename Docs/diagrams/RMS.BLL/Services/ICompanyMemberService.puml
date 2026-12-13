@@ -1,0 +1,9 @@
+@startuml
+interface ICompanyMemberService {
+    GetCompanyMembersAsync(companyId:int, currentUserId:int) : Task<List<CompanyMemberDto>>
+    InviteOrAddMemberAsync(companyId:int, dto:InviteMemberDto, requesterUserId:int) : Task<CompanyMemberResultDto>
+    UpdateMemberRoleAsync(companyId:int, memberUserId:int, newRole:string, requesterUserId:int) : Task<CompanyMemberResultDto>
+    RemoveMemberAsync(companyId:int, memberUserId:int, requesterUserId:int) : Task<CompanyMemberResultDto>
+    GetUserRoleInCompanyAsync(companyId:int, userId:int) : Task<string>
+}
+@enduml

@@ -204,7 +204,10 @@ namespace RMS.Web.Controllers
                 }
                 else if (user.Role == "ADMIN" || user.Role == "Admin")
                 {
-                    displayName = "Administrator";
+                    var staffProfile = _unitOfWork.InternalStaffProfiles.GetAll().FirstOrDefault(p => p.UserId == user.Id);
+                    displayName = staffProfile != null && !string.IsNullOrWhiteSpace(staffProfile.FullName)
+                        ? staffProfile.FullName
+                        : "Administrator";
                 }
             }
 

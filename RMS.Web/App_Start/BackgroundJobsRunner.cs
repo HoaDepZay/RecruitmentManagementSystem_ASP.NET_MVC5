@@ -22,9 +22,7 @@ namespace RMS.Web
 
         private static string GetConnStr()
         {
-            return AppConfigHelper.Get("ConnectionStrings:DefaultConnection")
-                ?? ConfigurationManager.ConnectionStrings["DefaultConnection"]?.ConnectionString
-                ?? "";
+            return AppConfigHelper.GetActiveConnectionString();
         }
 
         private static void RunHourlyMaintenance()

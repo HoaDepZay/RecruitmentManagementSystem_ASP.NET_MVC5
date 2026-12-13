@@ -1,0 +1,6 @@
+@startuml
+class DropdownViewComponent {
+    + Invoke(model:DropdownViewModel) : IViewComponentResult
+}
+ViewComponent <|-- DropdownViewComponent
+@enduml

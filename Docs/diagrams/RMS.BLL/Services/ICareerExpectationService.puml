@@ -1,0 +1,6 @@
+@startuml
+interface ICareerExpectationService {
+    GetExpectationAsync(candidateId:int) : Task<CareerExpectationDto>
+    UpsertExpectationAsync(candidateId:int, dto:UpsertCareerExpectationDto) : Task<ServiceResultDto>
+}
+@enduml

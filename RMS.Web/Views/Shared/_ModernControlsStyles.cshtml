@@ -1,4 +1,4 @@
-<!-- Flatpickr Core CSS -->
+﻿<!-- Flatpickr Core CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
 <style>
@@ -243,4 +243,24 @@
         stroke-width: 1.85px;
         flex-shrink: 0;
     }
+</style>
+
+<style>
+    /* ==========================================================================
+       FORM GUARD + MODAL OVERLAY FIXES
+       ========================================================================== */
+    /* Form đang gửi: khóa thao tác, tránh bấm đúp */
+    .rms-form-locked { cursor: progress; }
+    .rms-form-locked button, .rms-form-locked input[type="submit"] { pointer-events: none; opacity: .75; }
+    .rms-spinner {
+        display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: .45rem; vertical-align: -2px;
+        border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px;
+        animation: rms-spin .7s linear infinite;
+    }
+    @keyframes rms-spin { to { transform: rotate(360deg); } }
+
+    /* Popup luôn nằm trên header sticky (hết thanh trắng ở trên cùng) */
+    .fixed.inset-0.z-50 { z-index: 100 !important; }
+    body:has(.fixed.inset-0:not(.hidden):not([style*="display: none"]):not([style*="display:none"]):not([x-cloak])) header.sticky { z-index: 0 !important; }
+    body:has(.fixed.inset-0:not(.hidden):not([style*="display: none"]):not([style*="display:none"]):not([x-cloak])) { overflow: hidden; }
 </style>

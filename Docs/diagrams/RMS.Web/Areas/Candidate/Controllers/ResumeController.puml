@@ -1,0 +1,16 @@
+@startuml
+class ResumeController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _storageService : IStorageService
+    + ResumeController(unitOfWork:IUnitOfWork, storageService:IStorageService)
+    - GetCurrentCandidate() : RMS.Core.Entities.Candidate
+    - IsAjaxRequest() : bool
+    + Index() : IActionResult
+    + <<async>> Upload(cvFile:IFormFile, cvName:string, isDefault:bool) : Task<IActionResult>
+    + SetDefault(id:int) : IActionResult
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    + <<async>> ViewCv(id:int) : Task<IActionResult>
+    + <<async>> DownloadCv(id:int) : Task<IActionResult>
+}
+Controller <|-- ResumeController
+@enduml

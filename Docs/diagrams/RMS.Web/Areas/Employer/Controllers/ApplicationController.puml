@@ -1,0 +1,15 @@
+@startuml
+class ApplicationController {
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + ApplicationController(applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index(jobId:int?, status:string) : Task<IActionResult>
+    + Candidates(jobId:int?, status:string) : Task<IActionResult>
+    + <<async>> Detail(id:int) : Task<IActionResult>
+    + <<async>> CandidateDetail(id:int) : Task<IActionResult>
+    + <<async>> UpdateStatusFromDetail(dto:UpdateApplicationStatusDto) : Task<IActionResult>
+    + <<async>> QuickUpdateStatus(applicationId:int, newStatus:string, note:string) : Task<IActionResult>
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+}
+Controller <|-- ApplicationController
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+class ProfileController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _storageService : IStorageService
+    + ProfileController(unitOfWork:IUnitOfWork, storageService:IStorageService)
+    + Index() : IActionResult
+    + <<async>> UploadAvatar(avatarFile:IFormFile) : Task<IActionResult>
+    + <<async>> Update(model:CandidateProfileViewModel, avatarFile:IFormFile) : Task<IActionResult>
+}
+Controller <|-- ProfileController
+@enduml

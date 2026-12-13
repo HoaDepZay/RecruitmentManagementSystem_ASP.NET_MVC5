@@ -1,0 +1,10 @@
+@startuml
+class NotificationHub {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + NotificationHub(unitOfWork:IUnitOfWork)
+    + <<override>> <<async>> OnConnectedAsync() : Task
+    + <<async>> SendNotificationToUser(userId:string, message:string) : Task
+    + <<async>> BroadcastNotification(message:string) : Task
+}
+Hub <|-- NotificationHub
+@enduml

@@ -1,0 +1,10 @@
+@startuml
+interface INotificationService {
+    CreateUserNotificationAsync(userId:int, title:string, content:string, linkUrl:string) : Task
+    CreateCompanyNotificationAsync(companyId:int, title:string, content:string, linkUrl:string) : Task
+    GetUserNotificationsAsync(userId:int, take:int) : Task<NotificationSummaryDto>
+    GetUnreadCountAsync(userId:int) : Task<int>
+    MarkAsReadAsync(notificationId:int, userId:int) : Task<bool>
+    MarkAllAsReadAsync(userId:int) : Task<int>
+}
+@enduml

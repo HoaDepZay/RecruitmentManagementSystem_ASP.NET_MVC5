@@ -1,0 +1,36 @@
+@startuml
+class ProfileMissingItem {
+    + Label : string <<get>> <<set>>
+    + TargetId : string <<get>> <<set>>
+    + ActionUrl : string <<get>> <<set>>
+}
+class CandidateProfileViewModel {
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredProvince : string <<get>> <<set>>
+    + DesiredWard : string <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + CareerSummary : string <<get>> <<set>>
+    + ProfileCompletionPercent : int <<get>> <<set>>
+    + MissingFields : List<ProfileMissingItem> <<get>> <<set>>
+    + Cvs : List<CandidateCv> <<get>> <<set>>
+    + Skills : List<CandidateSkill> <<get>> <<set>>
+    + Experiences : List<CandidateExperience> <<get>> <<set>>
+    + Educations : List<CandidateEducation> <<get>> <<set>>
+    + Locations : List<LocationSelectItem> <<get>> <<set>>
+    + Categories : List<CategorySelectItem> <<get>> <<set>>
+    + SkillsString : string <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+}
+@enduml

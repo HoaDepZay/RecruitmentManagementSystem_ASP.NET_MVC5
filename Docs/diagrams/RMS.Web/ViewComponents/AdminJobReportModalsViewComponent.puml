@@ -1,0 +1,6 @@
+@startuml
+class AdminJobReportModalsViewComponent {
+    + Invoke() : IViewComponentResult
+}
+ViewComponent <|-- AdminJobReportModalsViewComponent
+@enduml

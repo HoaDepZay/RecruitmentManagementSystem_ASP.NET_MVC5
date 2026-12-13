@@ -1,0 +1,6 @@
+@startuml
+class CategoryTileViewComponent {
+    + Invoke(category:CategorySummaryItem) : IViewComponentResult
+}
+ViewComponent <|-- CategoryTileViewComponent
+@enduml

@@ -1,0 +1,10 @@
+@startuml
+interface IApplicationService {
+    ApplyJobAsync(dto:ApplyJobDto, candidateUserId:int) : Task<ServiceResultDto>
+    GetCandidateApplicationsAsync(candidateUserId:int) : Task<List<CandidateApplicationHistoryDto>>
+    ToggleSaveJobAsync(jobId:int, candidateUserId:int) : Task<ServiceResultDto>
+    GetJobApplicationsAsync(jobId:int, companyId:int, statusFilter:string) : Task<List<JobApplicationItemDto>>
+    GetApplicationDetailAsync(applicationId:int, companyId:int, userId:int) : Task<JobApplicationItemDto>
+    UpdateApplicationStatusAsync(dto:UpdateApplicationStatusDto, companyId:int, userId:int) : Task<ServiceResultDto>
+}
+@enduml

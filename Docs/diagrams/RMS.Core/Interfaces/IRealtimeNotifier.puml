@@ -1,0 +1,6 @@
+@startuml
+interface IRealtimeNotifier {
+    NotifyUserAsync(userId:int, payload:object) : Task
+    NotifyCompanyAsync(companyId:int, payload:object) : Task
+}
+@enduml

@@ -1,0 +1,9 @@
+@startuml
+class JobDetailPageViewModel {
+    + Job : JobDetailDto <<get>> <<set>>
+    + CandidateCvs : List<CandidateCv> <<get>> <<set>>
+    + Locations : List<Location> <<get>> <<set>>
+    + Categories : List<Category> <<get>> <<set>>
+    + RelatedJobs : List<JobCardModel> <<get>> <<set>>
+}
+@enduml

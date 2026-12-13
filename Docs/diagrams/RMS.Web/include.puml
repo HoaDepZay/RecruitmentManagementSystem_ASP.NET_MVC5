@@ -1,0 +1,751 @@
+@startuml
+class DbSeeder <<static>> {
+    + {static} Seed(serviceProvider:IServiceProvider) : void
+}
+class AuthController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _authService : IAuthService
+    - <<readonly>> _schemeProvider : IAuthenticationSchemeProvider
+    + AuthController(unitOfWork:IUnitOfWork, authService:IAuthService, schemeProvider:IAuthenticationSchemeProvider)
+    + Login(returnUrl:string, remoteError:string) : IActionResult
+    + <<async>> Login(email:string, password:string, returnUrl:string) : Task<IActionResult>
+    + <<async>> GoogleLogin(returnUrl:string) : Task<IActionResult>
+    + <<async>> GoogleCallback(returnUrl:string, remoteError:string) : Task<IActionResult>
+    + <<async>> VerifyLoginOtp(email:string, otpCode:string) : Task<IActionResult>
+    - <<async>> SignInUserAsync(email:string, refreshToken:string, returnUrl:string) : Task<IActionResult>
+    + Register(role:string) : IActionResult
+    + <<async>> Register(dto:RegisterDto) : Task<IActionResult>
+    + <<async>> VerifyRegisterOtp(email:string, otpCode:string) : Task<IActionResult>
+    + ForgotPassword() : IActionResult
+    + <<async>> ForgotPassword(email:string) : Task<IActionResult>
+    + ResetPassword(email:string, otpCode:string, newPassword:string) : IActionResult
+    + <<async>> Logout() : Task<IActionResult>
+}
+Controller <|-- AuthController
+class CandidateController {
+    - <<readonly>> _applicationService : IApplicationService
+    + CandidateController(applicationService:IApplicationService)
+    + Index() : IActionResult
+    + <<async>> ApplyJob(dto:ApplyJobDto) : Task<IActionResult>
+}
+Controller <|-- CandidateController
+class CandidateProfileController {
+    - <<readonly>> _candidateService : ICandidateService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CandidateProfileController(candidateService:ICandidateService, unitOfWork:IUnitOfWork)
+    + Index() : IActionResult
+    + Edit() : IActionResult
+    + <<async>> UpdateJobSearchStatus(status:bool) : Task<IActionResult>
+}
+Controller <|-- CandidateProfileController
+class CompanyController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _reviewService : ICompanyReviewService
+    - <<readonly>> _followService : IFollowCompanyService
+    + CompanyController(unitOfWork:IUnitOfWork, reviewService:ICompanyReviewService, followService:IFollowCompanyService)
+    + <<async>> Index(search:string) : Task<IActionResult>
+    + <<async>> Detail(id:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+}
+Controller <|-- CompanyController
+class CompanyReviewController {
+    - <<readonly>> _reviewService : ICompanyReviewService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CompanyReviewController(reviewService:ICompanyReviewService, unitOfWork:IUnitOfWork)
+    + <<async>> Create(companyId:int) : Task<IActionResult>
+    + <<async>> Create(model:CompanyReviewViewModel) : Task<IActionResult>
+    + <<async>> Edit(id:int) : Task<IActionResult>
+    + <<async>> Edit(id:int, model:CompanyReviewViewModel) : Task<IActionResult>
+    + <<async>> Hide(id:int) : Task<IActionResult>
+    + <<async>> Show(id:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+}
+Controller <|-- CompanyReviewController
+class FollowCompanyController {
+    - <<readonly>> _followService : IFollowCompanyService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + FollowCompanyController(followService:IFollowCompanyService, unitOfWork:IUnitOfWork)
+    + <<async>> Toggle(companyId:int) : Task<IActionResult>
+    + <<async>> GetFollowed() : Task<IActionResult>
+    + <<async>> IsFollowing(companyId:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+}
+Controller <|-- FollowCompanyController
+class HomeController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + HomeController(unitOfWork:IUnitOfWork)
+    + Index() : IActionResult
+    - GetCurrentCandidateSavedJobIds() : HashSet<int>
+    - {static} FormatSalaryText(job:Job) : string
+    - {static} ShortenAddress(raw:string) : string
+    - {static} ResolveCategoryIcon(categoryName:string) : string
+    - {static} ResolveCategorySubItems(categoryName:string) : List<CategorySubItem>
+    + StatusCodeError(statusCode:int) : IActionResult
+}
+Controller <|-- HomeController
+class JobAlertController {
+    - <<readonly>> _jobAlertService : IJobAlertService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobAlertController(jobAlertService:IJobAlertService, unitOfWork:IUnitOfWork)
+    + <<async>> Index() : Task<IActionResult>
+    + Create() : IActionResult
+    + <<async>> Create(model:CreateJobAlertViewModel) : Task<IActionResult>
+    + <<async>> Toggle(id:int) : Task<IActionResult>
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+    - GetCategorySelectItems() : List<CategorySelectItem>
+    - GetLocationSelectItems() : List<LocationSelectItem>
+}
+Controller <|-- JobAlertController
+class JobController {
+    - <<readonly>> _jobService : IJobService
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobController(jobService:IJobService, applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index(q:string, categoryId:int?, locationId:int?, levelId:int?, jobType:string, page:int) : Task<IActionResult>
+    + <<async>> Detail(id:int) : Task<IActionResult>
+    - BuildRelatedJobs(currentJob:JobDetailDto, locationsList:List<Location>, savedJobIds:HashSet<int>) : List<JobCardModel>
+    + <<async>> Apply(dto:ApplyJobDto) : Task<IActionResult>
+    + <<async>> ToggleSave(id:int) : Task<IActionResult>
+    + Report(jobId:int, reason:string, description:string, reporterEmail:string, reporterName:string) : IActionResult
+    - GetCurrentUserId() : int?
+}
+Controller <|-- JobController
+class MediaController {
+    - <<readonly>> _storageService : IStorageService
+    - {static} <<readonly>> AllowedPrefixes : string[]
+    + MediaController(storageService:IStorageService)
+    + <<async>> Get(objectName:string) : Task<IActionResult>
+}
+Controller <|-- MediaController
+class MediaUrlHelper <<static>> {
+    + {static} Resolve(url:string) : string
+}
+class NotificationHub {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + NotificationHub(unitOfWork:IUnitOfWork)
+    + <<override>> <<async>> OnConnectedAsync() : Task
+    + <<async>> SendNotificationToUser(userId:string, message:string) : Task
+    + <<async>> BroadcastNotification(message:string) : Task
+}
+Hub <|-- NotificationHub
+class SignalRRealtimeNotifier {
+    - <<readonly>> _hubContext : IHubContext<NotificationHub>
+    + SignalRRealtimeNotifier(hubContext:IHubContext<NotificationHub>)
+    + NotifyUserAsync(userId:int, payload:object) : Task
+    + NotifyCompanyAsync(companyId:int, payload:object) : Task
+}
+IRealtimeNotifier <|-- SignalRRealtimeNotifier
+class JobExpireHostedService {
+    - <<readonly>> _serviceProvider : IServiceProvider
+    - <<readonly>> _logger : ILogger<JobExpireHostedService>
+    + JobExpireHostedService(serviceProvider:IServiceProvider, logger:ILogger<JobExpireHostedService>)
+    # <<override>> <<async>> ExecuteAsync(stoppingToken:CancellationToken) : Task
+}
+BackgroundService <|-- JobExpireHostedService
+class AdminEmployerModalsViewComponent {
+    + Invoke() : IViewComponentResult
+}
+ViewComponent <|-- AdminEmployerModalsViewComponent
+class AdminJobReportModalsViewComponent {
+    + Invoke() : IViewComponentResult
+}
+ViewComponent <|-- AdminJobReportModalsViewComponent
+class AuthModalViewComponent {
+    + Invoke() : IViewComponentResult
+}
+ViewComponent <|-- AuthModalViewComponent
+class CategoryTileViewComponent {
+    + Invoke(category:CategorySummaryItem) : IViewComponentResult
+}
+ViewComponent <|-- CategoryTileViewComponent
+class CompanyCardModel {
+    + Id : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + LogoUrl : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Industry : string <<get>> <<set>>
+    + CompanySize : string <<get>> <<set>>
+    + ActiveJobsCount : int <<get>> <<set>>
+    + AverageRating : double <<get>> <<set>>
+    + TotalReviews : int <<get>> <<set>>
+    + IsVerified : bool <<get>> <<set>> = true
+}
+class CompanyCardViewComponent {
+    + Invoke(company:CompanyCardModel) : IViewComponentResult
+}
+ViewComponent <|-- CompanyCardViewComponent
+class CompanyDetailSidebarViewComponent {
+    + Invoke(model:Company) : IViewComponentResult
+}
+ViewComponent <|-- CompanyDetailSidebarViewComponent
+class DropdownViewComponent {
+    + Invoke(model:DropdownViewModel) : IViewComponentResult
+}
+ViewComponent <|-- DropdownViewComponent
+class EmployerCandidateModalsViewComponent {
+    + Invoke(model:EmployerCandidateDetailViewModel) : IViewComponentResult
+}
+ViewComponent <|-- EmployerCandidateModalsViewComponent
+class EmployerJobCandidatesModalsViewComponent {
+    + Invoke(jobId:int) : IViewComponentResult
+}
+ViewComponent <|-- EmployerJobCandidatesModalsViewComponent
+class EmployerJobFormModel {
+    + IsEdit : bool <<get>> <<set>>
+    + Id : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + JobType : string <<get>> <<set>> = "FULL_TIME"
+    + Quantity : int <<get>> <<set>> = 1
+    + Deadline : DateTime <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + CustomCategoryName : string <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + Categories : List<Category> <<get>> <<set>>
+    + Locations : List<Location> <<get>> <<set>>
+    + Levels : List<Level> <<get>> <<set>>
+}
+class EmployerJobFormViewComponent {
+    + Invoke(model:EmployerJobFormModel) : IViewComponentResult
+}
+ViewComponent <|-- EmployerJobFormViewComponent
+class EmployerMemberModalsViewComponent {
+    + Invoke(isAdmin:bool, isHrManager:bool) : IViewComponentResult
+}
+ViewComponent <|-- EmployerMemberModalsViewComponent
+class FlashAlertViewComponent {
+    + Invoke() : IViewComponentResult
+}
+ViewComponent <|-- FlashAlertViewComponent
+class GoogleAuthButtonModel {
+    + Label : string <<get>> <<set>> = "Tiếp tục với Google"
+    + ReturnUrl : string <<get>> <<set>>
+    + Compact : bool <<get>> <<set>> = false
+}
+class GoogleAuthButtonViewComponent {
+    + Invoke(model:GoogleAuthButtonModel) : IViewComponentResult
+}
+ViewComponent <|-- GoogleAuthButtonViewComponent
+class HomeCtaDirectoryViewComponent {
+    + Invoke(model:HomePageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- HomeCtaDirectoryViewComponent
+class HomeHeroViewComponent {
+    + Invoke(model:HomePageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- HomeHeroViewComponent
+class HomeTopBrandsViewComponent {
+    + Invoke(model:HomePageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- HomeTopBrandsViewComponent
+class JobCardModel {
+    + Id : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + LocationName : string <<get>> <<set>>
+    + LocationCode : string <<get>> <<set>>
+    + LocationIds : List<int> <<get>> <<set>>
+    + CategoryIds : List<int> <<get>> <<set>>
+    + SalaryText : string <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + LevelName : string <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + IsSaved : bool <<get>> <<set>>
+    + IsHot : bool <<get>> <<set>>
+    + Variant : string <<get>> <<set>> = "detailed"
+}
+class JobCardViewComponent {
+    + Invoke(job:JobCardModel) : IViewComponentResult
+}
+ViewComponent <|-- JobCardViewComponent
+class JobDetailModalsViewComponent {
+    + Invoke(model:JobDetailPageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- JobDetailModalsViewComponent
+class JobDetailSidebarViewComponent {
+    + Invoke(model:JobDetailPageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- JobDetailSidebarViewComponent
+class SearchBannerModel {
+    + Title : string <<get>> <<set>>
+    + Subtitle : string <<get>> <<set>>
+    + Keyword : string <<get>> <<set>> = ""
+    + SelectedLocationId : int? <<get>> <<set>>
+    + SelectedCategoryId : int? <<get>> <<set>>
+    + Compact : bool <<get>> <<set>> = false
+    + Locations : List<Location> <<get>> <<set>>
+    + Categories : List<Category> <<get>> <<set>>
+}
+class SearchBannerViewComponent {
+    + Invoke(model:SearchBannerModel) : IViewComponentResult
+}
+ViewComponent <|-- SearchBannerViewComponent
+class SectionHeaderModel {
+    + Title : string <<get>> <<set>>
+    + Subtitle : string <<get>> <<set>>
+    + BadgeText : string <<get>> <<set>>
+    + BadgeTone : string <<get>> <<set>> = "emerald"
+    + ViewAllUrl : string <<get>> <<set>> = "/Job"
+    + ViewAllLabel : string <<get>> <<set>> = "Xem tất cả"
+}
+class SectionHeaderViewComponent {
+    + Invoke(model:SectionHeaderModel) : IViewComponentResult
+}
+ViewComponent <|-- SectionHeaderViewComponent
+class CandidateProfileViewModel {
+    + CandidateId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + CareerExpectation : CareerExpectationDto <<get>> <<set>>
+}
+class EditCandidateProfileViewModel {
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + CareerSummary : string <<get>> <<set>>
+    + Locations : List<LocationSelectItem> <<get>> <<set>>
+    + Categories : List<CategorySelectItem> <<get>> <<set>>
+}
+class LocationSelectItem {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+}
+class CategorySelectItem {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+}
+class CompanyReviewViewModel {
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + ReviewId : int? <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+    + IsEditing : bool <<get>>
+}
+class CompanyReviewListViewModel {
+    + CompanyId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + RatingSummary : CompanyRatingSummaryDto <<get>> <<set>>
+    + Reviews : List<CompanyReviewDto> <<get>> <<set>>
+    + CurrentUserReview : CompanyReviewDto <<get>> <<set>>
+    + CanReview : bool <<get>> <<set>>
+}
+class HomePageViewModel {
+    + TotalActiveJobs : int <<get>> <<set>>
+    + TotalApprovedCompanies : int <<get>> <<set>>
+    + Categories : List<CategorySummaryItem> <<get>> <<set>>
+    + Locations : List<Location> <<get>> <<set>>
+    + BestJobs : List<JobCardModel> <<get>> <<set>>
+    + AttractiveJobs : List<JobCardModel> <<get>> <<set>>
+    + TopCompanies : List<CompanyCardModel> <<get>> <<set>>
+    + CompanyIndustries : List<string> <<get>> <<set>>
+    + SpotlightLogos : List<CompanyCardModel> <<get>> <<set>>
+}
+class CategorySummaryItem {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + JobCount : int <<get>> <<set>>
+    + IconName : string <<get>> <<set>> = "briefcase"
+    + AccentColor : string <<get>> <<set>> = "emerald"
+    + SubItems : List<CategorySubItem> <<get>> <<set>>
+    + FeaturedJobs : List<JobCardModel> <<get>> <<set>>
+}
+class CategorySubItem {
+    + Label : string <<get>> <<set>>
+    + QueryKeyword : string <<get>> <<set>>
+}
+class JobAlertIndexViewModel {
+    + Alerts : List<JobAlertDto> <<get>> <<set>>
+    + ActiveAlertCount : int <<get>> <<set>>
+    + MaxAlerts : int <<get>> <<set>> = 5
+    + CanCreateMore : bool <<get>>
+}
+class CreateJobAlertViewModel {
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + Categories : List<CategorySelectItem> <<get>> <<set>>
+    + Locations : List<LocationSelectItem> <<get>> <<set>>
+}
+class JobDetailPageViewModel {
+    + Job : JobDetailDto <<get>> <<set>>
+    + CandidateCvs : List<CandidateCv> <<get>> <<set>>
+    + Locations : List<Location> <<get>> <<set>>
+    + Categories : List<Category> <<get>> <<set>>
+    + RelatedJobs : List<JobCardModel> <<get>> <<set>>
+}
+class DatePickerViewModel {
+    + Id : string <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Value : string <<get>> <<set>>
+    + Label : string <<get>> <<set>>
+    + Placeholder : string <<get>> <<set>> = "Chọn ngày..."
+    + Required : bool <<get>> <<set>> = false
+    + MinDate : string <<get>> <<set>>
+    + MaxDate : string <<get>> <<set>>
+    + EnableTime : bool <<get>> <<set>> = false
+    + DateFormat : string <<get>> <<set>> = "d/m/Y"
+    + AltFormat : string <<get>> <<set>> = "d/m/Y"
+    + Class : string <<get>> <<set>> = ""
+    + HelpText : string <<get>> <<set>> = ""
+}
+class DropdownItemViewModel {
+    + Value : string <<get>> <<set>>
+    + Text : string <<get>> <<set>>
+    + Icon : string <<get>> <<set>>
+    + Subtext : string <<get>> <<set>>
+    + Selected : bool <<get>> <<set>>
+    + Disabled : bool <<get>> <<set>>
+}
+class DropdownViewModel {
+    + Id : string <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Label : string <<get>> <<set>>
+    + Placeholder : string <<get>> <<set>> = "-- Chọn một mục --"
+    + SelectedValue : string <<get>> <<set>>
+    + Required : bool <<get>> <<set>> = false
+    + Searchable : bool <<get>> <<set>> = true
+    + AutoSubmit : bool <<get>> <<set>> = false
+    + Size : string <<get>> <<set>> = "md"
+    + Icon : string <<get>> <<set>> = ""
+    + Class : string <<get>> <<set>> = ""
+    + HelpText : string <<get>> <<set>> = ""
+    + AlpineModel : string <<get>> <<set>> = ""
+    + Items : List<DropdownItemViewModel> <<get>> <<set>>
+}
+class DashboardController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + DashboardController(unitOfWork:IUnitOfWork)
+    + Index() : IActionResult
+}
+Controller <|-- DashboardController
+class EmployerRequestController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    + EmployerRequestController(unitOfWork:IUnitOfWork, emailService:IEmailService)
+    + Index(status:string, q:string) : IActionResult
+    + <<async>> Approve(id:int) : Task<IActionResult>
+    + <<async>> Reject(id:int, rejectionReason:string) : Task<IActionResult>
+    + BlockCompany(id:int) : IActionResult
+    + UnblockCompany(id:int) : IActionResult
+    + Detail(id:int) : IActionResult
+}
+Controller <|-- EmployerRequestController
+class JobApprovalController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobApprovalController(unitOfWork:IUnitOfWork)
+    + Index(status:string, search:string) : IActionResult
+    + CloseJob(id:int) : IActionResult
+    + BlockJob(id:int) : IActionResult
+    + ReopenJob(id:int) : IActionResult
+}
+Controller <|-- JobApprovalController
+class JobReportController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    + JobReportController(unitOfWork:IUnitOfWork, emailService:IEmailService)
+    - {static} GetReasonText(reason:string) : string
+    + Index(status:string, q:string) : IActionResult
+    + <<async>> BlockJob(reportId:int, adminNote:string) : Task<IActionResult>
+    + Dismiss(reportId:int, adminNote:string) : IActionResult
+    + Detail(id:int) : IActionResult
+}
+Controller <|-- JobReportController
+class UserManageController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + UserManageController(unitOfWork:IUnitOfWork)
+    + Index(role:string, search:string) : IActionResult
+    + ToggleBlock(id:int) : IActionResult
+    + VerifyEmail(id:int) : IActionResult
+}
+Controller <|-- UserManageController
+class EmployerRequestItemDto {
+    + Id : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + TaxCode : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Website : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + ContactName : string <<get>> <<set>>
+    + LogoUrl : string <<get>> <<set>>
+    + BusinessLicenseUrl : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + RejectionReason : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + OwnerUserId : int? <<get>> <<set>>
+    + OwnerEmail : string <<get>> <<set>>
+    + OwnerEmailVerified : bool <<get>> <<set>>
+    + OwnerStatus : string <<get>> <<set>>
+    + TotalJobs : int <<get>> <<set>>
+}
+class EmployerRequestIndexViewModel {
+    + Companies : List<EmployerRequestItemDto> <<get>> <<set>>
+    + PendingCount : int <<get>> <<set>>
+    + ApprovedCount : int <<get>> <<set>>
+    + RejectedCount : int <<get>> <<set>>
+    + BlockedCount : int <<get>> <<set>>
+    + AllCount : int <<get>> <<set>>
+    + CurrentStatus : string <<get>> <<set>> = "PENDING"
+    + SearchQuery : string <<get>> <<set>>
+}
+class JobReportItemDto {
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + JobStatus : string <<get>> <<set>>
+    + JobDeadline : DateTime? <<get>> <<set>>
+    + ReporterUserId : int? <<get>> <<set>>
+    + ReporterEmail : string <<get>> <<set>>
+    + ReporterName : string <<get>> <<set>>
+    + Reason : string <<get>> <<set>>
+    + ReasonText : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + AdminNote : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + ResolvedAt : DateTime? <<get>> <<set>>
+}
+class JobReportIndexViewModel {
+    + Reports : List<JobReportItemDto> <<get>> <<set>>
+    + PendingCount : int <<get>> <<set>>
+    + ResolvedCount : int <<get>> <<set>>
+    + DismissedCount : int <<get>> <<set>>
+    + AllCount : int <<get>> <<set>>
+    + CurrentStatus : string <<get>> <<set>> = "PENDING"
+    + SearchQuery : string <<get>> <<set>>
+}
+class DashboardController {
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + DashboardController(applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index() : Task<IActionResult>
+    + <<async>> AppliedJobs() : Task<IActionResult>
+    + SavedJobs() : IActionResult
+    + UnsaveJob(jobId:int) : IActionResult
+    + FollowedCompanies() : IActionResult
+    + UnfollowCompany(companyId:int) : IActionResult
+    - GetCurrentUserId() : int
+    - GetCurrentCandidate() : RMS.Core.Entities.Candidate
+}
+Controller <|-- DashboardController
+class ProfileController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _storageService : IStorageService
+    + ProfileController(unitOfWork:IUnitOfWork, storageService:IStorageService)
+    + Index() : IActionResult
+    + <<async>> UploadAvatar(avatarFile:IFormFile) : Task<IActionResult>
+    + <<async>> Update(model:CandidateProfileViewModel, avatarFile:IFormFile) : Task<IActionResult>
+}
+Controller <|-- ProfileController
+class ResumeController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _storageService : IStorageService
+    + ResumeController(unitOfWork:IUnitOfWork, storageService:IStorageService)
+    - GetCurrentCandidate() : RMS.Core.Entities.Candidate
+    - IsAjaxRequest() : bool
+    + Index() : IActionResult
+    + <<async>> Upload(cvFile:IFormFile, cvName:string, isDefault:bool) : Task<IActionResult>
+    + SetDefault(id:int) : IActionResult
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    + <<async>> ViewCv(id:int) : Task<IActionResult>
+    + <<async>> DownloadCv(id:int) : Task<IActionResult>
+}
+Controller <|-- ResumeController
+class ProfileMissingItem {
+    + Label : string <<get>> <<set>>
+    + TargetId : string <<get>> <<set>>
+    + ActionUrl : string <<get>> <<set>>
+}
+class CandidateProfileViewModel {
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredProvince : string <<get>> <<set>>
+    + DesiredWard : string <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + CareerSummary : string <<get>> <<set>>
+    + ProfileCompletionPercent : int <<get>> <<set>>
+    + MissingFields : List<ProfileMissingItem> <<get>> <<set>>
+    + Cvs : List<CandidateCv> <<get>> <<set>>
+    + Skills : List<CandidateSkill> <<get>> <<set>>
+    + Experiences : List<CandidateExperience> <<get>> <<set>>
+    + Educations : List<CandidateEducation> <<get>> <<set>>
+    + Locations : List<LocationSelectItem> <<get>> <<set>>
+    + Categories : List<CategorySelectItem> <<get>> <<set>>
+    + SkillsString : string <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+}
+class ApplicationController {
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + ApplicationController(applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index(jobId:int?, status:string) : Task<IActionResult>
+    + Candidates(jobId:int?, status:string) : Task<IActionResult>
+    + <<async>> Detail(id:int) : Task<IActionResult>
+    + <<async>> CandidateDetail(id:int) : Task<IActionResult>
+    + <<async>> UpdateStatusFromDetail(dto:UpdateApplicationStatusDto) : Task<IActionResult>
+    + <<async>> QuickUpdateStatus(applicationId:int, newStatus:string, note:string) : Task<IActionResult>
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+}
+Controller <|-- ApplicationController
+class CompanyProfileController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _storageService : IStorageService
+    + CompanyProfileController(unitOfWork:IUnitOfWork, storageService:IStorageService)
+    + Index() : IActionResult
+    + <<async>> UploadLogo(logoFile:IFormFile) : Task<IActionResult>
+    + <<async>> Update(companyName:string, taxCode:string, address:string, website:string, companySize:string, industry:string, workArea:string, description:string, facebookUrl:string, tikTokUrl:string, linkedInUrl:string, logoFile:IFormFile, licenseFile:IFormFile) : Task<IActionResult>
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+    - GetCurrentCompany() : Company
+}
+Controller <|-- CompanyProfileController
+class DashboardController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + DashboardController(unitOfWork:IUnitOfWork)
+    + Index() : IActionResult
+}
+Controller <|-- DashboardController
+class EmployerController {
+    - <<readonly>> _companyService : ICompanyService
+    - <<readonly>> _applicationService : IApplicationService
+    + EmployerController(companyService:ICompanyService, applicationService:IApplicationService)
+    + CreateJob() : IActionResult
+    + <<async>> ChangeApplicationStatus(applicationId:int, status:string, note:string) : Task<IActionResult>
+}
+Controller <|-- EmployerController
+class JobController {
+    - <<readonly>> _jobService : IJobService
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobController(jobService:IJobService, applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index(status:string) : Task<IActionResult>
+    + Create() : IActionResult
+    + <<async>> Create(dto:CreateJobDto) : Task<IActionResult>
+    + <<async>> Edit(id:int) : Task<IActionResult>
+    + <<async>> Edit(dto:UpdateJobDto) : Task<IActionResult>
+    + <<async>> ChangeStatus(jobId:int, newStatus:string) : Task<IActionResult>
+    + <<async>> Delete(jobId:int) : Task<IActionResult>
+    + <<async>> Candidates(id:int, status:string) : Task<IActionResult>
+    + <<async>> ApplicationDetail(id:int) : Task<IActionResult>
+    + <<async>> UpdateApplicationStatus(dto:UpdateApplicationStatusDto, jobId:int) : Task<IActionResult>
+    - PopulateDropdowns() : void
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+}
+Controller <|-- JobController
+class MemberController {
+    - <<readonly>> _memberService : ICompanyMemberService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + MemberController(memberService:ICompanyMemberService, unitOfWork:IUnitOfWork)
+    + <<async>> Index() : Task<IActionResult>
+    + Index(dummy:object) : IActionResult
+    + <<async>> Invite(dto:InviteMemberDto) : Task<IActionResult>
+    + <<async>> UpdateRole(memberUserId:int, newRole:string) : Task<IActionResult>
+    + <<async>> Remove(memberUserId:int) : Task<IActionResult>
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+}
+Controller <|-- MemberController
+class NotificationController {
+    - <<readonly>> _notificationService : INotificationService
+    + NotificationController(notificationService:INotificationService)
+    + <<async>> Recent(take:int) : Task<IActionResult>
+    + <<async>> MarkRead(id:int) : Task<IActionResult>
+    + <<async>> MarkAllRead() : Task<IActionResult>
+    - GetCurrentUserId() : int
+}
+Controller <|-- NotificationController
+class EmployerCandidateDetailViewModel {
+    + ApplicationId : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + ApplicationStatus : string <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + CompanyAddress : string <<get>> <<set>>
+    + AppliedCvId : int <<get>> <<set>>
+    + AppliedCvName : string <<get>> <<set>>
+    + AppliedCvUrl : string <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredProvince : string <<get>> <<set>>
+    + DesiredWard : string <<get>> <<set>>
+    + DesiredLocationName : string <<get>> <<set>>
+    + DesiredCategoryName : string <<get>> <<set>>
+    + CareerSummary : string <<get>> <<set>>
+    + Skills : List<CandidateSkill> <<get>> <<set>>
+    + Experiences : List<CandidateExperience> <<get>> <<set>>
+    + Educations : List<CandidateEducation> <<get>> <<set>>
+    + AllCvs : List<CandidateCv> <<get>> <<set>>
+}
+class AuthApiController {
+    - <<readonly>> _authService : IAuthService
+    + AuthApiController(authService:IAuthService)
+    + <<async>> Register(request:RegisterDto) : Task<IActionResult>
+    + <<async>> VerifyRegisterOtp(request:VerifyOtpDto) : Task<IActionResult>
+    + <<async>> Login(request:LoginDto) : Task<IActionResult>
+    + <<async>> VerifyLoginOtp(request:VerifyOtpDto) : Task<IActionResult>
+    + <<async>> Refresh() : Task<IActionResult>
+    + Logout() : IActionResult
+    + <<async>> ForgotPassword(request:ForgotPasswordDto) : Task<IActionResult>
+    + ResetPassword(request:ResetPasswordDto) : IActionResult
+    + <<async>> RequestChangePasswordOtp() : Task<IActionResult>
+    + ChangePassword(request:ChangePasswordDto) : IActionResult
+    - SetRefreshTokenCookie(refreshToken:string) : void
+}
+ControllerBase <|-- AuthApiController
+@enduml

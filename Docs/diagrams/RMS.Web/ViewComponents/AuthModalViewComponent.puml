@@ -1,0 +1,6 @@
+@startuml
+class AuthModalViewComponent {
+    + Invoke() : IViewComponentResult
+}
+ViewComponent <|-- AuthModalViewComponent
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+class UnitOfWork {
+    - <<readonly>> _context : AppDbContext
+    + Users : IGenericRepository<User> <<get>>
+    + UserOtps : IGenericRepository<UserOtp> <<get>>
+    + UserRefreshTokens : IGenericRepository<UserRefreshToken> <<get>>
+    + Categories : IGenericRepository<Category> <<get>>
+    + Locations : IGenericRepository<Location> <<get>>
+    + Levels : IGenericRepository<Level> <<get>>
+    + Companies : IGenericRepository<Company> <<get>>
+    + CompanyMembers : IGenericRepository<CompanyMember> <<get>>
+    + Candidates : IGenericRepository<Candidate> <<get>>
+    + CandidateCvs : IGenericRepository<CandidateCv> <<get>>
+    + CandidateSkills : IGenericRepository<CandidateSkill> <<get>>
+    + CandidateExperiences : IGenericRepository<CandidateExperience> <<get>>
+    + CandidateEducations : IGenericRepository<CandidateEducation> <<get>>
+    + Jobs : IGenericRepository<Job> <<get>>
+    + JobCategories : IGenericRepository<JobCategory> <<get>>
+    + JobLocations : IGenericRepository<JobLocation> <<get>>
+    + SavedJobs : IGenericRepository<SavedJob> <<get>>
+    + Applications : IGenericRepository<Application> <<get>>
+    + ApplicationHistories : IGenericRepository<ApplicationHistory> <<get>>
+    + Notifications : IGenericRepository<Notification> <<get>>
+    + JobReports : IGenericRepository<JobReport> <<get>>
+    + CandidateJobAlerts : IGenericRepository<CandidateJobAlert> <<get>>
+    + CompanyReviews : IGenericRepository<CompanyReview> <<get>>
+    + CandidateFollowedCompanies : IGenericRepository<CandidateFollowedCompany> <<get>>
+    + CandidateCareerExpectations : IGenericRepository<CandidateCareerExpectation> <<get>>
+    + UnitOfWork(context:AppDbContext)
+    + Complete() : int
+    + Dispose() : void
+}
+IUnitOfWork <|-- UnitOfWork
+@enduml

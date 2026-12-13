@@ -1,0 +1,15 @@
+@startuml
+class ApplicationService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    - <<readonly>> _notificationService : INotificationService
+    + ApplicationService(unitOfWork:IUnitOfWork, emailService:IEmailService, notificationService:INotificationService)
+    + <<async>> ApplyJobAsync(dto:ApplyJobDto, candidateUserId:int) : Task<ServiceResultDto>
+    + <<async>> GetJobApplicationsAsync(jobId:int, companyId:int, statusFilter:string) : Task<List<JobApplicationItemDto>>
+    + <<async>> GetApplicationDetailAsync(applicationId:int, companyId:int, userId:int) : Task<JobApplicationItemDto>
+    + <<async>> UpdateApplicationStatusAsync(dto:UpdateApplicationStatusDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> GetCandidateApplicationsAsync(candidateUserId:int) : Task<List<CandidateApplicationHistoryDto>>
+    + <<async>> ToggleSaveJobAsync(jobId:int, candidateUserId:int) : Task<ServiceResultDto>
+}
+IApplicationService <|-- ApplicationService
+@enduml

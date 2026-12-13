@@ -1,0 +1,41 @@
+@startuml
+class DatePickerViewModel {
+    + Id : string <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Value : string <<get>> <<set>>
+    + Label : string <<get>> <<set>>
+    + Placeholder : string <<get>> <<set>> = "Chọn ngày..."
+    + Required : bool <<get>> <<set>> = false
+    + MinDate : string <<get>> <<set>>
+    + MaxDate : string <<get>> <<set>>
+    + EnableTime : bool <<get>> <<set>> = false
+    + DateFormat : string <<get>> <<set>> = "d/m/Y"
+    + AltFormat : string <<get>> <<set>> = "d/m/Y"
+    + Class : string <<get>> <<set>> = ""
+    + HelpText : string <<get>> <<set>> = ""
+}
+class DropdownItemViewModel {
+    + Value : string <<get>> <<set>>
+    + Text : string <<get>> <<set>>
+    + Icon : string <<get>> <<set>>
+    + Subtext : string <<get>> <<set>>
+    + Selected : bool <<get>> <<set>>
+    + Disabled : bool <<get>> <<set>>
+}
+class DropdownViewModel {
+    + Id : string <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Label : string <<get>> <<set>>
+    + Placeholder : string <<get>> <<set>> = "-- Chọn một mục --"
+    + SelectedValue : string <<get>> <<set>>
+    + Required : bool <<get>> <<set>> = false
+    + Searchable : bool <<get>> <<set>> = true
+    + AutoSubmit : bool <<get>> <<set>> = false
+    + Size : string <<get>> <<set>> = "md"
+    + Icon : string <<get>> <<set>> = ""
+    + Class : string <<get>> <<set>> = ""
+    + HelpText : string <<get>> <<set>> = ""
+    + AlpineModel : string <<get>> <<set>> = ""
+    + Items : List<DropdownItemViewModel> <<get>> <<set>>
+}
+@enduml

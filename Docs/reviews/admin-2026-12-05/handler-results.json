@@ -1,0 +1,26 @@
+[
+  {
+    "file": "view-EmployerRequest.html",
+    "checked": 1,
+    "invalid": 0,
+    "status": "PASS"
+  },
+  {
+    "file": "view-JobReport.html",
+    "checked": 1,
+    "invalid": 0,
+    "status": "PASS"
+  },
+  {
+    "file": "view-special-company.html",
+    "checked": 1,
+    "invalid": 1,
+    "status": "FAIL"
+  },
+  {
+    "file": "view-special-job.html",
+    "checked": 1,
+    "invalid": 1,
+    "status": "FAIL"
+  }
+]

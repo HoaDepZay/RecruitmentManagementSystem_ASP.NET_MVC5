@@ -1,0 +1,59 @@
+@startuml
+class ApplicationDTO {
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CvId : int <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + AppliedAt : DateTime? <<get>> <<set>>
+}
+class ApplyJobDto {
+    + JobId : int <<get>> <<set>>
+    + CvId : int? <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+}
+class JobApplicationItemDto {
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CandidateName : string <<get>> <<set>>
+    + CandidateEmail : string <<get>> <<set>>
+    + CandidatePhone : string <<get>> <<set>>
+    + CvId : int <<get>> <<set>>
+    + CvName : string <<get>> <<set>>
+    + CvUrl : string <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime? <<get>> <<set>>
+}
+class UpdateApplicationStatusDto {
+    + ApplicationId : int <<get>> <<set>>
+    + NewStatus : string <<get>> <<set>>
+    + InterviewTime : string <<get>> <<set>>
+    + InterviewLocation : string <<get>> <<set>>
+    + InterviewType : string <<get>> <<set>> = "Trực tiếp"
+    + Note : string <<get>> <<set>>
+    + SendEmail : bool <<get>> <<set>> = true
+}
+class CandidateApplicationHistoryDto {
+    + ApplicationId : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + CompanyLogoUrl : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime? <<get>> <<set>>
+}
+class ServiceResultDto {
+    + Success : bool <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + Data : object <<get>> <<set>>
+}
+@enduml

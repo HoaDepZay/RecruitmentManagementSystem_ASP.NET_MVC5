@@ -1,0 +1,10 @@
+@startuml
+interface IFollowCompanyService {
+    FollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    UnfollowCompanyAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    ToggleFollowAsync(candidateId:int, companyId:int) : Task<ServiceResultDto>
+    GetFollowedCompanyIdsAsync(candidateId:int) : Task<List<int>>
+    IsFollowingAsync(candidateId:int, companyId:int) : Task<bool>
+    NotifyFollowersAsync(companyId:int, jobId:int) : Task
+}
+@enduml

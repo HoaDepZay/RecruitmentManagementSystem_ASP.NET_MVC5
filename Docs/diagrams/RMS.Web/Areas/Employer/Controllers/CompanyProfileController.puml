@@ -1,0 +1,13 @@
+@startuml
+class CompanyProfileController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _storageService : IStorageService
+    + CompanyProfileController(unitOfWork:IUnitOfWork, storageService:IStorageService)
+    + Index() : IActionResult
+    + <<async>> UploadLogo(logoFile:IFormFile) : Task<IActionResult>
+    + <<async>> Update(companyName:string, taxCode:string, address:string, website:string, companySize:string, industry:string, workArea:string, description:string, facebookUrl:string, tikTokUrl:string, linkedInUrl:string, logoFile:IFormFile, licenseFile:IFormFile) : Task<IActionResult>
+    - GetUserCompanyContext() : (int userId, int companyId, string currentRole)
+    - GetCurrentCompany() : Company
+}
+Controller <|-- CompanyProfileController
+@enduml

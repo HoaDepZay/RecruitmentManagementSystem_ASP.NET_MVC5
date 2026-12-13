@@ -1,0 +1,5 @@
+@startuml
+class DbSeeder <<static>> {
+    + {static} Seed(serviceProvider:IServiceProvider) : void
+}
+@enduml

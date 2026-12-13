@@ -1,0 +1,10 @@
+@startuml
+class SavedJob {
+    + SavedJob()
+    + CandidateId : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+}
+@enduml

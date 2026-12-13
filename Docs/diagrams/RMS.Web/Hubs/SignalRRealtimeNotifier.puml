@@ -1,0 +1,9 @@
+@startuml
+class SignalRRealtimeNotifier {
+    - <<readonly>> _hubContext : IHubContext<NotificationHub>
+    + SignalRRealtimeNotifier(hubContext:IHubContext<NotificationHub>)
+    + NotifyUserAsync(userId:int, payload:object) : Task
+    + NotifyCompanyAsync(companyId:int, payload:object) : Task
+}
+IRealtimeNotifier <|-- SignalRRealtimeNotifier
+@enduml

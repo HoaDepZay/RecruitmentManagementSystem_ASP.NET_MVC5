@@ -1,0 +1,5 @@
+@startuml
+class MediaUrlHelper <<static>> {
+    + {static} Resolve(url:string) : string
+}
+@enduml

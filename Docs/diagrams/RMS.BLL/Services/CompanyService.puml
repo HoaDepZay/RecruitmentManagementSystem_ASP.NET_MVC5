@@ -1,0 +1,8 @@
+@startuml
+class CompanyService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CompanyService(unitOfWork:IUnitOfWork)
+    + CanPostJob(companyId:int, errorMessage:string) : bool
+}
+ICompanyService <|-- CompanyService
+@enduml

@@ -1,0 +1,14 @@
+@startuml
+class NotificationItemDto {
+    + Id : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsRead : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + TimeAgo : string <<get>> <<set>>
+}
+class NotificationSummaryDto {
+    + UnreadCount : int <<get>> <<set>>
+    + Items : List<NotificationItemDto> <<get>> <<set>>
+}
+@enduml

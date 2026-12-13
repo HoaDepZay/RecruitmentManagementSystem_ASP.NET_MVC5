@@ -1,0 +1,6 @@
+@startuml
+class HomeCtaDirectoryViewComponent {
+    + Invoke(model:HomePageViewModel) : IViewComponentResult
+}
+ViewComponent <|-- HomeCtaDirectoryViewComponent
+@enduml

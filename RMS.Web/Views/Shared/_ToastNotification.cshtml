@@ -1,5 +1,15 @@
 <!-- Toast Notification System -->
+@{
+    var __rmsHasFormError = TempData["Error"] != null
+        || TempData["ErrorMessage"] != null
+        || ViewBag.Error != null
+        || (ViewData.ModelState != null && !ViewData.ModelState.IsValid);
+}
 <div id="toast-container" class="fixed top-5 right-5 z-[99999] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+<script>
+    window.__rmsFormError = @(__rmsHasFormError ? "true" : "false");
+</script>
 
 <script>
     window.showToast = function (message, type = 'success', title = '') {

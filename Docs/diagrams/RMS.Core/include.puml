@@ -1,0 +1,369 @@
+@startuml
+class Application {
+    + Application()
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CvId : int <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> CandidateCv : CandidateCv <<get>> <<set>>
+    + <<virtual>> ApplicationHistories : ICollection<ApplicationHistory> <<get>> <<set>>
+}
+class ApplicationHistory {
+    + ApplicationHistory()
+    + Id : int <<get>> <<set>>
+    + ApplicationId : int <<get>> <<set>>
+    + OldStatus : string <<get>> <<set>>
+    + NewStatus : string <<get>> <<set>>
+    + Note : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Application : Application <<get>> <<set>>
+}
+class Candidate {
+    + Candidate()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+    + <<virtual>> CandidateCvs : ICollection<CandidateCv> <<get>> <<set>>
+    + <<virtual>> CandidateSkills : ICollection<CandidateSkill> <<get>> <<set>>
+    + <<virtual>> CandidateExperiences : ICollection<CandidateExperience> <<get>> <<set>>
+    + <<virtual>> CandidateEducations : ICollection<CandidateEducation> <<get>> <<set>>
+    + <<virtual>> SavedJobs : ICollection<SavedJob> <<get>> <<set>>
+    + <<virtual>> Applications : ICollection<Application> <<get>> <<set>>
+    + <<virtual>> CandidateJobAlerts : ICollection<CandidateJobAlert> <<get>> <<set>>
+    + <<virtual>> CompanyReviews : ICollection<CompanyReview> <<get>> <<set>>
+    + <<virtual>> FollowedCompanies : ICollection<CandidateFollowedCompany> <<get>> <<set>>
+}
+class CandidateCareerExpectation {
+    + CandidateCareerExpectation()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredProvince : string <<get>> <<set>>
+    + DesiredWard : string <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> DesiredLocation : Location <<get>> <<set>>
+    + <<virtual>> DesiredCategory : Category <<get>> <<set>>
+}
+class CandidateCv {
+    + CandidateCv()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CvName : string <<get>> <<set>>
+    + FileUrl : string <<get>> <<set>>
+    + IsDefault : bool <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Applications : ICollection<Application> <<get>> <<set>>
+}
+class CandidateEducation {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + SchoolName : string <<get>> <<set>>
+    + Major : string <<get>> <<set>>
+    + StartDate : DateTime <<get>> <<set>>
+    + EndDate : DateTime? <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+}
+class CandidateExperience {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + Position : string <<get>> <<set>>
+    + StartDate : DateTime <<get>> <<set>>
+    + EndDate : DateTime? <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+}
+class CandidateFollowedCompany {
+    + CandidateFollowedCompany()
+    + CandidateId : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + FollowedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+}
+class CandidateJobAlert {
+    + CandidateJobAlert()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + IsActive : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Category : Category <<get>> <<set>>
+    + <<virtual>> Location : Location <<get>> <<set>>
+}
+class CandidateSkill {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + SkillName : string <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+}
+class Category {
+    + Category()
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + <<virtual>> JobCategories : ICollection<JobCategory> <<get>> <<set>>
+}
+class Company {
+    + Company()
+    + Id : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + TaxCode : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Website : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + ContactName : string <<get>> <<set>>
+    + RejectionReason : string <<get>> <<set>>
+    + CompanySize : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + Industry : string <<get>> <<set>>
+    + WorkArea : string <<get>> <<set>>
+    + FacebookUrl : string <<get>> <<set>>
+    + TikTokUrl : string <<get>> <<set>>
+    + LinkedInUrl : string <<get>> <<set>>
+    + LogoUrl : string <<get>> <<set>>
+    + BusinessLicenseUrl : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> CompanyMembers : ICollection<CompanyMember> <<get>> <<set>>
+    + <<virtual>> Jobs : ICollection<Job> <<get>> <<set>>
+    + <<virtual>> CompanyReviews : ICollection<CompanyReview> <<get>> <<set>>
+    + <<virtual>> FollowedByUsers : ICollection<CandidateFollowedCompany> <<get>> <<set>>
+}
+class CompanyMember {
+    + CompanyMember()
+    + CompanyId : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + CompanyRole : string <<get>> <<set>>
+    + JoinedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+class CompanyReview {
+    + CompanyReview()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + Rating : byte <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsAnonymous : bool <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+}
+class Job {
+    + Job()
+    + Id : int <<get>> <<set>>
+    + CompanyId : int <<get>> <<set>>
+    + LevelId : int? <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + IsSalaryAgreement : bool <<get>> <<set>>
+    + JobDescription : string <<get>> <<set>>
+    + Benefits : string <<get>> <<set>>
+    + Quantity : int <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + EducationLevel : string <<get>> <<set>>
+    + ExperienceRequired : string <<get>> <<set>>
+    + WorkProvince : string <<get>> <<set>>
+    + WorkWard : string <<get>> <<set>>
+    + Deadline : DateTime <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+    + <<virtual>> Level : Level <<get>> <<set>>
+    + <<virtual>> JobCategories : ICollection<JobCategory> <<get>> <<set>>
+    + <<virtual>> JobLocations : ICollection<JobLocation> <<get>> <<set>>
+    + <<virtual>> SavedJobs : ICollection<SavedJob> <<get>> <<set>>
+    + <<virtual>> Applications : ICollection<Application> <<get>> <<set>>
+}
+class JobCategory {
+    + JobId : int <<get>> <<set>>
+    + CategoryId : int <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> Category : Category <<get>> <<set>>
+}
+class JobLocation {
+    + JobId : int <<get>> <<set>>
+    + LocationId : int <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> Location : Location <<get>> <<set>>
+}
+class JobReport {
+    + JobReport()
+    + Id : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + ReporterUserId : int? <<get>> <<set>>
+    + ReporterEmail : string <<get>> <<set>>
+    + ReporterName : string <<get>> <<set>>
+    + Reason : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + AdminNote : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + ResolvedAt : DateTime? <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+    + <<virtual>> ReporterUser : User <<get>> <<set>>
+}
+class Level {
+    + Level()
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + <<virtual>> Jobs : ICollection<Job> <<get>> <<set>>
+}
+class Location {
+    + Location()
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Code : string <<get>> <<set>>
+    + <<virtual>> JobLocations : ICollection<JobLocation> <<get>> <<set>>
+}
+class Notification {
+    + Notification()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsRead : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+class SavedJob {
+    + SavedJob()
+    + CandidateId : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> Job : Job <<get>> <<set>>
+}
+class User {
+    + User()
+    + Id : int <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + PasswordHash : string <<get>> <<set>>
+    + Role : string <<get>> <<set>>
+    + IsEmailVerified : bool <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> UserOtps : ICollection<UserOtp> <<get>> <<set>>
+    + <<virtual>> UserRefreshTokens : ICollection<UserRefreshToken> <<get>> <<set>>
+    + <<virtual>> CompanyMembers : ICollection<CompanyMember> <<get>> <<set>>
+    + <<virtual>> Notifications : ICollection<Notification> <<get>> <<set>>
+}
+class UserOtp {
+    + UserOtp()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+    + OtpType : string <<get>> <<set>>
+    + ExpiredAt : DateTime <<get>> <<set>>
+    + IsUsed : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+class UserRefreshToken {
+    + UserRefreshToken()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + Token : string <<get>> <<set>>
+    + JwtId : string <<get>> <<set>>
+    + ExpiredAt : DateTime <<get>> <<set>>
+    + IsRevoked : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+interface "IGenericRepository`1"<T> {
+    GetById(id:object) : T
+    GetAll() : IEnumerable<T>
+    Find(expression:Expression<Func<T, bool>>) : IEnumerable<T>
+    Add(entity:T) : void
+    AddRange(entities:IEnumerable<T>) : void
+    Update(entity:T) : void
+    Remove(entity:T) : void
+    RemoveRange(entities:IEnumerable<T>) : void
+}
+interface IRealtimeNotifier {
+    NotifyUserAsync(userId:int, payload:object) : Task
+    NotifyCompanyAsync(companyId:int, payload:object) : Task
+}
+interface IStorageService {
+    UploadFileAsync(fileStream:Stream, fileName:string, contentType:string, folder:string) : Task<string>
+    GetFileStreamAsync(objectName:string) : Task<Stream>
+    DeleteFileAsync(objectName:string) : Task<bool>
+    GetPresignedUrlAsync(objectName:string, expiryInSeconds:int) : Task<string>
+    EnsureBucketExistsAsync() : Task
+}
+interface IUnitOfWork {
+    Users : IGenericRepository<User> <<get>>
+    UserOtps : IGenericRepository<UserOtp> <<get>>
+    UserRefreshTokens : IGenericRepository<UserRefreshToken> <<get>>
+    Categories : IGenericRepository<Category> <<get>>
+    Locations : IGenericRepository<Location> <<get>>
+    Levels : IGenericRepository<Level> <<get>>
+    Companies : IGenericRepository<Company> <<get>>
+    CompanyMembers : IGenericRepository<CompanyMember> <<get>>
+    Candidates : IGenericRepository<Candidate> <<get>>
+    CandidateCvs : IGenericRepository<CandidateCv> <<get>>
+    CandidateSkills : IGenericRepository<CandidateSkill> <<get>>
+    CandidateExperiences : IGenericRepository<CandidateExperience> <<get>>
+    CandidateEducations : IGenericRepository<CandidateEducation> <<get>>
+    Jobs : IGenericRepository<Job> <<get>>
+    JobCategories : IGenericRepository<JobCategory> <<get>>
+    JobLocations : IGenericRepository<JobLocation> <<get>>
+    SavedJobs : IGenericRepository<SavedJob> <<get>>
+    Applications : IGenericRepository<Application> <<get>>
+    ApplicationHistories : IGenericRepository<ApplicationHistory> <<get>>
+    Notifications : IGenericRepository<Notification> <<get>>
+    JobReports : IGenericRepository<JobReport> <<get>>
+    CandidateJobAlerts : IGenericRepository<CandidateJobAlert> <<get>>
+    CompanyReviews : IGenericRepository<CompanyReview> <<get>>
+    CandidateFollowedCompanies : IGenericRepository<CandidateFollowedCompany> <<get>>
+    CandidateCareerExpectations : IGenericRepository<CandidateCareerExpectation> <<get>>
+    Complete() : int
+}
+IDisposable <|-- IUnitOfWork
+@enduml

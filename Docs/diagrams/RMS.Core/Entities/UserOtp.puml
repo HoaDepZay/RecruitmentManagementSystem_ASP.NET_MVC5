@@ -1,0 +1,13 @@
+@startuml
+class UserOtp {
+    + UserOtp()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + OtpCode : string <<get>> <<set>>
+    + OtpType : string <<get>> <<set>>
+    + ExpiredAt : DateTime <<get>> <<set>>
+    + IsUsed : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+@enduml

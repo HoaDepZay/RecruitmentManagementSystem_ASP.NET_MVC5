@@ -1,0 +1,16 @@
+@startuml
+class JobAlertController {
+    - <<readonly>> _jobAlertService : IJobAlertService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobAlertController(jobAlertService:IJobAlertService, unitOfWork:IUnitOfWork)
+    + <<async>> Index() : Task<IActionResult>
+    + Create() : IActionResult
+    + <<async>> Create(model:CreateJobAlertViewModel) : Task<IActionResult>
+    + <<async>> Toggle(id:int) : Task<IActionResult>
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+    - GetCategorySelectItems() : List<CategorySelectItem>
+    - GetLocationSelectItems() : List<LocationSelectItem>
+}
+Controller <|-- JobAlertController
+@enduml

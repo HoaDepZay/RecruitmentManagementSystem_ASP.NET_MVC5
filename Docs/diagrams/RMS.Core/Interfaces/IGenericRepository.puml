@@ -1,0 +1,12 @@
+@startuml
+interface "IGenericRepository`1"<T> {
+    GetById(id:object) : T
+    GetAll() : IEnumerable<T>
+    Find(expression:Expression<Func<T, bool>>) : IEnumerable<T>
+    Add(entity:T) : void
+    AddRange(entities:IEnumerable<T>) : void
+    Update(entity:T) : void
+    Remove(entity:T) : void
+    RemoveRange(entities:IEnumerable<T>) : void
+}
+@enduml

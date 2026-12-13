@@ -1,0 +1,14 @@
+@startuml
+class EmployerRequestController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _emailService : IEmailService
+    + EmployerRequestController(unitOfWork:IUnitOfWork, emailService:IEmailService)
+    + Index(status:string, q:string) : IActionResult
+    + <<async>> Approve(id:int) : Task<IActionResult>
+    + <<async>> Reject(id:int, rejectionReason:string) : Task<IActionResult>
+    + BlockCompany(id:int) : IActionResult
+    + UnblockCompany(id:int) : IActionResult
+    + Detail(id:int) : IActionResult
+}
+Controller <|-- EmployerRequestController
+@enduml

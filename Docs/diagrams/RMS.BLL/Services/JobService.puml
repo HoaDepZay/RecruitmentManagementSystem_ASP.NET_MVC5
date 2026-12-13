@@ -1,0 +1,18 @@
+@startuml
+class JobService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobService(unitOfWork:IUnitOfWork)
+    + <<async>> GetEmployerJobsAsync(companyId:int, statusFilter:string) : Task<List<EmployerJobItemDto>>
+    + <<async>> GetJobDetailForEditAsync(jobId:int, companyId:int) : Task<JobDetailDto>
+    + <<async>> CreateJobAsync(dto:CreateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> UpdateJobAsync(dto:UpdateJobDto, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> ChangeJobStatusAsync(jobId:int, newStatus:string, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> DeleteJobAsync(jobId:int, companyId:int, userId:int) : Task<ServiceResultDto>
+    + <<async>> SearchPublicJobsAsync(filter:JobFilterDto) : Task<List<JobDetailDto>>
+    + <<async>> GetPublicJobDetailAsync(jobId:int, candidateUserId:int?) : Task<JobDetailDto>
+    - EnsureCustomCategory(customCategoryName:string) : int
+    - ResolveLocationIds(locationIds:List<int>, workProvince:string) : List<int>
+    - GetMemberRole(companyId:int, userId:int) : string
+}
+IJobService <|-- JobService
+@enduml

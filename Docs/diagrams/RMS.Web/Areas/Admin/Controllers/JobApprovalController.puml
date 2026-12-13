@@ -1,0 +1,11 @@
+@startuml
+class JobApprovalController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobApprovalController(unitOfWork:IUnitOfWork)
+    + Index(status:string, search:string) : IActionResult
+    + CloseJob(id:int) : IActionResult
+    + BlockJob(id:int) : IActionResult
+    + ReopenJob(id:int) : IActionResult
+}
+Controller <|-- JobApprovalController
+@enduml

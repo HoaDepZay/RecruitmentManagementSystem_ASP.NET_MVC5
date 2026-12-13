@@ -1,0 +1,43 @@
+@startuml
+class UpdateCandidateDto {
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+}
+class CandidateSearchDto {
+    + Keywords : string <<get>> <<set>>
+    + Skill : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + Page : int <<get>> <<set>> = 1
+    + PageSize : int <<get>> <<set>> = 20
+}
+class CandidateProfileDto {
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + CareerExpectation : CareerExpectationDto <<get>> <<set>>
+}
+class PublicCandidateDto {
+    + Id : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + Skills : List<string> <<get>> <<set>>
+    + LatestExperience : string <<get>> <<set>>
+    + LatestEducation : string <<get>> <<set>>
+    + CareerExpectation : CareerExpectationDto <<get>> <<set>>
+}
+@enduml

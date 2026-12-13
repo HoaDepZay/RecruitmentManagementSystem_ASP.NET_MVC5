@@ -1,0 +1,19 @@
+@startuml
+class CandidateCareerExpectation {
+    + CandidateCareerExpectation()
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredProvince : string <<get>> <<set>>
+    + DesiredWard : string <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+    + <<virtual>> DesiredLocation : Location <<get>> <<set>>
+    + <<virtual>> DesiredCategory : Category <<get>> <<set>>
+}
+@enduml

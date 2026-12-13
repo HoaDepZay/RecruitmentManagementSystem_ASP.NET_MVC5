@@ -1,0 +1,12 @@
+@startuml
+class CompanyController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _reviewService : ICompanyReviewService
+    - <<readonly>> _followService : IFollowCompanyService
+    + CompanyController(unitOfWork:IUnitOfWork, reviewService:ICompanyReviewService, followService:IFollowCompanyService)
+    + <<async>> Index(search:string) : Task<IActionResult>
+    + <<async>> Detail(id:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+}
+Controller <|-- CompanyController
+@enduml

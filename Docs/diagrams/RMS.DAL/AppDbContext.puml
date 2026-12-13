@@ -1,0 +1,32 @@
+@startuml
+class AppDbContext {
+    + AppDbContext(connectionString:string)
+    + Categories : DbSet<Category> <<get>> <<set>>
+    + Locations : DbSet<Location> <<get>> <<set>>
+    + Levels : DbSet<Level> <<get>> <<set>>
+    + Users : DbSet<User> <<get>> <<set>>
+    + UserOtps : DbSet<UserOtp> <<get>> <<set>>
+    + UserRefreshTokens : DbSet<UserRefreshToken> <<get>> <<set>>
+    + Companies : DbSet<Company> <<get>> <<set>>
+    + CompanyMembers : DbSet<CompanyMember> <<get>> <<set>>
+    + Candidates : DbSet<Candidate> <<get>> <<set>>
+    + CandidateCvs : DbSet<CandidateCv> <<get>> <<set>>
+    + CandidateSkills : DbSet<CandidateSkill> <<get>> <<set>>
+    + CandidateExperiences : DbSet<CandidateExperience> <<get>> <<set>>
+    + CandidateEducations : DbSet<CandidateEducation> <<get>> <<set>>
+    + Jobs : DbSet<Job> <<get>> <<set>>
+    + JobCategories : DbSet<JobCategory> <<get>> <<set>>
+    + JobLocations : DbSet<JobLocation> <<get>> <<set>>
+    + SavedJobs : DbSet<SavedJob> <<get>> <<set>>
+    + Applications : DbSet<Application> <<get>> <<set>>
+    + ApplicationHistories : DbSet<ApplicationHistory> <<get>> <<set>>
+    + Notifications : DbSet<Notification> <<get>> <<set>>
+    + JobReports : DbSet<JobReport> <<get>> <<set>>
+    + CandidateJobAlerts : DbSet<CandidateJobAlert> <<get>> <<set>>
+    + CompanyReviews : DbSet<CompanyReview> <<get>> <<set>>
+    + CandidateFollowedCompanies : DbSet<CandidateFollowedCompany> <<get>> <<set>>
+    + CandidateCareerExpectations : DbSet<CandidateCareerExpectation> <<get>> <<set>>
+    # <<override>> OnModelCreating(modelBuilder:DbModelBuilder) : void
+}
+DbContext <|-- AppDbContext
+@enduml

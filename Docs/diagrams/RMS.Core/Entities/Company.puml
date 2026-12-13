@@ -1,0 +1,30 @@
+@startuml
+class Company {
+    + Company()
+    + Id : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + TaxCode : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Website : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + ContactName : string <<get>> <<set>>
+    + RejectionReason : string <<get>> <<set>>
+    + CompanySize : string <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + Industry : string <<get>> <<set>>
+    + WorkArea : string <<get>> <<set>>
+    + FacebookUrl : string <<get>> <<set>>
+    + TikTokUrl : string <<get>> <<set>>
+    + LinkedInUrl : string <<get>> <<set>>
+    + LogoUrl : string <<get>> <<set>>
+    + BusinessLicenseUrl : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> CompanyMembers : ICollection<CompanyMember> <<get>> <<set>>
+    + <<virtual>> Jobs : ICollection<Job> <<get>> <<set>>
+    + <<virtual>> CompanyReviews : ICollection<CompanyReview> <<get>> <<set>>
+    + <<virtual>> FollowedByUsers : ICollection<CandidateFollowedCompany> <<get>> <<set>>
+}
+@enduml

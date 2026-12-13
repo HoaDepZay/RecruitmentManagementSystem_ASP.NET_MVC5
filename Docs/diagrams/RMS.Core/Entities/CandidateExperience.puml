@@ -1,0 +1,12 @@
+@startuml
+class CandidateExperience {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + Position : string <<get>> <<set>>
+    + StartDate : DateTime <<get>> <<set>>
+    + EndDate : DateTime? <<get>> <<set>>
+    + Description : string <<get>> <<set>>
+    + <<virtual>> Candidate : Candidate <<get>> <<set>>
+}
+@enduml

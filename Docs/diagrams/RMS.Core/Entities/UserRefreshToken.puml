@@ -1,0 +1,13 @@
+@startuml
+class UserRefreshToken {
+    + UserRefreshToken()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + Token : string <<get>> <<set>>
+    + JwtId : string <<get>> <<set>>
+    + ExpiredAt : DateTime <<get>> <<set>>
+    + IsRevoked : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+@enduml

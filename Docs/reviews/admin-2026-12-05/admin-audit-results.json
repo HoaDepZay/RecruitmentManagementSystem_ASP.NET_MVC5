@@ -1,0 +1,568 @@
+{
+  "Executed": 80,
+  "Passed": 49,
+  "Failed": 31,
+  "Errors": 0,
+  "Results": [
+    {
+      "Id": "AUTH-01",
+      "Area": "Authorization",
+      "Expected": "All five Admin controllers require system ADMIN",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-02",
+      "Area": "Authorization",
+      "Expected": "All Admin mutations declare POST and antiforgery",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-03",
+      "Area": "Authorization",
+      "Expected": "Self-registration cannot obtain system ADMIN",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "AUTH-04",
+      "Area": "Admin login",
+      "Expected": "Verified active Admin can login",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-05",
+      "Area": "Admin login",
+      "Expected": "Blocked Admin cannot create a fresh session",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-06",
+      "Area": "Admin login",
+      "Expected": "Wrong password rejected",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-07",
+      "Area": "Admin login",
+      "Expected": "Google does not login existing system Admin",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-08",
+      "Area": "Admin session",
+      "Expected": "Logout signs out cookie and revokes refresh token",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "AUTH-09",
+      "Area": "Admin password",
+      "Expected": "Valid OTP and old password change Admin password",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-10",
+      "Area": "Admin password",
+      "Expected": "Password change revokes existing refresh sessions",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "DASH-01",
+      "Area": "Dashboard",
+      "Expected": "Dashboard excludes deleted records and expired jobs",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "DASH-02",
+      "Area": "Dashboard",
+      "Expected": "Blocked company jobs are not counted as active",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-01",
+      "Area": "Company list",
+      "Expected": "Default filter is PENDING and global tabs count all records",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-02",
+      "Area": "Company list",
+      "Expected": "Company search matches owner email with ALL filter",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-03",
+      "Area": "Company detail",
+      "Expected": "Missing/deleted company returns 404",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-04",
+      "Area": "Company detail",
+      "Expected": "Detail and list select company ADMIN owner consistently",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-05",
+      "Area": "Company approve",
+      "Expected": "Approval activates owner and clears rejection",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-06",
+      "Area": "Company approve",
+      "Expected": "Missing company is rejected without commit",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-07",
+      "Area": "Company approve",
+      "Expected": "Approve creates required in-app notification",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-08",
+      "Area": "Company approve",
+      "Expected": "Approve cannot reactivate independently blocked owner",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-09",
+      "Area": "Company approve",
+      "Expected": "Approval rejects company without representative",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-10",
+      "Area": "Company approve",
+      "Expected": "Repeated approval is idempotent for activation email",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-11",
+      "Area": "Company approve",
+      "Expected": "Commit failure does not send approval email",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-12",
+      "Area": "Company reject",
+      "Expected": "Reject persists supplied reason",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-13",
+      "Area": "Company reject",
+      "Expected": "Reject requires nonblank reason at server",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-14",
+      "Area": "Company reject",
+      "Expected": "Reject sets representative INACTIVE per documented flow",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-15",
+      "Area": "Company state",
+      "Expected": "Reject only acts on pending companies",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-16",
+      "Area": "Company state",
+      "Expected": "Unblock cannot approve a never-reviewed pending company",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-17",
+      "Area": "Company state",
+      "Expected": "Normal block/unblock transition works",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-18",
+      "Area": "Company block",
+      "Expected": "Blocking company hides existing published jobs in public search",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-19",
+      "Area": "Company block",
+      "Expected": "Blocking company prevents new applications",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "EMP-20",
+      "Area": "Company auth flow",
+      "Expected": "Employer OTP can be verified before company approval",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "USR-01",
+      "Area": "Users list",
+      "Expected": "Role/email filters and deleted exclusion work",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "USR-02",
+      "Area": "Users block",
+      "Expected": "Admin cannot block self",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "USR-03",
+      "Area": "Users block",
+      "Expected": "Admin cannot block another system Admin",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "USR-04",
+      "Area": "Users block",
+      "Expected": "Normal candidate block/unblock works",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "USR-05",
+      "Area": "Users block",
+      "Expected": "Missing/deleted user is not modified",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "USR-06",
+      "Area": "Users verify",
+      "Expected": "Manual verify activates an unverified inactive user",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "USR-07",
+      "Area": "Users verify",
+      "Expected": "Manual email verification preserves BLOCKED status",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "USR-08",
+      "Area": "Users block",
+      "Expected": "Blocking a user revokes refresh tokens",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "USR-09",
+      "Area": "Users session",
+      "Expected": "Old refresh token stays invalid after block then unblock",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "JOB-01",
+      "Area": "Jobs list",
+      "Expected": "Status/company-title filters work and exclude deleted jobs",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "JOB-02",
+      "Area": "Job moderation",
+      "Expected": "Missing/deleted jobs do not commit",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "JOB-03",
+      "Area": "Job moderation",
+      "Expected": "Closing published job sets CLOSED",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "JOB-04",
+      "Area": "Job moderation",
+      "Expected": "Admin blocking sets BLOCKED",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "JOB-05",
+      "Area": "Job moderation",
+      "Expected": "Reopening expired job extends future deadline",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "JOB-06",
+      "Area": "Job moderation",
+      "Expected": "Admin cannot publish job of blocked company",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "JOB-07",
+      "Area": "Job moderation",
+      "Expected": "Closing a BLOCKED job does not erase moderation lock",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "JOB-08",
+      "Area": "Moderation bypass",
+      "Expected": "Employer cannot republish job blocked by Admin",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "JOB-09",
+      "Area": "Moderation bypass",
+      "Expected": "Blocked job does not become republishable via CLOSED",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "RPT-01",
+      "Area": "Production wiring",
+      "Expected": "Actual UnitOfWork initializes JobReports",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "RPT-02",
+      "Area": "Production wiring",
+      "Expected": "Report index does not null-reference actual repository",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "RPT-03",
+      "Area": "Reports list",
+      "Expected": "Pending filter/counts/search work with valid repository",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-04",
+      "Area": "Reports detail",
+      "Expected": "Missing report returns 404",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-05",
+      "Area": "Reports detail",
+      "Expected": "Report detail exposes job/company/reason fields",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-06",
+      "Area": "Reports block",
+      "Expected": "Block report updates job/report and notifies owner/reporter",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-07",
+      "Area": "Reports dismiss",
+      "Expected": "Dismiss does not change job status",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-08",
+      "Area": "Reports state",
+      "Expected": "Resolved report cannot be overwritten as dismissed",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "RPT-09",
+      "Area": "Reports state",
+      "Expected": "Repeated block does not duplicate notifications",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "RPT-10",
+      "Area": "Reports validation",
+      "Expected": "Admin note over max length is rejected before commit",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "AUTH-11",
+      "Area": "Admin password",
+      "Expected": "Expired password-change OTP is rejected",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-12",
+      "Area": "Admin password",
+      "Expected": "Incorrect old password is rejected",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "AUTH-13",
+      "Area": "Admin login",
+      "Expected": "MVC login issues cookie principal and redirects Admin dashboard",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-21",
+      "Area": "Company approve",
+      "Expected": "AJAX approval returns success envelope",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "EMP-22",
+      "Area": "Company approve",
+      "Expected": "SMTP failure does not undo committed approval",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-11",
+      "Area": "Reports dismiss",
+      "Expected": "Missing report does not commit",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "RPT-12",
+      "Area": "Reports block",
+      "Expected": "Missing report does not commit",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "REVIEW-01",
+      "Area": "Company review moderation",
+      "Expected": "Hide removes review from rating summary",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "REVIEW-02",
+      "Area": "Company review moderation",
+      "Expected": "Show restores review in rating summary",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "REVIEW-03",
+      "Area": "Company review moderation",
+      "Expected": "Missing review returns failure envelope",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "REVIEW-04",
+      "Area": "Company review moderation",
+      "Expected": "Hide/Show declare Admin role",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "REVIEW-05",
+      "Area": "Company review moderation",
+      "Expected": "Hide/Show validate antiforgery for cookie-authenticated actions",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "VIEW-Dashboard",
+      "Area": "Razor rendering",
+      "Expected": "Dashboard renders compiled view with synthetic data",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "VIEW-EmployerRequest",
+      "Area": "Razor rendering",
+      "Expected": "EmployerRequest renders compiled view with synthetic data",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "VIEW-UserManage",
+      "Area": "Razor rendering",
+      "Expected": "UserManage renders compiled view with synthetic data",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "VIEW-JobApproval",
+      "Area": "Razor rendering",
+      "Expected": "JobApproval renders compiled view with synthetic data",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "VIEW-JobReport",
+      "Area": "Razor rendering",
+      "Expected": "JobReport renders compiled view with synthetic data",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "VIEW-LICENSE",
+      "Area": "Legal-document verification",
+      "Expected": "Company legal detail displays supplied business license",
+      "Status": "FAIL",
+      "Observed": "Invariant violated"
+    },
+    {
+      "Id": "VIEW-SPECIAL-COMPANY",
+      "Area": "Razor rendering",
+      "Expected": "Company with newline renders for JavaScript follow-up",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    },
+    {
+      "Id": "VIEW-SPECIAL-JOB",
+      "Area": "Razor rendering",
+      "Expected": "Reported title with newline renders for JavaScript follow-up",
+      "Status": "PASS",
+      "Observed": "Invariant held"
+    }
+  ]
+}

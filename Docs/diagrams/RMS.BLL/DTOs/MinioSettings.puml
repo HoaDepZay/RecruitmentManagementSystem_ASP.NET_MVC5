@@ -1,0 +1,9 @@
+@startuml
+class MinioSettings {
+    + Endpoint : string <<get>> <<set>> = "100.109.65.2:9000"
+    + AccessKey : string <<get>> <<set>> = ""
+    + SecretKey : string <<get>> <<set>> = "31052006"
+    + BucketName : string <<get>> <<set>> = "rms"
+    + WithSSL : bool <<get>> <<set>> = false
+}
+@enduml

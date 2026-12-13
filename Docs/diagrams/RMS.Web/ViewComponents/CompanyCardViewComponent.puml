@@ -1,0 +1,18 @@
+@startuml
+class CompanyCardModel {
+    + Id : int <<get>> <<set>>
+    + CompanyName : string <<get>> <<set>>
+    + LogoUrl : string <<get>> <<set>>
+    + Address : string <<get>> <<set>>
+    + Industry : string <<get>> <<set>>
+    + CompanySize : string <<get>> <<set>>
+    + ActiveJobsCount : int <<get>> <<set>>
+    + AverageRating : double <<get>> <<set>>
+    + TotalReviews : int <<get>> <<set>>
+    + IsVerified : bool <<get>> <<set>> = true
+}
+class CompanyCardViewComponent {
+    + Invoke(company:CompanyCardModel) : IViewComponentResult
+}
+ViewComponent <|-- CompanyCardViewComponent
+@enduml

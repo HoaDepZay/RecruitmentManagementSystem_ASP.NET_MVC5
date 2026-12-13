@@ -1,0 +1,9 @@
+@startuml
+class Location {
+    + Location()
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Code : string <<get>> <<set>>
+    + <<virtual>> JobLocations : ICollection<JobLocation> <<get>> <<set>>
+}
+@enduml

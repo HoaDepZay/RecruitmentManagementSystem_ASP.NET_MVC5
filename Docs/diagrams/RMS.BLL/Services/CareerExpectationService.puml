@@ -1,0 +1,10 @@
+@startuml
+class CareerExpectationService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - {static} <<readonly>> ValidJobTypes : string[]
+    + CareerExpectationService(unitOfWork:IUnitOfWork)
+    + <<async>> GetExpectationAsync(candidateId:int) : Task<CareerExpectationDto>
+    + <<async>> UpsertExpectationAsync(candidateId:int, dto:UpsertCareerExpectationDto) : Task<ServiceResultDto>
+}
+ICareerExpectationService <|-- CareerExpectationService
+@enduml

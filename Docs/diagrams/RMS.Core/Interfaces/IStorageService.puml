@@ -1,0 +1,9 @@
+@startuml
+interface IStorageService {
+    UploadFileAsync(fileStream:Stream, fileName:string, contentType:string, folder:string) : Task<string>
+    GetFileStreamAsync(objectName:string) : Task<Stream>
+    DeleteFileAsync(objectName:string) : Task<bool>
+    GetPresignedUrlAsync(objectName:string, expiryInSeconds:int) : Task<string>
+    EnsureBucketExistsAsync() : Task
+}
+@enduml

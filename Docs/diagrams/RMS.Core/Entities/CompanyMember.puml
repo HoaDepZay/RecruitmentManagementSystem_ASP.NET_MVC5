@@ -1,0 +1,11 @@
+@startuml
+class CompanyMember {
+    + CompanyMember()
+    + CompanyId : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + CompanyRole : string <<get>> <<set>>
+    + JoinedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Company : Company <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+@enduml

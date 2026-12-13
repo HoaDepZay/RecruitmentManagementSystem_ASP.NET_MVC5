@@ -1,0 +1,27 @@
+@startuml
+class CompanyMemberDto {
+    + UserId : int <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + CompanyRole : string <<get>> <<set>>
+    + JoinedAt : DateTime <<get>> <<set>>
+    + IsSelf : bool <<get>> <<set>>
+    + IsOwner : bool <<get>> <<set>>
+}
+class InviteMemberDto {
+    + Email : string <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + CompanyRole : string <<get>> <<set>> = "HR_STAFF"
+}
+class UpdateMemberRoleDto {
+    + MemberUserId : int <<get>> <<set>>
+    + NewRole : string <<get>> <<set>>
+}
+class CompanyMemberResultDto {
+    + Success : bool <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + Data : object <<get>> <<set>>
+}
+@enduml

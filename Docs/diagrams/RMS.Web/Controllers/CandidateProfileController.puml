@@ -1,0 +1,11 @@
+@startuml
+class CandidateProfileController {
+    - <<readonly>> _candidateService : ICandidateService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CandidateProfileController(candidateService:ICandidateService, unitOfWork:IUnitOfWork)
+    + Index() : IActionResult
+    + Edit() : IActionResult
+    + <<async>> UpdateJobSearchStatus(status:bool) : Task<IActionResult>
+}
+Controller <|-- CandidateProfileController
+@enduml

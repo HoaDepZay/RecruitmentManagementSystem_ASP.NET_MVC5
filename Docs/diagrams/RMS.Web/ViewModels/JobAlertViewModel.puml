@@ -1,0 +1,19 @@
+@startuml
+class JobAlertIndexViewModel {
+    + Alerts : List<JobAlertDto> <<get>> <<set>>
+    + ActiveAlertCount : int <<get>> <<set>>
+    + MaxAlerts : int <<get>> <<set>> = 5
+    + CanCreateMore : bool <<get>>
+}
+class CreateJobAlertViewModel {
+    + AlertName : string <<get>> <<set>>
+    + Keywords : string <<get>> <<set>>
+    + CategoryId : int? <<get>> <<set>>
+    + LocationId : int? <<get>> <<set>>
+    + SalaryMin : decimal? <<get>> <<set>>
+    + SalaryMax : decimal? <<get>> <<set>>
+    + JobType : string <<get>> <<set>>
+    + Categories : List<CategorySelectItem> <<get>> <<set>>
+    + Locations : List<LocationSelectItem> <<get>> <<set>>
+}
+@enduml

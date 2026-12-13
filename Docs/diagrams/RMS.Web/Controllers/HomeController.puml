@@ -1,0 +1,14 @@
+@startuml
+class HomeController {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + HomeController(unitOfWork:IUnitOfWork)
+    + Index() : IActionResult
+    - GetCurrentCandidateSavedJobIds() : HashSet<int>
+    - {static} FormatSalaryText(job:Job) : string
+    - {static} ShortenAddress(raw:string) : string
+    - {static} ResolveCategoryIcon(categoryName:string) : string
+    - {static} ResolveCategorySubItems(categoryName:string) : List<CategorySubItem>
+    + StatusCodeError(statusCode:int) : IActionResult
+}
+Controller <|-- HomeController
+@enduml

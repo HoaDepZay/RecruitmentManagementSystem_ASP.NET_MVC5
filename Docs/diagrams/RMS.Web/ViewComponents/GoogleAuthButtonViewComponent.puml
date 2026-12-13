@@ -1,0 +1,11 @@
+@startuml
+class GoogleAuthButtonModel {
+    + Label : string <<get>> <<set>> = "Tiếp tục với Google"
+    + ReturnUrl : string <<get>> <<set>>
+    + Compact : bool <<get>> <<set>> = false
+}
+class GoogleAuthButtonViewComponent {
+    + Invoke(model:GoogleAuthButtonModel) : IViewComponentResult
+}
+ViewComponent <|-- GoogleAuthButtonViewComponent
+@enduml

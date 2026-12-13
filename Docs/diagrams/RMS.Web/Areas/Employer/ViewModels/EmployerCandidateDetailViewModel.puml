@@ -1,0 +1,35 @@
+@startuml
+class EmployerCandidateDetailViewModel {
+    + ApplicationId : int <<get>> <<set>>
+    + JobId : int <<get>> <<set>>
+    + JobTitle : string <<get>> <<set>>
+    + ApplicationStatus : string <<get>> <<set>>
+    + AppliedAt : DateTime <<get>> <<set>>
+    + CoverLetter : string <<get>> <<set>>
+    + EmployerNote : string <<get>> <<set>>
+    + CompanyAddress : string <<get>> <<set>>
+    + AppliedCvId : int <<get>> <<set>>
+    + AppliedCvName : string <<get>> <<set>>
+    + AppliedCvUrl : string <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + FullName : string <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + Phone : string <<get>> <<set>>
+    + AvatarUrl : string <<get>> <<set>>
+    + Headline : string <<get>> <<set>>
+    + JobSearchStatus : bool <<get>> <<set>>
+    + IsPublicProfile : bool <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredProvince : string <<get>> <<set>>
+    + DesiredWard : string <<get>> <<set>>
+    + DesiredLocationName : string <<get>> <<set>>
+    + DesiredCategoryName : string <<get>> <<set>>
+    + CareerSummary : string <<get>> <<set>>
+    + Skills : List<CandidateSkill> <<get>> <<set>>
+    + Experiences : List<CandidateExperience> <<get>> <<set>>
+    + Educations : List<CandidateEducation> <<get>> <<set>>
+    + AllCvs : List<CandidateCv> <<get>> <<set>>
+}
+@enduml

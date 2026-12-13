@@ -1,0 +1,12 @@
+@startuml
+class Notification {
+    + Notification()
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Content : string <<get>> <<set>>
+    + IsRead : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> User : User <<get>> <<set>>
+}
+@enduml

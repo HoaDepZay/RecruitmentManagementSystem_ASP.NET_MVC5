@@ -1,0 +1,12 @@
+@startuml
+class ApplicationHistory {
+    + ApplicationHistory()
+    + Id : int <<get>> <<set>>
+    + ApplicationId : int <<get>> <<set>>
+    + OldStatus : string <<get>> <<set>>
+    + NewStatus : string <<get>> <<set>>
+    + Note : string <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> Application : Application <<get>> <<set>>
+}
+@enduml

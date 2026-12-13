@@ -1,0 +1,23 @@
+@startuml
+class UpsertCareerExpectationDto {
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+}
+class CareerExpectationDto {
+    + Id : int <<get>> <<set>>
+    + CandidateId : int <<get>> <<set>>
+    + DesiredSalaryMin : decimal? <<get>> <<set>>
+    + DesiredSalaryMax : decimal? <<get>> <<set>>
+    + DesiredJobType : string <<get>> <<set>>
+    + DesiredLocationId : int? <<get>> <<set>>
+    + DesiredLocationName : string <<get>> <<set>>
+    + DesiredCategoryId : int? <<get>> <<set>>
+    + DesiredCategoryName : string <<get>> <<set>>
+    + Summary : string <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+}
+@enduml

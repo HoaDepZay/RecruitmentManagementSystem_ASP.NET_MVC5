@@ -1,0 +1,15 @@
+@startuml
+class CompanyReviewController {
+    - <<readonly>> _reviewService : ICompanyReviewService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + CompanyReviewController(reviewService:ICompanyReviewService, unitOfWork:IUnitOfWork)
+    + <<async>> Create(companyId:int) : Task<IActionResult>
+    + <<async>> Create(model:CompanyReviewViewModel) : Task<IActionResult>
+    + <<async>> Edit(id:int) : Task<IActionResult>
+    + <<async>> Edit(id:int, model:CompanyReviewViewModel) : Task<IActionResult>
+    + <<async>> Hide(id:int) : Task<IActionResult>
+    + <<async>> Show(id:int) : Task<IActionResult>
+    - GetCurrentCandidateId() : int
+}
+Controller <|-- CompanyReviewController
+@enduml

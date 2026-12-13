@@ -1,0 +1,9 @@
+@startuml
+class JobExpireHostedService {
+    - <<readonly>> _serviceProvider : IServiceProvider
+    - <<readonly>> _logger : ILogger<JobExpireHostedService>
+    + JobExpireHostedService(serviceProvider:IServiceProvider, logger:ILogger<JobExpireHostedService>)
+    # <<override>> <<async>> ExecuteAsync(stoppingToken:CancellationToken) : Task
+}
+BackgroundService <|-- JobExpireHostedService
+@enduml

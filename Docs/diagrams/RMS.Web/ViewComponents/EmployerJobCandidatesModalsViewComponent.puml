@@ -1,0 +1,6 @@
+@startuml
+class EmployerJobCandidatesModalsViewComponent {
+    + Invoke(jobId:int) : IViewComponentResult
+}
+ViewComponent <|-- EmployerJobCandidatesModalsViewComponent
+@enduml

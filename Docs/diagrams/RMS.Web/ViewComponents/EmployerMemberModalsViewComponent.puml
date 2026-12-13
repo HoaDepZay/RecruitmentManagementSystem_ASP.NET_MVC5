@@ -1,0 +1,6 @@
+@startuml
+class EmployerMemberModalsViewComponent {
+    + Invoke(isAdmin:bool, isHrManager:bool) : IViewComponentResult
+}
+ViewComponent <|-- EmployerMemberModalsViewComponent
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+class JobController {
+    - <<readonly>> _jobService : IJobService
+    - <<readonly>> _applicationService : IApplicationService
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobController(jobService:IJobService, applicationService:IApplicationService, unitOfWork:IUnitOfWork)
+    + <<async>> Index(q:string, categoryId:int?, locationId:int?, levelId:int?, jobType:string, page:int) : Task<IActionResult>
+    + <<async>> Detail(id:int) : Task<IActionResult>
+    - BuildRelatedJobs(currentJob:JobDetailDto, locationsList:List<Location>, savedJobIds:HashSet<int>) : List<JobCardModel>
+    + <<async>> Apply(dto:ApplyJobDto) : Task<IActionResult>
+    + <<async>> ToggleSave(id:int) : Task<IActionResult>
+    + Report(jobId:int, reason:string, description:string, reporterEmail:string, reporterName:string) : IActionResult
+    - GetCurrentUserId() : int?
+}
+Controller <|-- JobController
+@enduml

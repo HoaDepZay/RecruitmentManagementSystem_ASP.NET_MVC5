@@ -1,0 +1,18 @@
+@startuml
+class AuthApiController {
+    - <<readonly>> _authService : IAuthService
+    + AuthApiController(authService:IAuthService)
+    + <<async>> Register(request:RegisterDto) : Task<IActionResult>
+    + <<async>> VerifyRegisterOtp(request:VerifyOtpDto) : Task<IActionResult>
+    + <<async>> Login(request:LoginDto) : Task<IActionResult>
+    + <<async>> VerifyLoginOtp(request:VerifyOtpDto) : Task<IActionResult>
+    + <<async>> Refresh() : Task<IActionResult>
+    + Logout() : IActionResult
+    + <<async>> ForgotPassword(request:ForgotPasswordDto) : Task<IActionResult>
+    + ResetPassword(request:ResetPasswordDto) : IActionResult
+    + <<async>> RequestChangePasswordOtp() : Task<IActionResult>
+    + ChangePassword(request:ChangePasswordDto) : IActionResult
+    - SetRefreshTokenCookie(refreshToken:string) : void
+}
+ControllerBase <|-- AuthApiController
+@enduml

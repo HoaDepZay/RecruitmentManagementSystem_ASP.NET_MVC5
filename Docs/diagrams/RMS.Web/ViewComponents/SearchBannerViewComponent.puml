@@ -1,0 +1,16 @@
+@startuml
+class SearchBannerModel {
+    + Title : string <<get>> <<set>>
+    + Subtitle : string <<get>> <<set>>
+    + Keyword : string <<get>> <<set>> = ""
+    + SelectedLocationId : int? <<get>> <<set>>
+    + SelectedCategoryId : int? <<get>> <<set>>
+    + Compact : bool <<get>> <<set>> = false
+    + Locations : List<Location> <<get>> <<set>>
+    + Categories : List<Category> <<get>> <<set>>
+}
+class SearchBannerViewComponent {
+    + Invoke(model:SearchBannerModel) : IViewComponentResult
+}
+ViewComponent <|-- SearchBannerViewComponent
+@enduml

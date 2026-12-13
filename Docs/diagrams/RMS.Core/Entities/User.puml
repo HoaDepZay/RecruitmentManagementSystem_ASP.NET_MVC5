@@ -1,0 +1,18 @@
+@startuml
+class User {
+    + User()
+    + Id : int <<get>> <<set>>
+    + Email : string <<get>> <<set>>
+    + PasswordHash : string <<get>> <<set>>
+    + Role : string <<get>> <<set>>
+    + IsEmailVerified : bool <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + IsDeleted : bool <<get>> <<set>>
+    + CreatedAt : DateTime <<get>> <<set>>
+    + UpdatedAt : DateTime <<get>> <<set>>
+    + <<virtual>> UserOtps : ICollection<UserOtp> <<get>> <<set>>
+    + <<virtual>> UserRefreshTokens : ICollection<UserRefreshToken> <<get>> <<set>>
+    + <<virtual>> CompanyMembers : ICollection<CompanyMember> <<get>> <<set>>
+    + <<virtual>> Notifications : ICollection<Notification> <<get>> <<set>>
+}
+@enduml

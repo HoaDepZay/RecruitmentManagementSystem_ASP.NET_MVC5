@@ -18,13 +18,7 @@ namespace RMS.Web
             var container = new UnityContainer();
 
             container.RegisterFactory<AppDbContext>(
-                c =>
-                {
-                    var connStr = AppConfigHelper.Get("ConnectionStrings:DefaultConnection")
-                        ?? System.Configuration.ConfigurationManager.ConnectionStrings["DefaultConnection"]?.ConnectionString
-                        ?? "";
-                    return new AppDbContext(connStr);
-                },
+                c => new AppDbContext(AppConfigHelper.GetActiveConnectionString()),
                 new HierarchicalLifetimeManager());
 
             container.RegisterType<IUnitOfWork, UnitOfWork>(new HierarchicalLifetimeManager());

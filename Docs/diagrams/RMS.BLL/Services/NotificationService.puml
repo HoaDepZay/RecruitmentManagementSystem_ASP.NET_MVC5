@@ -1,0 +1,15 @@
+@startuml
+class NotificationService {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    - <<readonly>> _realtimeNotifier : IRealtimeNotifier
+    + NotificationService(unitOfWork:IUnitOfWork, realtimeNotifier:IRealtimeNotifier)
+    + <<async>> CreateUserNotificationAsync(userId:int, title:string, content:string, linkUrl:string) : Task
+    + <<async>> CreateCompanyNotificationAsync(companyId:int, title:string, content:string, linkUrl:string) : Task
+    + GetUserNotificationsAsync(userId:int, take:int) : Task<NotificationSummaryDto>
+    + GetUnreadCountAsync(userId:int) : Task<int>
+    + MarkAsReadAsync(notificationId:int, userId:int) : Task<bool>
+    + MarkAllAsReadAsync(userId:int) : Task<int>
+    - {static} FormatTimeAgo(createdAt:DateTime) : string
+}
+INotificationService <|-- NotificationService
+@enduml

@@ -1,0 +1,7 @@
+@startuml
+class JobExpireScheduler {
+    - <<readonly>> _unitOfWork : IUnitOfWork
+    + JobExpireScheduler(unitOfWork:IUnitOfWork)
+    + ExpireOutdatedJobs() : void
+}
+@enduml
