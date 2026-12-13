@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Không tìm thấy trang (404)";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<section class="min-h-[70vh] flex items-center justify-center px-4 py-16 bg-gradient-to-b from-slate-50 to-white">
+    <div class="max-w-xl w-full text-center bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 sm:p-12 space-y-6">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-emerald-50 text-[#00b14f] border border-emerald-100 mx-auto">
+            <i data-lucide="compass" class="w-10 h-10"></i>
+        </div>
+
+        <div class="space-y-2">
+            <p class="text-xs font-extrabold uppercase tracking-widest text-[#00b14f]">Lỗi 404 • Page Not Found</p>
+            <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">Không tìm thấy trang</h1>
+            <p class="text-sm text-slate-500 leading-relaxed max-w-md mx-auto">
+                Trang bạn đang tìm kiếm không tồn tại, đã bị di chuyển, hoặc tin tuyển dụng/hồ sơ này hiện không khả dụng.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a href="/"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00b14f] hover:bg-[#009643] text-white text-sm font-bold shadow-xs transition">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span>Về trang chủ</span>
+            </a>
+            <a href="/Job"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span>Tìm việc làm</span>
+            </a>
+            <button type="button" onclick="history.back()"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-sm font-bold transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Quay lại</span>
+            </button>
+        </div>
+    </div>
+</section>

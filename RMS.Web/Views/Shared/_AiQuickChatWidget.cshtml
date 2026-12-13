@@ -228,20 +228,28 @@
 
             try {
                 const token = document.querySelector('#aiQuickForm input[name="__RequestVerificationToken"]').value;
+                const bodyParams = new URLSearchParams();
+                bodyParams.append('__RequestVerificationToken', token);
+                if (quickConvId) bodyParams.append('conversationId', quickConvId);
+                bodyParams.append('message', msg);
+
                 const resp = await fetch('/Admin/AiAssistant/SendMessage', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'RequestVerificationToken': token
-                    },
-                    body: JSON.stringify({ conversationId: quickConvId, message: msg })
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: bodyParams.toString()
                 });
                 const res = await resp.json();
-                if (res.conversationId) {
-                    quickConvId = res.conversationId;
-                    fullLink.href = '/Admin/AiAssistant?conversationId=' + res.conversationId;
+                const ok = res.success ?? res.Success;
+                const convId = res.conversationId ?? res.ConversationId;
+                const reply = res.reply ?? res.Reply;
+                const errMsg = res.errorMessage ?? res.ErrorMessage;
+                const tools = res.toolsCalled ?? res.ToolsCalled;
+                if (convId) {
+                    quickConvId = convId;
+                    fullLink.href = '/Admin/AiAssistant?conversationId=' + convId;
                 }
-                appendQuickBubble('ASSISTANT', res.success ? res.reply : ('⚠️ ' + (res.errorMessage || res.reply)), res.toolsCalled);
+                appendQuickBubble('ASSISTANT', ok ? reply : ('⚠️ ' + (errMsg || reply || 'Không thể xử lý yêu cầu.')), tools);
             } catch (err) {
                 appendQuickBubble('ASSISTANT', '⚠️ Lỗi kết nối máy chủ.');
             } finally {

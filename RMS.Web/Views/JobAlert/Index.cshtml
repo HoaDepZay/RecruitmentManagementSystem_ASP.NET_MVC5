@@ -1,132 +1,274 @@
 @model RMS.Web.ViewModels.JobAlertIndexViewModel
 @{
-    ViewData["Title"] = "Thông báo việc làm (Job Alerts)";
+    ViewData["Title"] = "Quản lý Thông báo Việc làm & Theo dõi";
     if (User.IsInRole("Candidate") || User.IsInRole("CANDIDATE"))
     {
         Layout = "~/Areas/Candidate/Views/Shared/_CandidateLayout.cshtml";
     }
 }
 
-<div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8" x-data="{
+<div class="space-y-6" x-data="{
+    activeTab: '@Model.ActiveTab',
     async toggleAlert(id) {
-        const res = await fetch('/JobAlert/Toggle/' + id, { method: 'POST' });
+        const res = await fetch('/JobAlert/Toggle/' + id, { method: 'POST', credentials: 'same-origin' });
         const data = await res.json();
-        if (data.success) {
-            window.location.reload();
-        } else {
-            alert(data.message);
-        }
+        if (data.success) window.location.href = '/JobAlert?tab=alerts';
+        else alert(data.message);
     },
     async deleteAlert(id) {
         if (!confirm('Bạn có chắc chắn muốn xóa thông báo việc làm này?')) return;
-        const res = await fetch('/JobAlert/Delete/' + id, { method: 'POST' });
+        const res = await fetch('/JobAlert/Delete/' + id, { method: 'POST', credentials: 'same-origin' });
         const data = await res.json();
-        if (data.success) {
-            window.location.reload();
-        } else {
-            alert(data.message);
-        }
+        if (data.success) window.location.href = '/JobAlert?tab=alerts';
+        else alert(data.message);
+    },
+    async unfollowCompany(companyId) {
+        if (!confirm('Bỏ theo dõi doanh nghiệp này? Bạn sẽ không nhận email/thông báo khi họ đăng tin mới nữa.')) return;
+        const res = await fetch('/FollowCompany/Toggle?companyId=' + companyId, { method: 'POST', credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.success) window.location.href = '/JobAlert?tab=follow';
+        else alert(data.message || 'Không thể thực hiện thao tác.');
     }
 }">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-200">
-        <div>
-            <h1 class="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="bell-ring" class="w-6 h-6 text-primary"></i>
-                <span>Thông báo việc làm tự động</span>
-            </h1>
-            <p class="text-sm text-slate-500 mt-1">Hệ thống sẽ tự động quét và gửi thông báo khi có việc làm mới khớp tiêu chí của bạn.</p>
+    <!-- Header & Tab Switcher -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-50 text-[#00b14f] flex items-center justify-center">
+                        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                    </span>
+                    <span>Trung tâm Thông báo Việc làm</span>
+                </h1>
+                <p class="text-xs text-slate-500 mt-1">Quản lý riêng biệt thông báo tự động theo tiêu chí (Job Alert) và thông báo tin mới từ các Công ty bạn theo dõi.</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-xs font-bold px-3 py-1.5 rounded-xl border @(Model.CanCreateMore ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200")">
+                    Job Alert: @Model.ActiveAlertCount/@Model.MaxAlerts
+                </span>
+                @if (Model.CanCreateMore)
+                {
+                    <a href="/JobAlert/Create" class="inline-flex items-center gap-1.5 bg-[#00b14f] text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-[#009643] transition shadow-xs">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Tạo Alert mới</span>
+                    </a>
+                }
+            </div>
         </div>
-        <div class="flex items-center gap-3">
-            <span class="text-xs font-bold px-3 py-1.5 rounded-xl border @(Model.CanCreateMore ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200")">
-                Đang kích hoạt: @Model.ActiveAlertCount/@Model.MaxAlerts
-            </span>
-            @if (Model.CanCreateMore)
+
+        <!-- 2 Distinct Tabs -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+            <button type="button" x-on:click="activeTab = 'alerts'"
+                    :class="activeTab === 'alerts' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span>Thông báo theo Tiêu chí (Job Alert)</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px]"
+                      :class="activeTab === 'alerts' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'">@Model.Alerts.Count</span>
+            </button>
+
+            <button type="button" x-on:click="activeTab = 'follow'"
+                    :class="activeTab === 'follow' ? 'bg-[#00b14f] text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition">
+                <i data-lucide="building-2" class="w-4 h-4"></i>
+                <span>Thông báo từ Công ty Theo dõi</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px]"
+                      :class="activeTab === 'follow' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'">@Model.FollowedCompanies.Count</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB 1: JOB ALERTS -->
+    <div x-show="activeTab === 'alerts'" class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900">1. Bộ lọc Job Alert đã thiết lập</h2>
+                <span class="text-[11px] text-slate-400">Tự động quét tin mới khớp ngành nghề, địa điểm, mức lương</span>
+            </div>
+
+            @if (!Model.Alerts.Any())
             {
-                <a href="/JobAlert/Create" class="inline-flex items-center gap-1.5 bg-[#00b14f] text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-[#009643] transition shadow-xs">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
-                    <span>Tạo Alert mới</span>
-                </a>
+                <div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                    <div class="w-14 h-14 rounded-2xl bg-blue-100/60 text-primary flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="bell-plus" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-800">Bạn chưa thiết lập Job Alert nào</h3>
+                    <p class="text-xs text-slate-500 mt-1 mb-4">Tạo alert với tiêu chí ngành nghề, địa điểm và mức lương mong muốn ngay.</p>
+                    <a href="/JobAlert/Create" class="inline-flex items-center gap-1.5 bg-[#00b14f] text-white font-bold px-4 py-2 rounded-xl hover:bg-[#009643] transition text-xs shadow-xs">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Tạo Job Alert ngay</span>
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="space-y-3">
+                    @foreach (var alert in Model.Alerts)
+                    {
+                        <div class="p-4 border rounded-2xl transition bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 @(alert.IsActive ? "border-slate-200 hover:border-blue-300" : "border-slate-100 bg-slate-50/50 opacity-70")">
+                            <div>
+                                <div class="flex items-center gap-2.5">
+                                    <h3 class="text-sm font-bold text-slate-900">@alert.AlertName</h3>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md @(alert.IsActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600")">
+                                        @(alert.IsActive ? "Đang hoạt động" : "Đã tạm dừng")
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                                    @if (!string.IsNullOrEmpty(alert.Keywords))
+                                    {
+                                        <span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-semibold">Từ khóa: @alert.Keywords</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(alert.CategoryName))
+                                    {
+                                        <span class="bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg font-semibold">@alert.CategoryName</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(alert.LocationName))
+                                    {
+                                        <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">@alert.LocationName</span>
+                                    }
+                                    @if (alert.SalaryMin.HasValue || alert.SalaryMax.HasValue)
+                                    {
+                                        <span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg font-semibold">@(alert.SalaryMin?.ToString("N0") ?? "0") - @(alert.SalaryMax?.ToString("N0") ?? "...") đ</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(alert.JobType))
+                                    {
+                                        <span class="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg font-semibold">@alert.JobType</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 w-full sm:w-auto justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                                <a href="/JobAlert/Matches/@alert.Id" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition">
+                                    <i data-lucide="briefcase-business" class="w-3.5 h-3.5"></i>
+                                    <span>Xem việc phù hợp</span>
+                                </a>
+                                <button type="button" x-on:click="toggleAlert(@alert.Id)" class="px-3 py-2 text-xs font-bold rounded-xl border transition @(alert.IsActive ? "border-amber-200 text-amber-700 hover:bg-amber-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50")">
+                                    @(alert.IsActive ? "Tạm dừng" : "Kích hoạt")
+                                </button>
+                                <button type="button" x-on:click="deleteAlert(@alert.Id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition border border-slate-200" title="Xóa">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Lịch sử thông báo Job Alert -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900">2. Thông báo mới nhận từ Job Alert (@Model.AlertNotifications.Count)</h2>
+            @if (!Model.AlertNotifications.Any())
+            {
+                <p class="text-xs text-slate-400 py-4 text-center">Chưa có thông báo mới từ các bộ lọc Job Alert.</p>
+            }
+            else
+            {
+                <div class="divide-y divide-slate-100">
+                    @foreach (var n in Model.AlertNotifications)
+                    {
+                        <div class="py-3 flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-slate-900">@n.Title</p>
+                                <p class="text-xs text-slate-600 mt-0.5">@n.Content</p>
+                            </div>
+                            <span class="text-[11px] text-slate-400 shrink-0">@n.CreatedAt.ToString("dd/MM HH:mm")</span>
+                        </div>
+                    }
+                </div>
             }
         </div>
     </div>
 
-    @if (!Model.Alerts.Any())
-    {
-        <div class="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
-            <div class="w-16 h-16 rounded-2xl bg-blue-100/60 text-primary flex items-center justify-center mx-auto mb-4">
-                <i data-lucide="bell-plus" class="w-8 h-8"></i>
+    <!-- TAB 2: FOLLOW COMPANY NOTIFICATIONS -->
+    <div x-show="activeTab === 'follow'" style="display:none;" class="space-y-6">
+        <!-- Lịch sử thông báo từ Công ty đang theo dõi -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="mail-open" class="w-4 h-4 text-[#00b14f]"></i>
+                    <span>1. Thông báo tin mới từ Công ty bạn theo dõi (@Model.FollowNotifications.Count)</span>
+                </h2>
+                <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">
+                    Gửi đồng thời qua Email &amp; Bảng thông báo
+                </span>
             </div>
-            <h3 class="text-base font-bold text-slate-800">Bạn chưa thiết lập thông báo việc làm nào</h3>
-            <p class="text-sm text-slate-500 mt-1 mb-5">Tạo alert với tiêu chí ngành nghề, địa điểm và mức lương mong muốn ngay.</p>
-            <a href="/JobAlert/Create" class="inline-flex items-center gap-2 bg-[#00b14f] text-white font-bold px-5 py-2.5 rounded-xl hover:bg-[#009643] transition text-sm shadow-xs">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>Tạo Job Alert ngay</span>
-            </a>
-        </div>
-    }
-    else
-    {
-        <div class="space-y-4">
-            @foreach (var alert in Model.Alerts)
+
+            @if (!Model.FollowNotifications.Any())
             {
-                <div class="p-5 border rounded-2xl transition bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 @(alert.IsActive ? "border-slate-200 hover:border-blue-300" : "border-slate-100 bg-slate-50/50 opacity-70")">
-                    <div>
-                        <div class="flex items-center gap-2.5">
-                            <h3 class="text-base font-bold text-slate-900">@alert.AlertName</h3>
-                            <span class="text-2xs font-bold px-2 py-0.5 rounded-md @(alert.IsActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600")">
-                                @(alert.IsActive ? "Đang hoạt động" : "Đã tạm dừng")
-                            </span>
+                <div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                    <p class="text-xs font-semibold text-slate-600">Chưa có thông báo tin tuyển dụng mới nào từ các công ty bạn đang theo dõi.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Khi công ty bạn theo dõi đăng tin mới hoặc mở lại tin tuyển dụng, thông báo sẽ hiện tại đây và gửi về email của bạn.</p>
+                </div>
+            }
+            else
+            {
+                <div class="divide-y divide-slate-100">
+                    @foreach (var n in Model.FollowNotifications)
+                    {
+                        <div class="py-3.5 flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 @(n.IsRead ? "bg-slate-300" : "bg-[#00b14f]")"></span>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-900">@n.Title</p>
+                                    <p class="text-xs text-slate-600 mt-0.5">@n.Content</p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-slate-400 shrink-0">@n.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2 mt-2 text-xs">
-                            @if (!string.IsNullOrEmpty(alert.Keywords))
-                            {
-                                <span class="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
-                                    <i data-lucide="tag" class="w-3 h-3"></i>
-                                    Từ khóa: @alert.Keywords
-                                </span>
-                            }
-                            @if (!string.IsNullOrEmpty(alert.CategoryName))
-                            {
-                                <span class="bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
-                                    <i data-lucide="layers" class="w-3 h-3"></i>
-                                    @alert.CategoryName
-                                </span>
-                            }
-                            @if (!string.IsNullOrEmpty(alert.LocationName))
-                            {
-                                <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
-                                    <i data-lucide="map-pin" class="w-3 h-3"></i>
-                                    @alert.LocationName
-                                </span>
-                            }
-                            @if (alert.SalaryMin.HasValue || alert.SalaryMax.HasValue)
-                            {
-                                <span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg font-semibold">
-                                    @(alert.SalaryMin?.ToString("N0") ?? "0") - @(alert.SalaryMax?.ToString("N0") ?? "...") đ
-                                </span>
-                            }
-                            @if (!string.IsNullOrEmpty(alert.JobType))
-                            {
-                                <span class="bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg font-semibold">
-                                    @alert.JobType
-                                </span>
-                            }
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 w-full sm:w-auto justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                        <a href="/JobAlert/Matches/@alert.Id" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition">
-                            <i data-lucide="briefcase-business" class="w-4 h-4"></i>
-                            <span>Xem việc phù hợp</span>
-                        </a>
-                        <button type="button" x-on:click="toggleAlert(@alert.Id)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition @(alert.IsActive ? "border-amber-200 text-amber-700 hover:bg-amber-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50")">
-                            @(alert.IsActive ? "Tạm dừng" : "Kích hoạt")
-                        </button>
-                        <button type="button" x-on:click="deleteAlert(@alert.Id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition border border-slate-200" title="Xóa">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
+                    }
                 </div>
             }
         </div>
-    }
+
+        <!-- Danh sách Công ty đang theo dõi -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-900">2. Danh sách Công ty đang theo dõi (@Model.FollowedCompanies.Count)</h2>
+                <a href="/Company" class="text-xs font-bold text-[#00b14f] hover:underline">Khám phá thêm công ty →</a>
+            </div>
+
+            @if (!Model.FollowedCompanies.Any())
+            {
+                <div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                    <p class="text-xs font-semibold text-slate-600 mb-3">Bạn chưa theo dõi doanh nghiệp nào.</p>
+                    <a href="/Company" class="inline-flex items-center gap-1.5 bg-[#00b14f] text-white font-bold px-4 py-2 rounded-xl hover:bg-[#009643] transition text-xs">
+                        <span>Tìm công ty để theo dõi</span>
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    @foreach (var comp in Model.FollowedCompanies)
+                    {
+                        var logoSrc = RMS.Web.Helpers.MediaUrlHelper.Resolve(comp.LogoUrl);
+                        <div class="p-4 rounded-2xl border border-slate-200 hover:border-emerald-300 transition flex items-center justify-between gap-3 bg-white">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-12 h-12 rounded-xl border border-slate-100 bg-slate-50 p-1.5 flex items-center justify-center shrink-0">
+                                    @if (!string.IsNullOrEmpty(logoSrc))
+                                    {
+                                        <img src="@logoSrc" alt="@comp.CompanyName" class="max-h-full max-w-full object-contain" />
+                                    }
+                                    else
+                                    {
+                                        <i data-lucide="building-2" class="w-6 h-6 text-slate-400"></i>
+                                    }
+                                </div>
+                                <div class="min-w-0">
+                                    <a href="/Company/Detail/@comp.CompanyId" class="text-sm font-bold text-slate-900 hover:text-[#00b14f] truncate block">@comp.CompanyName</a>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">
+                                        <strong class="text-emerald-700">@comp.ActiveJobCount</strong> việc làm đang tuyển • Theo dõi từ @comp.FollowedAt.ToString("dd/MM/yyyy")
+                                    </p>
+                                </div>
+                            </div>
+                            <button type="button" x-on:click="unfollowCompany(@comp.CompanyId)"
+                                    class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-bold transition shrink-0">
+                                Bỏ theo dõi
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
 </div>

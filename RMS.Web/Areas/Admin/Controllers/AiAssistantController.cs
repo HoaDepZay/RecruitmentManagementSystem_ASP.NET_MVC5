@@ -9,7 +9,6 @@ using RMS.Web.Helpers;
 using RMS.Web.Security;
 using RMS.BLL.DTOs;
 using RMS.BLL.Services;
-using RMS.Web.Security;
 
 namespace RMS.Web.Areas.Admin.Controllers
 {
@@ -63,7 +62,21 @@ namespace RMS.Web.Areas.Admin.Controllers
         {
             var userId = GetUserId();
             var result = await _aiService.SendMessageAsync(userId, request);
-            return Json(result, JsonRequestBehavior.AllowGet);
+            return Json(new
+            {
+                success = result.Success,
+                conversationId = result.ConversationId,
+                reply = result.Reply,
+                errorMessage = result.ErrorMessage,
+                toolsCalled = result.ToolsCalled,
+                quota = result.Quota == null ? null : new
+                {
+                    usedMessagesToday = result.Quota.UsedMessagesToday,
+                    effectiveDailyMessages = result.Quota.EffectiveDailyMessages,
+                    usedTokensToday = result.Quota.UsedTokensToday,
+                    effectiveDailyTokens = result.Quota.EffectiveDailyTokens
+                }
+            }, JsonRequestBehavior.AllowGet);
         }
 
         [HttpPost]

@@ -60,7 +60,7 @@ namespace RMS.Web
                     using (var ctx = new AppDbContext(GetConnStr()))
                     using (var uow = new UnitOfWork(ctx))
                     {
-                        var baseUrl = AppConfigHelper.Get("App:BaseUrl") ?? "https://localhost:44328";
+                        var baseUrl = AppConfigHelper.Get("App:BaseUrl") ?? "http://localhost:57791";
                         var alertService = new JobAlertService(uow, new EmailService());
                         await alertService.SendDailyJobAlertEmailsAsync(TimeSpan.FromHours(24), baseUrl);
                     }

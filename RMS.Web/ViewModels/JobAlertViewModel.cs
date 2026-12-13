@@ -5,8 +5,27 @@ using RMS.BLL.DTOs;
 
 namespace RMS.Web.ViewModels
 {
+    public class FollowedCompanyNoticeItem
+    {
+        public int CompanyId { get; set; }
+        public string CompanyName { get; set; }
+        public string LogoUrl { get; set; }
+        public string Address { get; set; }
+        public int ActiveJobCount { get; set; }
+        public DateTime FollowedAt { get; set; }
+    }
+
+    public class NotificationFeedItem
+    {
+        public int Id { get; set; }
+        public string Title { get; set; }
+        public string Content { get; set; }
+        public bool IsRead { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
     /// <summary>
-    /// ViewModel cho trang quản lý Job Alerts (/JobAlert/Index)
+    /// ViewModel cho trang quản lý Thông báo Việc làm & Theo dõi Công ty (/JobAlert/Index)
     /// </summary>
     public class JobAlertIndexViewModel
     {
@@ -20,6 +39,11 @@ namespace RMS.Web.ViewModels
         public int MaxAlerts { get; set; } = 5;
 
         public bool CanCreateMore => ActiveAlertCount < MaxAlerts;
+
+        public string ActiveTab { get; set; } = "alerts";
+        public List<FollowedCompanyNoticeItem> FollowedCompanies { get; set; } = new List<FollowedCompanyNoticeItem>();
+        public List<NotificationFeedItem> FollowNotifications { get; set; } = new List<NotificationFeedItem>();
+        public List<NotificationFeedItem> AlertNotifications { get; set; } = new List<NotificationFeedItem>();
     }
 
     /// <summary>

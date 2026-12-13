@@ -11,9 +11,6 @@ using RMS.BLL.Services;
 using RMS.Core.Entities;
 using RMS.Core.Interfaces;
 using RMS.Web.Areas.Admin.Models;
-using RMS.Web.Helpers;
-
-using RMS.Web.Security;
 
 namespace RMS.Web.Areas.Admin.Controllers
 {
@@ -307,27 +304,27 @@ namespace RMS.Web.Areas.Admin.Controllers
 
             var data = new
             {
-                company.Id,
-                company.CompanyName,
-                company.TaxCode,
-                company.Address,
-                company.Website,
-                company.Phone,
-                company.ContactName,
-                company.LogoUrl,
-                BusinessLicenseUrl = MediaUrlHelper.Resolve(company.BusinessLicenseUrl) ?? company.BusinessLicenseUrl,
-                company.Status,
-                company.RejectionReason,
-                CreatedAt = company.CreatedAt.ToString("dd/MM/yyyy HH:mm"),
-                UpdatedAt = company.UpdatedAt.ToString("dd/MM/yyyy HH:mm"),
-                Owner = user == null ? null : new
+                id = company.Id,
+                companyName = company.CompanyName,
+                taxCode = company.TaxCode,
+                address = company.Address,
+                website = company.Website,
+                phone = company.Phone,
+                contactName = company.ContactName,
+                logoUrl = company.LogoUrl,
+                businessLicenseUrl = MediaUrlHelper.Resolve(company.BusinessLicenseUrl) ?? company.BusinessLicenseUrl,
+                status = company.Status,
+                rejectionReason = company.RejectionReason,
+                createdAt = company.CreatedAt.ToString("dd/MM/yyyy HH:mm"),
+                updatedAt = company.UpdatedAt.ToString("dd/MM/yyyy HH:mm"),
+                owner = user == null ? null : new
                 {
-                    user.Id,
-                    user.Email,
-                    user.IsEmailVerified,
-                    user.Status
+                    id = user.Id,
+                    email = user.Email,
+                    isEmailVerified = user.IsEmailVerified,
+                    status = user.Status
                 },
-                TotalJobs = jobs.Count
+                totalJobs = jobs.Count
             };
 
             return Json(new { success = true, data }, JsonRequestBehavior.AllowGet);
@@ -336,8 +333,16 @@ namespace RMS.Web.Areas.Admin.Controllers
         [HttpGet]
         public async Task<ActionResult> VerifyTaxCode(string taxCode, string companyName = null)
         {
-            var result = await _taxLookupService.LookupAsync(taxCode, companyName);
-            return Json(result, JsonRequestBehavior.AllowGet);
+            var r = await _taxLookupService.LookupAsync(taxCode, companyName);
+            return Json(new
+            {
+                success = r.Success,
+                matchStatus = r.MatchStatus,
+                message = r.Message,
+                taxCode = r.TaxCode,
+                companyName = r.CompanyName,
+                address = r.Address
+            }, JsonRequestBehavior.AllowGet);
         }
 
         [HttpPost]

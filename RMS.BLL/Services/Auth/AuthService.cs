@@ -400,25 +400,52 @@ namespace RMS.BLL.Services
                 normalizedRole = "CANDIDATE";
             }
 
-            // Kiểm tra Blacklist (MST & Domain email doanh nghiệp)
+            // Kiểm tra Blacklist (MST, Email/Domain & SĐT/Zalo)
             if (normalizedRole == "EMPLOYER")
             {
                 var activeBlacklists = _unitOfWork.EntityBlacklists.GetAll().Where(b => b.IsActive).ToList();
                 if (!string.IsNullOrWhiteSpace(dto.TaxCode))
                 {
                     var normTaxCheck = dto.TaxCode.Trim().ToLower();
-                    if (activeBlacklists.Any(b => b.EntityType == "TAX_CODE" && b.EntityValue.Trim().ToLower() == normTaxCheck))
+                    if (activeBlacklists.Any(b => b.EntityType == "TAX_CODE" && !string.IsNullOrWhiteSpace(b.EntityValue) && b.EntityValue.Trim().ToLower() == normTaxCheck))
                     {
                         return new AuthResultDto { Success = false, Message = "Mã số thuế này đã bị đưa vào Danh sách đen (Blacklist) do vi phạm nghiêm trọng quy chế sàn." };
                     }
                 }
                 if (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email.Contains('@'))
                 {
-                    var domain = dto.Email.Split('@').Last().Trim().ToLower();
+                    var normEmail = dto.Email.Trim().ToLower();
+                    var domain = normEmail.Split('@').Last().Trim().ToLower();
                     var publicDomains = new[] { "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com" };
-                    if (!publicDomains.Contains(domain) && activeBlacklists.Any(b => b.EntityType == "EMAIL_DOMAIN" && b.EntityValue.Trim().ToLower() == domain))
+                    var emailBlacklisted = activeBlacklists.Any(b =>
                     {
-                        return new AuthResultDto { Success = false, Message = $"Tên miền email '{domain}' nằm trong Danh sách đen (Blacklist) và không được phép đăng ký mới." };
+                        if (string.IsNullOrWhiteSpace(b.EntityValue)) return false;
+                        var val = b.EntityValue.Trim().ToLower();
+                        if (b.EntityType == "EMAIL" || (b.EntityType == "EMAIL_DOMAIN" && val.Contains("@")))
+                            return val == normEmail;
+                        if (b.EntityType == "EMAIL_DOMAIN")
+                            return !publicDomains.Contains(domain) && val == domain;
+                        return false;
+                    });
+                    if (emailBlacklisted)
+                    {
+                        return new AuthResultDto { Success = false, Message = $"Email hoặc tên miền '{domain}' nằm trong Danh sách đen (Blacklist) và không được phép đăng ký mới." };
+                    }
+                }
+                if (!string.IsNullOrWhiteSpace(dto.Phone))
+                {
+                    var normPhone = dto.Phone.Trim().ToLower();
+                    var digitsPhone = new string(normPhone.Where(char.IsDigit).ToArray());
+                    var phoneBlacklisted = activeBlacklists.Any(b =>
+                    {
+                        if (b.EntityType != "PHONE_ZALO" || string.IsNullOrWhiteSpace(b.EntityValue)) return false;
+                        var val = b.EntityValue.Trim().ToLower();
+                        var valDigits = new string(val.Where(char.IsDigit).ToArray());
+                        return val == normPhone || (!string.IsNullOrEmpty(digitsPhone) && valDigits == digitsPhone);
+                    });
+                    if (phoneBlacklisted)
+                    {
+                        return new AuthResultDto { Success = false, Message = "Số điện thoại này nằm trong Danh sách đen (Blacklist) và không được phép đăng ký mới." };
                     }
                 }
             }

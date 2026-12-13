@@ -1,7 +1,51 @@
 @model RMS.Web.ViewModels.PermissionMatrixViewModel
 @using System.Text.Json
 @{
-    var groupPermsMap = Model.CustomGroups.ToDictionary(
+    var customItems = (Model.CustomItems != null && Model.CustomItems.Any())
+        ? Model.CustomItems
+        : (Model.Permissions ?? new List<RMS.Core.Entities.Permission>())
+            .Select(p => new RMS.Web.ViewModels.PermissionMatrixItem
+            {
+                Key = p.Id.ToString(),
+                ModuleGroup = p.ModuleGroup ?? "",
+                Name = p.Name ?? "",
+                Code = p.Code ?? ""
+            }).ToList();
+
+    var customGroups = (Model.CustomGroups != null && Model.CustomGroups.Any())
+        ? Model.CustomGroups
+        : (Model.Groups ?? new List<RMS.BLL.DTOs.PermissionGroupDto>())
+            .Select(g => new RMS.Web.ViewModels.PermissionMatrixGroup
+            {
+                Key = g.Id.ToString(),
+                Name = g.Name ?? "",
+                Description = g.Description ?? "",
+                Items = (g.Items ?? new List<RMS.BLL.DTOs.PermissionGroupItemViewDto>())
+                    .Select(i => new RMS.Web.ViewModels.PermissionMatrixGroupMember { Key = i.PermissionId.ToString(), CanDelegate = i.CanDelegate })
+                    .ToList()
+            }).ToList();
+
+    var selectedGroupKeys = (Model.SelectedGroupKeys != null && Model.SelectedGroupKeys.Any())
+        ? Model.SelectedGroupKeys
+        : (Model.SelectedGroupIds ?? new List<int>()).Select(id => id.ToString()).ToList();
+
+    var directPermKeys = (Model.DirectPermissionKeys != null && Model.DirectPermissionKeys.Any())
+        ? Model.DirectPermissionKeys
+        : new HashSet<string>((Model.DirectPermissionIds ?? new HashSet<int>()).Select(id => id.ToString()));
+
+    var directDelKeys = (Model.DirectDelegateKeys != null && Model.DirectDelegateKeys.Any())
+        ? Model.DirectDelegateKeys
+        : new HashSet<string>((Model.DirectDelegateIds ?? new HashSet<int>()).Select(id => id.ToString()));
+
+    var lockedPermKeys = (Model.LockedPermissionKeys != null && Model.LockedPermissionKeys.Any())
+        ? Model.LockedPermissionKeys
+        : new HashSet<string>((Model.LockedPermissionIds ?? new HashSet<int>()).Select(id => id.ToString()));
+
+    var lockedDelKeys = (Model.LockedDelegateKeys != null && Model.LockedDelegateKeys.Any())
+        ? Model.LockedDelegateKeys
+        : new HashSet<string>((Model.LockedDelegateIds ?? new HashSet<int>()).Select(id => id.ToString()));
+
+    var groupPermsMap = customGroups.ToDictionary(
         g => g.Key,
         g => g.Items.Select(i => new { key = i.Key, canDelegate = i.CanDelegate }).ToList()
     );
@@ -10,7 +54,7 @@
 
 <div class="space-y-6" x-data='{
     searchQuery: "",
-    selectedGroupKeys: @Html.Raw(JsonSerializer.Serialize(Model.SelectedGroupKeys ?? new List<string>())),
+    selectedGroupKeys: @Html.Raw(JsonSerializer.Serialize(selectedGroupKeys)),
     groupMap: @Html.Raw(JsonSerializer.Serialize(groupPermsMap)),
     isFromGroup(permKey) {
         return this.selectedGroupKeys.some(gKey => {
@@ -30,12 +74,12 @@
         return (haystack || "").toLowerCase().includes(q);
     }
 }'>
-    @if (Model.ShowGroups && Model.CustomGroups.Any())
+    @if (Model.ShowGroups && customGroups.Any())
     {
         <div class="space-y-3">
             <h2 class="text-sm sm:text-base font-bold text-slate-900">@Model.GroupSectionTitle</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                @foreach (var g in Model.CustomGroups)
+                @foreach (var g in customGroups)
                 {
                     var gKeyJs = JsStr(g.Key);
                     <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition"
@@ -52,7 +96,7 @@
         </div>
     }
 
-    <div class="space-y-3 @(Model.ShowGroups && Model.CustomGroups.Any() ? "pt-4 border-t border-slate-100" : "")">
+    <div class="space-y-3 @(Model.ShowGroups && customGroups.Any() ? "pt-4 border-t border-slate-100" : "")">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h2 class="text-sm sm:text-base font-bold text-slate-900">@Model.PermissionSectionTitle</h2>
@@ -86,14 +130,14 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @foreach (var p in Model.CustomItems)
+                    @foreach (var p in customItems)
                     {
                         var searchText = JsStr($"{p.ModuleGroup} {p.Name} {p.Code}");
                         var pKeyJs = JsStr(p.Key);
-                        var isDirectPerm = Model.DirectPermissionKeys.Contains(p.Key);
-                        var isDirectDel = Model.DirectDelegateKeys.Contains(p.Key);
-                        var isLockedPerm = Model.LockedPermissionKeys.Contains(p.Key);
-                        var isLockedDel = Model.LockedDelegateKeys.Contains(p.Key);
+                        var isDirectPerm = directPermKeys.Contains(p.Key);
+                        var isDirectDel = directDelKeys.Contains(p.Key);
+                        var isLockedPerm = lockedPermKeys.Contains(p.Key);
+                        var isLockedDel = lockedDelKeys.Contains(p.Key);
                         <tr x-show="matchesSearch(@Html.Raw(searchText))"
                             class="transition-colors @(isLockedPerm ? "bg-emerald-50/35" : "")"
                             :class="isFromGroup(@Html.Raw(pKeyJs)) ? 'bg-indigo-50/40' : '@(isLockedPerm ? "" : "hover:bg-slate-50/60")'">

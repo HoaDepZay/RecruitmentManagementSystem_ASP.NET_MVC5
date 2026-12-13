@@ -30,20 +30,70 @@ namespace RMS.Web.Controllers
             _unitOfWork = unitOfWork;
         }
 
-        /// <summary>GET /JobAlert - Danh sách Job Alerts của ứng viên</summary>
+        /// <summary>GET /JobAlert - Quản lý Thông báo Việc làm (Alert & Follow Company)</summary>
         [HttpGet]
-        public async Task<ActionResult> Index()
+        public async Task<ActionResult> Index(string tab = "alerts")
         {
             var candidateId = GetCurrentCandidateId();
             if (candidateId == 0) return RedirectToAction("Login", "Auth");
 
             var alerts = await _jobAlertService.GetAlertsForCandidateAsync(candidateId);
+            var candidate = _unitOfWork.Candidates.GetById(candidateId);
+            int userId = candidate?.UserId ?? 0;
+
+            var follows = _unitOfWork.CandidateFollowedCompanies.GetAll()
+                .Where(f => f.CandidateId == candidateId)
+                .OrderByDescending(f => f.FollowedAt)
+                .ToList();
+            var followedCompIds = follows.Select(f => f.CompanyId).Distinct().ToHashSet();
+            var companiesMap = _unitOfWork.Companies.GetAll()
+                .Where(c => followedCompIds.Contains(c.Id) && !c.IsDeleted)
+                .ToDictionary(c => c.Id);
+            var today = System.DateTime.Today;
+            var jobCounts = _unitOfWork.Jobs.GetAll()
+                .Where(j => followedCompIds.Contains(j.CompanyId) && !j.IsDeleted && j.Status == "PUBLISHED" && j.Deadline >= today)
+                .GroupBy(j => j.CompanyId)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var followedItems = follows
+                .Where(f => companiesMap.ContainsKey(f.CompanyId))
+                .Select(f => new FollowedCompanyNoticeItem
+                {
+                    CompanyId = f.CompanyId,
+                    CompanyName = companiesMap[f.CompanyId].CompanyName,
+                    LogoUrl = companiesMap[f.CompanyId].LogoUrl,
+                    Address = companiesMap[f.CompanyId].Address,
+                    ActiveJobCount = jobCounts.ContainsKey(f.CompanyId) ? jobCounts[f.CompanyId] : 0,
+                    FollowedAt = f.FollowedAt
+                }).ToList();
+
+            var allNotifs = userId > 0
+                ? _unitOfWork.Notifications.GetAll()
+                    .Where(n => n.UserId == userId)
+                    .OrderByDescending(n => n.CreatedAt)
+                    .Take(40)
+                    .ToList()
+                : new List<RMS.Core.Entities.Notification>();
+
+            var followNotifs = allNotifs
+                .Where(n => (n.Title ?? "").Contains("vừa đăng tin"))
+                .Select(n => new NotificationFeedItem { Id = n.Id, Title = n.Title, Content = n.Content, IsRead = n.IsRead, CreatedAt = n.CreatedAt })
+                .ToList();
+
+            var alertNotifs = allNotifs
+                .Where(n => (n.Title ?? "").Contains("Job Alert") || (n.Title ?? "").Contains("việc làm mới phù hợp"))
+                .Select(n => new NotificationFeedItem { Id = n.Id, Title = n.Title, Content = n.Content, IsRead = n.IsRead, CreatedAt = n.CreatedAt })
+                .ToList();
 
             var viewModel = new JobAlertIndexViewModel
             {
                 Alerts = alerts,
                 ActiveAlertCount = alerts.Count(a => a.IsActive),
-                MaxAlerts = 5
+                MaxAlerts = 5,
+                ActiveTab = string.Equals(tab, "follow", System.StringComparison.OrdinalIgnoreCase) ? "follow" : "alerts",
+                FollowedCompanies = followedItems,
+                FollowNotifications = followNotifs,
+                AlertNotifications = alertNotifs
             };
 
             return View(viewModel);

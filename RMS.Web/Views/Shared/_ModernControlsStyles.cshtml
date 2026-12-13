@@ -257,10 +257,8 @@
         border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px;
         animation: rms-spin .7s linear infinite;
     }
-    @keyframes rms-spin { to { transform: rotate(360deg); } }
+    @@keyframes rms-spin { to { transform: rotate(360deg); } }
 
-    /* Popup luôn nằm trên header sticky (hết thanh trắng ở trên cùng) */
-    .fixed.inset-0.z-50 { z-index: 100 !important; }
-    body:has(.fixed.inset-0:not(.hidden):not([style*="display: none"]):not([style*="display:none"]):not([x-cloak])) header.sticky { z-index: 0 !important; }
-    body:has(.fixed.inset-0:not(.hidden):not([style*="display: none"]):not([style*="display:none"]):not([x-cloak])) { overflow: hidden; }
+    /* Popup luôn nằm trên header sticky (header là z-30) và không bị space-y-* đẩy xuống 24px */
+    .fixed.inset-0 { z-index: 9999 !important; margin-top: 0 !important; margin-bottom: 0 !important; }
 </style>

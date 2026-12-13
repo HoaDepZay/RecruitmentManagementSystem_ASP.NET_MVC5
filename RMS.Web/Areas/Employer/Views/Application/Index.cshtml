@@ -63,6 +63,12 @@
             <button type="button" x-on:click="statusFilter = 'INTERVIEW'"
                     :class="statusFilter === 'INTERVIEW' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Phỏng vấn (@Model.Count(a => a.Status == "INTERVIEW"))</button>
+            <button type="button" x-on:click="statusFilter = 'OFFERED'"
+                    :class="statusFilter === 'OFFERED' ? 'bg-sky-600 text-white shadow-sm' : 'bg-sky-50 text-sky-700 hover:bg-sky-100'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Gửi Offer (@Model.Count(a => a.Status == "OFFERED"))</button>
+            <button type="button" x-on:click="statusFilter = 'HIRED'"
+                    :class="statusFilter === 'HIRED' ? 'bg-teal-600 text-white shadow-sm' : 'bg-teal-50 text-teal-700 hover:bg-teal-100'"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Đã nhận việc (@Model.Count(a => a.Status == "HIRED"))</button>
             <button type="button" x-on:click="statusFilter = 'REJECTED'"
                     :class="statusFilter === 'REJECTED' ? 'bg-rose-600 text-white shadow-sm' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'"
                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition">Từ chối (@Model.Count(a => a.Status == "REJECTED"))</button>
@@ -135,6 +141,14 @@
                                     {
                                         <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-bold">Phỏng vấn</span>
                                     }
+                                    else if (item.Status == "OFFERED")
+                                    {
+                                        <span class="bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-lg text-xs font-bold">Đã gửi Offer</span>
+                                    }
+                                    else if (item.Status == "HIRED")
+                                    {
+                                        <span class="bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1 rounded-lg text-xs font-bold">Đã nhận việc</span>
+                                    }
                                     else
                                     {
                                         <span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-bold">Từ chối</span>
@@ -149,3 +163,6 @@
     </div>
     @Html.Partial("~/Views/Shared/Components/Pagination/Default.cshtml", ViewBag.Pagination as RMS.Web.Models.PaginationViewModel)
 </div>
+<script>
+    window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
+</script>

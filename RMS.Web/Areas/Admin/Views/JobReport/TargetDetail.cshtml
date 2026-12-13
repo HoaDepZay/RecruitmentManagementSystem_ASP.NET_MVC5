@@ -43,11 +43,26 @@
                 </div>
             </div>
 
-            <!-- 3-Level Moderation Actions -->
+            <!-- Moderation Actions (Context-aware + Penalty lock) -->
             @if (canResolve || canBlacklist)
             {
-                <div class="w-full lg:w-[420px] bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
-                    <p class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Quy trình Xử lý 3 Cấp độ</p>
+                bool isJobBlocked = Model.TargetType == "JOB" && string.Equals(Model.TargetStatus, "BLOCKED", StringComparison.OrdinalIgnoreCase);
+                bool isCompanyBlocked = string.Equals(Model.CompanyStatus, "BLOCKED", StringComparison.OrdinalIgnoreCase);
+                bool canDismissOrRestore = Model.PendingCount > 0 || Model.TargetStatus == "BLOCKED" || Model.TargetStatus == "UNDER_REVIEW";
+
+                <div class="w-full lg:w-[440px] bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
+                    <p class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Quy trình Xử lý Vi phạm</p>
+                    <div class="text-[11px] text-slate-600 bg-white border border-slate-200/80 rounded-xl p-2.5 space-y-1">
+                        @if (Model.TargetType == "JOB")
+                        {
+                            <p><strong class="text-amber-700">Mức 1 (Khóa tin lẻ):</strong> Khóa vĩnh viễn tin tuyển dụng này, ẩn khỏi tìm kiếm công khai và gỡ khỏi các vị trí đề xuất Top/Section.</p>
+                        }
+                        else
+                        {
+                            <p><strong class="text-rose-700">Mức 2 (Khóa DN &amp; Blacklist):</strong> Khóa toàn bộ hồ sơ Doanh nghiệp, khóa tất cả tin tuyển dụng, hủy gói dịch vụ và đưa MST/Domain vào Blacklist.</p>
+                        }
+                        <p><strong class="text-slate-700">Bác bỏ / Khôi phục:</strong> Đánh dấu báo cáo không vi phạm và khôi phục trạng thái hiển thị bình thường.</p>
+                    </div>
                     <textarea id="adminModerationNote" rows="2" placeholder="Nhập ghi chú kiểm duyệt / lý do xử lý (sẽ gửi tới NTD & ứng viên)..."
                               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none"></textarea>
 
@@ -58,13 +73,14 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="jobId" value="@Model.TargetId" />
                                 <input type="hidden" name="adminNote" value="" />
-                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
-                                    Mức 1: Khóa tin lẻ
+                                <button type="submit" @(isJobBlocked ? "disabled" : "")
+                                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition @(isJobBlocked ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-amber-600 hover:bg-amber-700 text-white")">
+                                    @(isJobBlocked ? "Đã phạt Mức 1 (Đã khóa tin)" : "Mức 1: Khóa tin lẻ")
                                 </button>
                             </form>
                         }
 
-                        @if (canBlacklist && Model.CompanyId.HasValue)
+                        @if (canBlacklist && Model.TargetType == "COMPANY" && Model.CompanyId.HasValue)
                         {
                             <form method="post" action="/Admin/JobReport/BlockCompanyCascade"
                                   onsubmit="this.adminNote.value = document.getElementById('adminModerationNote').value; return confirm('XÁC NHẬN MỨC 2: Khóa toàn bộ doanh nghiệp, khóa tất cả tin tuyển dụng, gỡ gói/đề xuất và đưa MST/Domain vào Blacklist?');">
@@ -74,8 +90,9 @@
                                 <input type="hidden" name="returnId" value="@Model.TargetId" />
                                 <input type="hidden" name="addBlacklist" value="true" />
                                 <input type="hidden" name="adminNote" value="" />
-                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
-                                    Mức 2: Khóa DN &amp; Blacklist
+                                <button type="submit" @(isCompanyBlocked ? "disabled" : "")
+                                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition @(isCompanyBlocked ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-rose-600 hover:bg-rose-700 text-white")">
+                                    @(isCompanyBlocked ? "Đã phạt Mức 2 (Đã khóa DN)" : "Mức 2: Khóa DN & Blacklist")
                                 </button>
                             </form>
                         }
@@ -87,8 +104,9 @@
                                 <input type="hidden" name="targetType" value="@Model.TargetType" />
                                 <input type="hidden" name="targetId" value="@Model.TargetId" />
                                 <input type="hidden" name="adminNote" value="" />
-                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
-                                    Mức 3: Bác bỏ / Khôi phục
+                                <button type="submit" @(!canDismissOrRestore ? "disabled" : "")
+                                        class="px-3.5 py-2 rounded-xl border text-xs font-bold transition @(!canDismissOrRestore ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-700")">
+                                    Bác bỏ / Khôi phục
                                 </button>
                             </form>
                         }

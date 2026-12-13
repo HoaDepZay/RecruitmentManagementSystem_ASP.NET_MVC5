@@ -1,6 +1,8 @@
 window.interviewDetailHandler = function (companyDefaultAddress) {
     return {
         showInterviewModal: false,
+        showOfferModal: false,
+        showHireModal: false,
         showRejectModal: false,
         openType: false,
         interviewType: 'Trực tiếp',

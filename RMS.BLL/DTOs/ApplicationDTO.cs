@@ -91,6 +91,58 @@ namespace RMS.BLL.DTOs
         public DateTime InvitedAt { get; set; }
     }
 
+    public class SendOfferDto
+    {
+        public int ApplicationId { get; set; }
+        public string SalaryText { get; set; }
+        public string SalaryType { get; set; } = "GROSS";
+        public int WorkingDaysPerWeek { get; set; } = 5;
+        public string WorkingHours { get; set; }
+        public string WorkMode { get; set; } = "ONSITE";
+        public string WorkLocation { get; set; }
+        public string Department { get; set; }
+        public string EmploymentType { get; set; } = "OFFICIAL";
+        public string ProbationDuration { get; set; }
+        public string ContractDuration { get; set; }
+        public string ReportingManager { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime? ExpiresAt { get; set; }
+        public string Benefits { get; set; }
+        public string AdditionalNote { get; set; }
+        public string AttachmentUrl { get; set; }
+        public string AttachmentName { get; set; }
+        public bool SendEmail { get; set; } = true;
+    }
+
+    public class JobOfferDetailDto
+    {
+        public int Id { get; set; }
+        public int ApplicationId { get; set; }
+        public string SalaryText { get; set; }
+        public string SalaryType { get; set; }
+        public int WorkingDaysPerWeek { get; set; }
+        public string WorkingHours { get; set; }
+        public string WorkMode { get; set; }
+        public string WorkModeLabel { get; set; }
+        public string WorkLocation { get; set; }
+        public string Department { get; set; }
+        public string EmploymentType { get; set; }
+        public string EmploymentTypeLabel { get; set; }
+        public string ProbationDuration { get; set; }
+        public string ContractDuration { get; set; }
+        public string ReportingManager { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime? ExpiresAt { get; set; }
+        public string Benefits { get; set; }
+        public string AdditionalNote { get; set; }
+        public string AttachmentUrl { get; set; }
+        public string AttachmentName { get; set; }
+        public string Status { get; set; }
+        public string CandidateResponseNote { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? RespondedAt { get; set; }
+    }
+
     public class ServiceResultDto
     {
         public bool Success { get; set; }

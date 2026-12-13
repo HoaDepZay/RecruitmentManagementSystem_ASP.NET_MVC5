@@ -9,8 +9,6 @@ using RMS.Web.Helpers;
 using RMS.Web.Security;
 using RMS.BLL.DTOs;
 using RMS.BLL.Services;
-using RMS.Web.Helpers;
-using RMS.Web.Security;
 
 namespace RMS.Web.Areas.Admin.Controllers
 {
@@ -35,22 +33,50 @@ namespace RMS.Web.Areas.Admin.Controllers
         public ActionResult Index(string status = "PENDING", string targetType = "ALL", bool highRiskOnly = false, string q = "", int page = 1)
         {
             var allTargets = _trustSafetyService.GetGroupedReportTargets("ALL", "ALL", false, "");
+            var penalizedTargets = _trustSafetyService.GetPenalizedTargets(targetType, q);
+            var appeals = _trustSafetyService.GetPenaltyAppeals("ALL");
+
             ViewBag.PendingTargetsCount = allTargets.Count(t => t.AggregateStatus == "PENDING" || t.AggregateStatus == "UNDER_REVIEW");
             ViewBag.UnderReviewCount = allTargets.Count(t => t.AggregateStatus == "UNDER_REVIEW");
             ViewBag.ResolvedTargetsCount = allTargets.Count(t => t.AggregateStatus == "RESOLVED");
             ViewBag.DismissedTargetsCount = allTargets.Count(t => t.AggregateStatus == "DISMISSED");
             ViewBag.AllTargetsCount = allTargets.Count;
+            ViewBag.PenalizedCount = _trustSafetyService.GetPenalizedTargets("ALL", "").Count;
+            ViewBag.PendingAppealsCount = appeals.Count(a => a.Status == "PENDING");
 
-            var filtered = _trustSafetyService.GetGroupedReportTargets(status, targetType, highRiskOnly, q);
-            var (paged, pagination) = PaginationHelper.Paginate(filtered, page, 12, "indigo");
-
-            ViewBag.Pagination = pagination;
-            ViewBag.CurrentStatus = (status ?? "PENDING").ToUpperInvariant();
+            var normStatus = (status ?? "PENDING").Trim().ToUpperInvariant();
+            ViewBag.CurrentStatus = normStatus;
             ViewBag.CurrentTargetType = (targetType ?? "ALL").ToUpperInvariant();
             ViewBag.HighRiskOnly = highRiskOnly;
             ViewBag.SearchQuery = q;
 
+            if (normStatus == "PENALIZED")
+            {
+                ViewBag.PenalizedTargets = penalizedTargets;
+                return View(new System.Collections.Generic.List<GroupedReportTargetDto>());
+            }
+
+            if (normStatus == "APPEALS")
+            {
+                ViewBag.Appeals = appeals;
+                return View(new System.Collections.Generic.List<GroupedReportTargetDto>());
+            }
+
+            var filtered = _trustSafetyService.GetGroupedReportTargets(status, targetType, highRiskOnly, q);
+            var (paged, pagination) = PaginationHelper.Paginate(filtered, page, 12, "indigo");
+            ViewBag.Pagination = pagination;
+
             return View(paged);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequirePermission("REPORT.RESOLVE")]
+        public async Task<ActionResult> ReviewAppeal(int appealId, bool approve, string adminNote)
+        {
+            var (success, message) = await _trustSafetyService.ReviewPenaltyAppealAsync(appealId, GetAdminUserId(), approve, adminNote);
+            TempData[success ? "Success" : "Error"] = message;
+            return RedirectToAction(nameof(Index), new { status = "APPEALS" });
         }
 
         [HttpGet]

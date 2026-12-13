@@ -13,7 +13,6 @@ using RMS.BLL.Services;
 using RMS.Core.Entities;
 using RMS.Core.Interfaces;
 using RMS.Web.Areas.Employer.ViewModels;
-using RMS.Web.Helpers;
 
 namespace RMS.Web.Areas.Employer.Controllers
 {
@@ -30,6 +29,7 @@ namespace RMS.Web.Areas.Employer.Controllers
         }
 
         [HttpGet]
+        [OutputCache(NoStore = true, Duration = 0, VaryByParam = "*")]
         public async Task<ActionResult> Index(int? jobId = null, string status = null, int page = 1)
         {
             var (userId, companyId, currentRole) = GetUserCompanyContext();
@@ -70,6 +70,8 @@ namespace RMS.Web.Areas.Employer.Controllers
             ViewBag.PendingCount = applications.Count(a => a.Status == "PENDING");
             ViewBag.ViewedCount = applications.Count(a => a.Status == "VIEWED");
             ViewBag.InterviewCount = applications.Count(a => a.Status == "INTERVIEW");
+            ViewBag.OfferedCount = applications.Count(a => a.Status == "OFFERED");
+            ViewBag.HiredCount = applications.Count(a => a.Status == "HIRED");
             ViewBag.RejectedCount = applications.Count(a => a.Status == "REJECTED");
 
             var (pagedApplications, pagination) = PaginationHelper.Paginate(applications, page, 12, "blue");
@@ -133,6 +135,8 @@ namespace RMS.Web.Areas.Employer.Controllers
                 JobId = application.JobId,
                 JobTitle = job?.Title ?? "Tin tuyển dụng",
                 ApplicationStatus = application.Status,
+                InterviewTime = _applicationService.GetApplicationInterviewTime(application.Id),
+                LatestOffer = await _applicationService.GetLatestOfferForApplicationAsync(application.Id),
                 AppliedAt = application.AppliedAt,
                 CoverLetter = application.CoverLetter,
                 EmployerNote = application.EmployerNote,
@@ -178,6 +182,44 @@ namespace RMS.Web.Areas.Employer.Controllers
             if (result.Success) TempData["Success"] = result.Message;
             else TempData["Error"] = result.Message;
 
+            return RedirectToAction(nameof(CandidateDetail), new { id = dto.ApplicationId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SendOffer(SendOfferDto dto, HttpPostedFileBase attachmentFile)
+        {
+            var (userId, companyId, _) = GetUserCompanyContext();
+            if (dto == null || dto.ApplicationId <= 0)
+            {
+                TempData["Error"] = "Dữ liệu Offer không hợp lệ.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (attachmentFile != null && attachmentFile.ContentLength > 0)
+            {
+                var ext = (System.IO.Path.GetExtension(attachmentFile.FileName) ?? "").ToLowerInvariant();
+                if (ext != ".pdf" && ext != ".doc" && ext != ".docx")
+                {
+                    TempData["Error"] = "Tệp đính kèm Offer chỉ hỗ trợ định dạng .pdf, .doc hoặc .docx.";
+                    return RedirectToAction(nameof(CandidateDetail), new { id = dto.ApplicationId });
+                }
+                if (attachmentFile.ContentLength > 10 * 1024 * 1024)
+                {
+                    TempData["Error"] = "Kích thước tệp đính kèm không được vượt quá 10MB.";
+                    return RedirectToAction(nameof(CandidateDetail), new { id = dto.ApplicationId });
+                }
+
+                var storage = DependencyResolver.Current.GetService<IStorageService>();
+                if (storage != null)
+                {
+                    dto.AttachmentUrl = await storage.UploadFileAsync(attachmentFile.InputStream, attachmentFile.FileName, attachmentFile.ContentType, "offers");
+                    dto.AttachmentName = System.IO.Path.GetFileName(attachmentFile.FileName);
+                }
+            }
+
+            var result = await _applicationService.SendStructuredOfferAsync(dto, companyId, userId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(CandidateDetail), new { id = dto.ApplicationId });
         }
 

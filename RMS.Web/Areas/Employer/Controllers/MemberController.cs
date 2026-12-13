@@ -10,7 +10,6 @@ using RMS.Web.Security;
 using RMS.BLL.DTOs;
 using RMS.BLL.Services;
 using RMS.Core.Interfaces;
-using RMS.Web.Helpers;
 
 namespace RMS.Web.Areas.Employer.Controllers
 {
@@ -57,13 +56,20 @@ namespace RMS.Web.Areas.Employer.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Invite(InviteMemberDto dto)
+        public async Task<ActionResult> Invite(InviteMemberDto dto, System.Collections.Generic.List<string> groupKeys, System.Collections.Generic.List<string> permissionKeys)
         {
             var (userId, companyId, _) = GetUserCompanyContext();
             if (companyId == 0)
             {
                 TempData["Error"] = "Không tìm thấy thông tin công ty.";
                 return RedirectToAction(nameof(Index));
+            }
+
+            var expanded = EmployerPermissionCatalog.Expand(groupKeys, permissionKeys);
+            if (expanded.Any())
+            {
+                dto.Permissions = expanded;
+                dto.CompanyRole = EmployerPermissionCatalog.InferRole(expanded);
             }
 
             if (!ModelState.IsValid)
@@ -110,6 +116,22 @@ namespace RMS.Web.Areas.Employer.Controllers
                 TempData["Error"] = result.Message;
             }
 
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> UpdatePermissions(int memberUserId, System.Collections.Generic.List<string> groupKeys, System.Collections.Generic.List<string> permissionKeys)
+        {
+            var (userId, companyId, _) = GetUserCompanyContext();
+            if (companyId == 0)
+            {
+                TempData["Error"] = "Không tìm thấy thông tin công ty.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _memberService.UpdateMemberPermissionsAsync(companyId, memberUserId, groupKeys, permissionKeys, userId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(Index));
         }
 

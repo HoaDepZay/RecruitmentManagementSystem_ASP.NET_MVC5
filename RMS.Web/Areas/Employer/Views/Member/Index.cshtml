@@ -25,7 +25,7 @@
     showMatrix: false,
     searchQuery: '',
     roleFilter: 'ALL',
-    selectedUser: { id: 0, name: '', email: '', phone: '', role: 'HR_STAFF', joinedAt: '', isSelf: false },
+    selectedUser: { id: 0, name: '', email: '', phone: '', role: 'HR_STAFF', permissions: [], joinedAt: '', isSelf: false },
     matchesFilter(name, email, role) {
         const q = this.searchQuery.trim().toLowerCase();
         const matchRole = this.roleFilter === 'ALL' || role === this.roleFilter;
@@ -36,8 +36,8 @@
         this.selectedUser = m;
         this.showMemberDetail = true;
     },
-    openEditRole(id, name, email, role) {
-        this.selectedUser = { ...this.selectedUser, id, name, email, role };
+    openEditRole(id, name, email, role, permissions) {
+        this.selectedUser = { ...this.selectedUser, id, name, email, role, permissions: Array.isArray(permissions) ? [...permissions] : [] };
         this.showEditRoleModal = true;
     },
     openDelete(id, name, email) {
@@ -208,7 +208,7 @@
                         @foreach (var member in Model)
                         {
                             var initial = !string.IsNullOrEmpty(member.FullName) ? member.FullName.Substring(0, 1).ToUpper() : "U";
-                            <tr @@click='openMemberDetail(@System.Text.Json.JsonSerializer.Serialize(new { id = member.UserId, name = member.FullName, email = member.Email, phone = member.Phone ?? "", role = member.CompanyRole, joinedAt = member.JoinedAt.ToString("dd/MM/yyyy HH:mm"), isSelf = member.IsSelf }))'
+                            <tr @@click='openMemberDetail(@System.Text.Json.JsonSerializer.Serialize(new { id = member.UserId, name = member.FullName, email = member.Email, phone = member.Phone ?? "", role = member.CompanyRole, permissions = member.Permissions, joinedAt = member.JoinedAt.ToString("dd/MM/yyyy HH:mm"), isSelf = member.IsSelf }))'
                                 class="cursor-pointer hover:bg-blue-50/40 transition-colors group"
                                 x-show="matchesFilter(@System.Text.Json.JsonSerializer.Serialize(member.FullName), @System.Text.Json.JsonSerializer.Serialize(member.Email), '@member.CompanyRole')">
                                 <td class="py-4 px-6">
@@ -340,7 +340,7 @@
                 {
                     <button type="button" @@click="showMemberDetail = false; showEditRoleModal = true"
                             class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200">
-                        Phân vai trò
+                        Phân quyền chi tiết
                     </button>
                     <template x-if="!selectedUser.isSelf">
                         <button type="button" @@click="showMemberDetail = false; showDeleteModal = true"

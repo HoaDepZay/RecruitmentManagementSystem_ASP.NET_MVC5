@@ -138,12 +138,16 @@ default: jobTypeDisplay = job.JobType ?? "Toàn thời gian"; break;
                         {
                             var badgeColor = string.Empty;
 switch (job.ApplicationStatus) { case "INTERVIEW": badgeColor = "bg-emerald-100 text-emerald-800 border-emerald-300"; break;
+case "OFFERED": badgeColor = "bg-sky-100 text-sky-800 border-sky-300"; break;
+case "HIRED": badgeColor = "bg-teal-100 text-teal-800 border-teal-300"; break;
 case "REJECTED": badgeColor = "bg-rose-100 text-rose-700 border-rose-300"; break;
 case "VIEWED": badgeColor = "bg-amber-100 text-amber-800 border-amber-300"; break;
 default: badgeColor = "bg-emerald-50 text-[#009643] border-emerald-200"; break;
  }
                             var statusText = string.Empty;
 switch (job.ApplicationStatus) { case "INTERVIEW": statusText = "Đã mời phỏng vấn"; break;
+case "OFFERED": statusText = "Đã nhận Offer"; break;
+case "HIRED": statusText = "Đã nhận việc"; break;
 case "REJECTED": statusText = "Chưa phù hợp"; break;
 case "VIEWED": statusText = "NTD đã xem CV"; break;
 default: statusText = "Đã ứng tuyển"; break;

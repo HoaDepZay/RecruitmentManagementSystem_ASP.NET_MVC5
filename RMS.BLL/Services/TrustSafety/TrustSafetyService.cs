@@ -35,6 +35,14 @@ namespace RMS.BLL.Services
         (bool Success, string Message) AddBlacklist(string entityType, string entityValue, string reason, int adminUserId);
         (bool Success, string Message) ToggleBlacklist(int id);
         bool IsBlacklisted(string? taxCode, string? email, out string matchedReason);
+
+        // Penalty History & Appeals (Employer + Admin Management)
+        List<CompanyPenaltyItemDto> GetCompanyPenalties(int companyId);
+        List<PenaltyAppealDto> GetCompanyAppeals(int companyId);
+        Task<(bool Success, string Message)> SubmitPenaltyAppealAsync(int companyId, int userId, string targetType, int targetId, string reason, string? evidenceNote);
+        List<PenalizedTargetDto> GetPenalizedTargets(string targetType = "ALL", string q = "");
+        List<PenaltyAppealDto> GetPenaltyAppeals(string status = "PENDING");
+        Task<(bool Success, string Message)> ReviewPenaltyAppealAsync(int appealId, int adminUserId, bool approve, string? adminNote);
     }
 
     public class TrustSafetyService : ITrustSafetyService
@@ -613,6 +621,8 @@ namespace RMS.BLL.Services
         {
             var job = _unitOfWork.Jobs.GetById(jobId);
             if (job == null) return (false, "Không tìm thấy tin tuyển dụng.");
+            if (string.Equals(job.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase))
+                return (false, "Tin tuyển dụng này đã bị khóa trước đó rồi.");
 
             var note = string.IsNullOrWhiteSpace(adminNote) ? "Đã xác minh vi phạm quy chế sàn và khóa bài đăng tuyển dụng." : adminNote.Trim();
             job.Status = "BLOCKED";
@@ -683,6 +693,8 @@ namespace RMS.BLL.Services
         {
             var company = _unitOfWork.Companies.GetById(companyId);
             if (company == null) return (false, "Không tìm thấy doanh nghiệp.");
+            if (string.Equals(company.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase))
+                return (false, "Doanh nghiệp này đã bị khóa trước đó rồi.");
 
             var note = string.IsNullOrWhiteSpace(adminNote)
                 ? "Doanh nghiệp vi phạm nghiêm trọng (lừa đảo / đa cấp / thu phí trái phép). Đã khóa toàn bộ hệ thống và đưa vào Blacklist."
@@ -1088,19 +1100,366 @@ namespace RMS.BLL.Services
 
             if (!string.IsNullOrWhiteSpace(email) && email.Contains('@'))
             {
-                var domain = email.Split('@').Last().Trim().ToLowerInvariant();
-                if (!PublicEmailDomains.Contains(domain))
+                var normEmail = email.Trim().ToLowerInvariant();
+                var domain = normEmail.Split('@').Last().Trim().ToLowerInvariant();
+                var hit = active.FirstOrDefault(b =>
                 {
-                    var hit = active.FirstOrDefault(b => b.EntityType == "EMAIL_DOMAIN" && b.EntityValue.Trim().ToLowerInvariant() == domain);
-                    if (hit != null)
-                    {
-                        matchedReason = $"Tên miền email '{domain}' đã bị đưa vào danh sách đen (Blacklist) trên hệ thống.";
-                        return true;
-                    }
+                    if (string.IsNullOrWhiteSpace(b.EntityValue)) return false;
+                    var val = b.EntityValue.Trim().ToLowerInvariant();
+                    if (b.EntityType == "EMAIL" || (b.EntityType == "EMAIL_DOMAIN" && val.Contains("@")))
+                        return val == normEmail;
+                    if (b.EntityType == "EMAIL_DOMAIN")
+                        return !PublicEmailDomains.Contains(domain) && val == domain;
+                    return false;
+                });
+                if (hit != null)
+                {
+                    matchedReason = $"Email hoặc tên miền '{domain}' đã bị đưa vào danh sách đen (Blacklist) trên hệ thống.";
+                    return true;
                 }
             }
 
             return false;
+        }
+
+        public List<CompanyPenaltyItemDto> GetCompanyPenalties(int companyId)
+        {
+            var company = _unitOfWork.Companies.GetById(companyId);
+            if (company == null) return new List<CompanyPenaltyItemDto>();
+
+            var jobs = _unitOfWork.Jobs.GetAll()
+                .Where(j => j.CompanyId == companyId && !j.IsDeleted)
+                .ToDictionary(j => j.Id);
+            var jobIds = jobs.Keys.ToHashSet();
+
+            var penalizedReports = _unitOfWork.JobReports.GetAll()
+                .Where(r => r.Status == "RESOLVED"
+                            && (r.ActionTaken == "BLOCK_JOB" || r.ActionTaken == "BLOCK_COMPANY_CASCADE")
+                            && (r.CompanyId == companyId || (r.JobId.HasValue && jobIds.Contains(r.JobId.Value))))
+                .OrderByDescending(r => r.ResolvedAt ?? r.CreatedAt)
+                .ToList();
+
+            var appeals = _unitOfWork.PenaltyAppeals.GetAll()
+                .Where(a => a.CompanyId == companyId)
+                .OrderByDescending(a => a.CreatedAt)
+                .ToList();
+
+            var result = new List<CompanyPenaltyItemDto>();
+
+            // Blocked/penalized company entry
+            var compReports = penalizedReports.Where(r => (r.TargetType ?? "").ToUpperInvariant() == "COMPANY" || r.ActionTaken == "BLOCK_COMPANY_CASCADE").ToList();
+            if (string.Equals(company.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase) || compReports.Any())
+            {
+                var latest = compReports.FirstOrDefault();
+                var latestAppeal = appeals.FirstOrDefault(a => a.TargetType == "COMPANY" && a.TargetId == companyId);
+                result.Add(new CompanyPenaltyItemDto
+                {
+                    TargetType = "COMPANY",
+                    TargetId = companyId,
+                    TargetTitle = company.CompanyName,
+                    TargetStatus = company.Status ?? "ACTIVE",
+                    ActionTaken = latest?.ActionTaken ?? "BLOCK_COMPANY_CASCADE",
+                    AdminNote = latest?.AdminNote ?? "Doanh nghiệp bị khóa do vi phạm quy chế sàn.",
+                    PenalizedAt = latest?.ResolvedAt ?? company.UpdatedAt,
+                    ReportCount = compReports.Count,
+                    LatestReasonLabel = latest != null ? GetReasonLabel(latest.Reason) : "Vi phạm quy chế sàn",
+                    HasPendingAppeal = appeals.Any(a => a.TargetType == "COMPANY" && a.TargetId == companyId && a.Status == "PENDING"),
+                    LatestAppealStatus = latestAppeal?.Status,
+                    LatestAppealAdminNote = latestAppeal?.AdminNote
+                });
+            }
+
+            // Blocked/penalized jobs
+            var jobGroups = penalizedReports
+                .Where(r => r.JobId.HasValue && r.ActionTaken == "BLOCK_JOB")
+                .GroupBy(r => r.JobId!.Value);
+
+            var seenJobIds = new HashSet<int>();
+            foreach (var grp in jobGroups)
+            {
+                seenJobIds.Add(grp.Key);
+                jobs.TryGetValue(grp.Key, out var j);
+                var latest = grp.OrderByDescending(r => r.ResolvedAt ?? r.CreatedAt).First();
+                var latestAppeal = appeals.FirstOrDefault(a => a.TargetType == "JOB" && a.TargetId == grp.Key);
+                result.Add(new CompanyPenaltyItemDto
+                {
+                    TargetType = "JOB",
+                    TargetId = grp.Key,
+                    TargetTitle = j?.Title ?? $"Tin tuyển dụng #{grp.Key}",
+                    TargetStatus = j?.Status ?? "BLOCKED",
+                    ActionTaken = latest.ActionTaken ?? "BLOCK_JOB",
+                    AdminNote = latest.AdminNote ?? "Tin tuyển dụng bị khóa do vi phạm.",
+                    PenalizedAt = latest.ResolvedAt ?? latest.CreatedAt,
+                    ReportCount = grp.Count(),
+                    LatestReasonLabel = GetReasonLabel(latest.Reason),
+                    HasPendingAppeal = appeals.Any(a => a.TargetType == "JOB" && a.TargetId == grp.Key && a.Status == "PENDING"),
+                    LatestAppealStatus = latestAppeal?.Status,
+                    LatestAppealAdminNote = latestAppeal?.AdminNote
+                });
+            }
+
+            // Include any blocked jobs that might have been blocked directly without JobReport
+            foreach (var j in jobs.Values.Where(x => string.Equals(x.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase) && !seenJobIds.Contains(x.Id)))
+            {
+                var latestAppeal = appeals.FirstOrDefault(a => a.TargetType == "JOB" && a.TargetId == j.Id);
+                result.Add(new CompanyPenaltyItemDto
+                {
+                    TargetType = "JOB",
+                    TargetId = j.Id,
+                    TargetTitle = j.Title,
+                    TargetStatus = j.Status,
+                    ActionTaken = "BLOCK_JOB",
+                    AdminNote = "Tin tuyển dụng đang bị khóa bởi Quản trị viên.",
+                    PenalizedAt = j.UpdatedAt,
+                    ReportCount = 0,
+                    LatestReasonLabel = "Vi phạm quy chế",
+                    HasPendingAppeal = appeals.Any(a => a.TargetType == "JOB" && a.TargetId == j.Id && a.Status == "PENDING"),
+                    LatestAppealStatus = latestAppeal?.Status,
+                    LatestAppealAdminNote = latestAppeal?.AdminNote
+                });
+            }
+
+            return result.OrderByDescending(x => x.PenalizedAt).ToList();
+        }
+
+        public List<PenaltyAppealDto> GetCompanyAppeals(int companyId)
+        {
+            var company = _unitOfWork.Companies.GetById(companyId);
+            var jobs = _unitOfWork.Jobs.GetAll().Where(j => j.CompanyId == companyId).ToDictionary(j => j.Id, j => j.Title);
+            var users = _unitOfWork.Users.GetAll().ToDictionary(u => u.Id, u => u.Email);
+
+            return _unitOfWork.PenaltyAppeals.GetAll()
+                .Where(a => a.CompanyId == companyId)
+                .OrderByDescending(a => a.CreatedAt)
+                .ToList()
+                .Select(a => new PenaltyAppealDto
+                {
+                    Id = a.Id,
+                    CompanyId = a.CompanyId,
+                    CompanyName = company?.CompanyName ?? $"Doanh nghiệp #{a.CompanyId}",
+                    TargetType = a.TargetType,
+                    TargetId = a.TargetId,
+                    TargetTitle = a.TargetType == "COMPANY"
+                        ? (company?.CompanyName ?? $"Doanh nghiệp #{a.TargetId}")
+                        : (jobs.TryGetValue(a.TargetId, out var jt) ? jt : $"Tin #{a.TargetId}"),
+                    SubmittedByName = users.TryGetValue(a.SubmittedByUserId, out var ue) ? ue : "Thành viên NTD",
+                    Reason = a.Reason,
+                    EvidenceNote = a.EvidenceNote,
+                    Status = a.Status,
+                    AdminNote = a.AdminNote,
+                    CreatedAt = a.CreatedAt,
+                    ReviewedAt = a.ReviewedAt
+                }).ToList();
+        }
+
+        public Task<(bool Success, string Message)> SubmitPenaltyAppealAsync(int companyId, int userId, string targetType, int targetId, string reason, string? evidenceNote)
+        {
+            var normType = (targetType ?? "JOB").Trim().ToUpperInvariant();
+            if (normType != "JOB" && normType != "COMPANY")
+                return Task.FromResult((false, "Loại đối tượng kháng cáo không hợp lệ."));
+
+            if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 10)
+                return Task.FromResult((false, "Vui lòng nhập lý do kháng cáo chi tiết (tối thiểu 10 ký tự)."));
+
+            if (normType == "COMPANY" && targetId != companyId)
+                return Task.FromResult((false, "Bạn không có quyền kháng cáo cho doanh nghiệp khác."));
+
+            if (normType == "JOB")
+            {
+                var job = _unitOfWork.Jobs.GetById(targetId);
+                if (job == null || job.CompanyId != companyId)
+                    return Task.FromResult((false, "Không tìm thấy tin tuyển dụng thuộc doanh nghiệp của bạn."));
+            }
+
+            var hasPending = _unitOfWork.PenaltyAppeals.GetAll()
+                .Any(a => a.CompanyId == companyId && a.TargetType == normType && a.TargetId == targetId && a.Status == "PENDING");
+            if (hasPending)
+                return Task.FromResult((false, "Bạn đã gửi kháng cáo cho đối tượng này và đang chờ Admin xem xét."));
+
+            var appeal = new PenaltyAppeal
+            {
+                CompanyId = companyId,
+                TargetType = normType,
+                TargetId = targetId,
+                SubmittedByUserId = userId,
+                Reason = reason.Trim(),
+                EvidenceNote = string.IsNullOrWhiteSpace(evidenceNote) ? null : evidenceNote.Trim(),
+                Status = "PENDING",
+                CreatedAt = DateTime.Now
+            };
+            _unitOfWork.PenaltyAppeals.Add(appeal);
+            _unitOfWork.Complete();
+
+            return Task.FromResult((true, "Đã gửi đơn kháng cáo thành công. Đội ngũ Trust & Safety sẽ xem xét và phản hồi sớm."));
+        }
+
+        public List<PenalizedTargetDto> GetPenalizedTargets(string targetType = "ALL", string q = "")
+        {
+            var normType = (targetType ?? "ALL").Trim().ToUpperInvariant();
+            var keyword = (q ?? "").Trim().ToLowerInvariant();
+            var companies = _unitOfWork.Companies.GetAll().Where(c => !c.IsDeleted).ToDictionary(c => c.Id);
+            var reports = _unitOfWork.JobReports.GetAll()
+                .Where(r => r.Status == "RESOLVED" && (r.ActionTaken == "BLOCK_JOB" || r.ActionTaken == "BLOCK_COMPANY_CASCADE"))
+                .ToList();
+
+            var list = new List<PenalizedTargetDto>();
+
+            if (normType == "ALL" || normType == "COMPANY")
+            {
+                foreach (var c in companies.Values.Where(c => string.Equals(c.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var compReps = reports.Where(r => r.CompanyId == c.Id && r.ActionTaken == "BLOCK_COMPANY_CASCADE").OrderByDescending(r => r.ResolvedAt ?? r.CreatedAt).ToList();
+                    var latest = compReps.FirstOrDefault();
+                    list.Add(new PenalizedTargetDto
+                    {
+                        TargetType = "COMPANY",
+                        TargetId = c.Id,
+                        TargetTitle = c.CompanyName,
+                        CompanyId = c.Id,
+                        CompanyName = c.CompanyName,
+                        CompanyTaxCode = c.TaxCode,
+                        Status = c.Status,
+                        LatestAdminNote = latest?.AdminNote,
+                        ActionTaken = latest?.ActionTaken ?? "BLOCK_COMPANY_CASCADE",
+                        ResolvedReportCount = compReps.Count,
+                        UpdatedAt = latest?.ResolvedAt ?? c.UpdatedAt
+                    });
+                }
+            }
+
+            if (normType == "ALL" || normType == "JOB")
+            {
+                var blockedJobs = _unitOfWork.Jobs.GetAll()
+                    .Where(j => !j.IsDeleted && string.Equals(j.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                foreach (var j in blockedJobs)
+                {
+                    companies.TryGetValue(j.CompanyId, out var comp);
+                    var jobReps = reports.Where(r => r.JobId == j.Id).OrderByDescending(r => r.ResolvedAt ?? r.CreatedAt).ToList();
+                    var latest = jobReps.FirstOrDefault();
+                    list.Add(new PenalizedTargetDto
+                    {
+                        TargetType = "JOB",
+                        TargetId = j.Id,
+                        TargetTitle = j.Title,
+                        CompanyId = j.CompanyId,
+                        CompanyName = comp?.CompanyName ?? "N/A",
+                        CompanyTaxCode = comp?.TaxCode,
+                        Status = j.Status,
+                        LatestAdminNote = latest?.AdminNote,
+                        ActionTaken = latest?.ActionTaken ?? "BLOCK_JOB",
+                        ResolvedReportCount = jobReps.Count,
+                        UpdatedAt = latest?.ResolvedAt ?? j.UpdatedAt
+                    });
+                }
+            }
+
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                list = list.Where(x =>
+                    (x.TargetTitle ?? "").ToLowerInvariant().Contains(keyword)
+                    || (x.CompanyName ?? "").ToLowerInvariant().Contains(keyword)
+                    || (x.CompanyTaxCode ?? "").ToLowerInvariant().Contains(keyword)).ToList();
+            }
+
+            return list.OrderByDescending(x => x.UpdatedAt).ToList();
+        }
+
+        public List<PenaltyAppealDto> GetPenaltyAppeals(string status = "PENDING")
+        {
+            var normStatus = (status ?? "PENDING").Trim().ToUpperInvariant();
+            var companies = _unitOfWork.Companies.GetAll().ToDictionary(c => c.Id, c => c.CompanyName);
+            var jobs = _unitOfWork.Jobs.GetAll().ToDictionary(j => j.Id, j => j.Title);
+            var users = _unitOfWork.Users.GetAll().ToDictionary(u => u.Id, u => u.Email);
+
+            var query = _unitOfWork.PenaltyAppeals.GetAll().ToList();
+            if (normStatus != "ALL")
+            {
+                query = query.Where(a => string.Equals(a.Status, normStatus, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
+            return query.OrderByDescending(a => a.CreatedAt).Select(a => new PenaltyAppealDto
+            {
+                Id = a.Id,
+                CompanyId = a.CompanyId,
+                CompanyName = companies.TryGetValue(a.CompanyId, out var cn) ? cn : $"Doanh nghiệp #{a.CompanyId}",
+                TargetType = a.TargetType,
+                TargetId = a.TargetId,
+                TargetTitle = a.TargetType == "COMPANY"
+                    ? (companies.TryGetValue(a.TargetId, out var cn2) ? cn2 : $"Doanh nghiệp #{a.TargetId}")
+                    : (jobs.TryGetValue(a.TargetId, out var jt) ? jt : $"Tin #{a.TargetId}"),
+                SubmittedByName = users.TryGetValue(a.SubmittedByUserId, out var ue) ? ue : "Thành viên NTD",
+                Reason = a.Reason,
+                EvidenceNote = a.EvidenceNote,
+                Status = a.Status,
+                AdminNote = a.AdminNote,
+                CreatedAt = a.CreatedAt,
+                ReviewedAt = a.ReviewedAt
+            }).ToList();
+        }
+
+        public Task<(bool Success, string Message)> ReviewPenaltyAppealAsync(int appealId, int adminUserId, bool approve, string? adminNote)
+        {
+            var appeal = _unitOfWork.PenaltyAppeals.GetById(appealId);
+            if (appeal == null) return Task.FromResult((false, "Không tìm thấy đơn kháng cáo."));
+            if (appeal.Status != "PENDING") return Task.FromResult((false, "Đơn kháng cáo này đã được xử lý trước đó."));
+
+            var note = string.IsNullOrWhiteSpace(adminNote)
+                ? (approve ? "Chấp nhận kháng cáo và khôi phục trạng thái hoạt động." : "Kháng cáo chưa đủ căn cứ để gỡ án phạt.")
+                : adminNote.Trim();
+
+            appeal.Status = approve ? "APPROVED" : "REJECTED";
+            appeal.AdminNote = note;
+            appeal.ReviewedByUserId = adminUserId;
+            appeal.ReviewedAt = DateTime.Now;
+            _unitOfWork.PenaltyAppeals.Update(appeal);
+
+            if (approve)
+            {
+                if (appeal.TargetType == "JOB")
+                {
+                    var job = _unitOfWork.Jobs.GetById(appeal.TargetId);
+                    if (job != null && !job.IsDeleted)
+                    {
+                        job.Status = "PUBLISHED";
+                        job.UpdatedAt = DateTime.Now;
+                        _unitOfWork.Jobs.Update(job);
+                    }
+                }
+                else if (appeal.TargetType == "COMPANY")
+                {
+                    var company = _unitOfWork.Companies.GetById(appeal.TargetId);
+                    if (company != null && !company.IsDeleted)
+                    {
+                        company.Status = "APPROVED";
+                        company.UpdatedAt = DateTime.Now;
+                        _unitOfWork.Companies.Update(company);
+                    }
+                    // Deactivate auto-created blacklist items from this company
+                    foreach (var bl in _unitOfWork.EntityBlacklists.GetAll().Where(b => b.SourceCompanyId == appeal.CompanyId && b.IsActive).ToList())
+                    {
+                        bl.IsActive = false;
+                        _unitOfWork.EntityBlacklists.Update(bl);
+                    }
+                }
+            }
+
+            // Notify employer members
+            foreach (var m in _unitOfWork.CompanyMembers.GetAll().Where(m => m.CompanyId == appeal.CompanyId).ToList())
+            {
+                _unitOfWork.Notifications.Add(new Notification
+                {
+                    UserId = m.UserId,
+                    Title = approve ? "Kháng cáo được chấp nhận - Đã khôi phục!" : "Kết quả xem xét kháng cáo",
+                    Content = $"Đơn kháng cáo cho {(appeal.TargetType == "COMPANY" ? "Doanh nghiệp" : $"Tin #{appeal.TargetId}")} đã được {(approve ? "CHẤP NHẬN" : "TỪ CHỐI")}. Phản hồi từ Admin: {note}",
+                    CreatedAt = DateTime.Now,
+                    IsRead = false
+                });
+            }
+
+            _unitOfWork.Complete();
+            return Task.FromResult((true, approve ? "Đã chấp nhận kháng cáo và khôi phục đối tượng." : "Đã từ chối đơn kháng cáo."));
         }
     }
 }

@@ -60,6 +60,7 @@ namespace RMS.BLL.Services
                     FullName = !string.IsNullOrWhiteSpace(profile?.FullName) ? profile.FullName : user.Email.Split('@')[0],
                     Phone = profile?.Phone ?? string.Empty,
                     CompanyRole = m.CompanyRole,
+                    Permissions = EmployerPermissionCatalog.ResolvePermissions(m.CompanyRole, m.PermissionsJson),
                     JoinedAt = m.JoinedAt,
                     IsSelf = m.UserId == currentUserId,
                     IsOwner = m.UserId == firstAdminId
@@ -92,6 +93,10 @@ namespace RMS.BLL.Services
             {
                 return new CompanyMemberResultDto { Success = false, Message = "Không tìm thấy thông tin doanh nghiệp." };
             }
+            if (!string.Equals(company.Status, "APPROVED", StringComparison.OrdinalIgnoreCase))
+            {
+                return new CompanyMemberResultDto { Success = false, Message = "Doanh nghiệp chưa được phê duyệt (APPROVED) hoặc đang bị khóa, không thể mời thêm thành viên." };
+            }
 
             // Validate requester permissions
             var requesterMembership = _unitOfWork.CompanyMembers.GetAll()
@@ -102,28 +107,38 @@ namespace RMS.BLL.Services
                 return new CompanyMemberResultDto { Success = false, Message = "Bạn không thuộc tổ chức doanh nghiệp này." };
             }
 
+            var requesterPerms = EmployerPermissionCatalog.ResolvePermissions(requesterMembership.CompanyRole, requesterMembership.PermissionsJson);
+            bool canManageMembers = requesterMembership.CompanyRole == "ADMIN" || requesterPerms.Contains("EMP_MEMBER.MANAGE");
+
             var normalizedRole = (dto.CompanyRole ?? "HR_STAFF").Trim().ToUpper();
             if (normalizedRole != "ADMIN" && normalizedRole != "HR_MANAGER" && normalizedRole != "HR_STAFF")
             {
                 return new CompanyMemberResultDto { Success = false, Message = "Vai trò được chọn không hợp lệ." };
             }
 
-            // Role checking: HR_MANAGER can only invite HR_STAFF
-            if (requesterMembership.CompanyRole == "HR_MANAGER" && normalizedRole != "HR_STAFF")
+            // Role & permission escalation checking: non-ADMIN without EMP_MEMBER.MANAGE can only invite HR_STAFF
+            if (!canManageMembers)
             {
-                return new CompanyMemberResultDto
+                if (requesterMembership.CompanyRole != "HR_MANAGER")
                 {
-                    Success = false,
-                    Message = "Trưởng nhóm tuyển dụng (HR Manager) chỉ được phép mời nhân sự vai trò Chuyên viên tuyển dụng (HR Staff)."
-                };
-            }
-            else if (requesterMembership.CompanyRole != "ADMIN" && requesterMembership.CompanyRole != "HR_MANAGER")
-            {
-                return new CompanyMemberResultDto
+                    return new CompanyMemberResultDto { Success = false, Message = "Bạn không có quyền mời thêm thành viên vào công ty." };
+                }
+                if (normalizedRole != "HR_STAFF")
                 {
-                    Success = false,
-                    Message = "Bạn không có quyền mời thêm thành viên vào công ty."
-                };
+                    return new CompanyMemberResultDto
+                    {
+                        Success = false,
+                        Message = "Trưởng nhóm tuyển dụng (HR Manager) chỉ được phép mời nhân sự vai trò Chuyên viên tuyển dụng (HR Staff)."
+                    };
+                }
+                if (dto.Permissions != null && dto.Permissions.Any(p => !EmployerPermissionCatalog.RolePresets["HR_STAFF"].Contains(p, StringComparer.OrdinalIgnoreCase)))
+                {
+                    return new CompanyMemberResultDto
+                    {
+                        Success = false,
+                        Message = "Bạn không có quyền cấp các quyền vượt quá phạm vi HR Staff."
+                    };
+                }
             }
 
             var normalizedEmail = dto.Email.Trim().ToLower();
@@ -132,6 +147,10 @@ namespace RMS.BLL.Services
 
             if (existingUser != null)
             {
+                if (!string.Equals(existingUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new CompanyMemberResultDto { Success = false, Message = "Tài khoản này hiện đang bị khóa hoặc chưa kích hoạt, không thể mời vào doanh nghiệp." };
+                }
                 if (string.Equals(existingUser.Role, "ADMIN", StringComparison.OrdinalIgnoreCase))
                 {
                     return new CompanyMemberResultDto { Success = false, Message = "Không thể mời tài khoản Quản trị viên hệ thống (System Admin) làm nhân viên doanh nghiệp." };
@@ -204,11 +223,15 @@ namespace RMS.BLL.Services
                     existingProfile.UpdatedAt = DateTime.Now;
                 }
 
+                var resolvedPerms = (dto.Permissions != null && dto.Permissions.Any())
+                    ? EmployerPermissionCatalog.Expand(null, dto.Permissions)
+                    : EmployerPermissionCatalog.ResolvePermissions(normalizedRole, null);
                 var newMember = new CompanyMember
                 {
                     CompanyId = companyId,
                     UserId = existingUser.Id,
                     CompanyRole = normalizedRole,
+                    PermissionsJson = System.Text.Json.JsonSerializer.Serialize(resolvedPerms),
                     JoinedAt = DateTime.Now
                 };
                 _unitOfWork.CompanyMembers.Add(newMember);
@@ -216,18 +239,21 @@ namespace RMS.BLL.Services
 
                 // Send email notification
                 var roleName = GetRoleDisplayName(normalizedRole);
+                var safeCompany = System.Net.WebUtility.HtmlEncode(company.CompanyName);
+                var safeRoleName = System.Net.WebUtility.HtmlEncode(roleName);
+                var loginUrl = AppConfigHelper.Get("App:BaseUrl", "http://localhost:57791").TrimEnd('/') + "/Auth/Login";
                 var subject = $"[RMS] Bạn đã được thêm vào công ty {company.CompanyName}";
                 var body = $@"
                     <div style='font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
                         <h2 style='color:#2563eb;'>Xin chào,</h2>
-                        <p>Bạn vừa được thêm vào đội ngũ nhân sự của <b>{company.CompanyName}</b> trên hệ thống Recruitment Management System.</p>
+                        <p>Bạn vừa được thêm vào đội ngũ nhân sự của <b>{safeCompany}</b> trên hệ thống NexusTalent.</p>
                         <div style='background-color:#f8fafc;border-left:4px solid #2563eb;padding:16px;margin:20px 0;'>
-                            <p style='margin:4px 0;'><b>Công ty:</b> {company.CompanyName}</p>
-                            <p style='margin:4px 0;'><b>Vai trò được chỉ định:</b> <span style='color:#1d4ed8;font-weight:bold;'>{roleName}</span></p>
-                            <p style='margin:4px 0;'><b>Email đăng nhập:</b> {existingUser.Email}</p>
+                            <p style='margin:4px 0;'><b>Công ty:</b> {safeCompany}</p>
+                            <p style='margin:4px 0;'><b>Vai trò được chỉ định:</b> <span style='color:#1d4ed8;font-weight:bold;'>{safeRoleName}</span></p>
+                            <p style='margin:4px 0;'><b>Email đăng nhập:</b> {System.Net.WebUtility.HtmlEncode(existingUser.Email)}</p>
                         </div>
                         <p>Bạn có thể đăng nhập bằng tài khoản hiện tại để truy cập Cổng quản trị tuyển dụng của công ty.</p>
-                        <p style='margin-top:24px;'><a href='https://localhost:50992/Auth/Login' style='background-color:#2563eb;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;'>Đăng nhập ngay</a></p>
+                        <p style='margin-top:24px;'><a href='{loginUrl}' style='background-color:#2563eb;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;'>Đăng nhập ngay</a></p>
                     </div>";
 
                 try
@@ -247,8 +273,8 @@ namespace RMS.BLL.Services
             }
             else
             {
-                // Create new user account with temporary password
-                var tempPassword = "Rms@" + Guid.NewGuid().ToString("N").Substring(0, 6) + "!";
+                // Create new user account with cryptographically random temporary password
+                var tempPassword = GenerateStrongTempPassword();
                 var newUser = new User
                 {
                     Email = normalizedEmail,
@@ -277,30 +303,38 @@ namespace RMS.BLL.Services
                 };
                 _unitOfWork.Candidates.Add(candidateProfile);
 
+                var resolvedPerms2 = (dto.Permissions != null && dto.Permissions.Any())
+                    ? EmployerPermissionCatalog.Expand(null, dto.Permissions)
+                    : EmployerPermissionCatalog.ResolvePermissions(normalizedRole, null);
                 var newMember = new CompanyMember
                 {
                     CompanyId = companyId,
                     UserId = newUser.Id,
                     CompanyRole = normalizedRole,
+                    PermissionsJson = System.Text.Json.JsonSerializer.Serialize(resolvedPerms2),
                     JoinedAt = DateTime.Now
                 };
                 _unitOfWork.CompanyMembers.Add(newMember);
                 _unitOfWork.Complete();
 
                 var roleName = GetRoleDisplayName(normalizedRole);
+                var safeFullName = System.Net.WebUtility.HtmlEncode(dto.FullName.Trim());
+                var safeCompany = System.Net.WebUtility.HtmlEncode(company.CompanyName);
+                var safeRoleName = System.Net.WebUtility.HtmlEncode(roleName);
+                var loginUrl = AppConfigHelper.Get("App:BaseUrl", "http://localhost:57791").TrimEnd('/') + "/Auth/Login";
                 var subject = $"[RMS] Lời mời tham gia đội ngũ {company.CompanyName}";
                 var body = $@"
                     <div style='font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
                         <h2 style='color:#2563eb;'>Lời mời tham gia doanh nghiệp</h2>
-                        <p>Xin chào <b>{dto.FullName}</b>,</p>
-                        <p>Bạn đã được mời tham gia vào đội ngũ tuyển dụng của <b>{company.CompanyName}</b> với vai trò: <b style='color:#1d4ed8;'>{roleName}</b>.</p>
+                        <p>Xin chào <b>{safeFullName}</b>,</p>
+                        <p>Bạn đã được mời tham gia vào đội ngũ tuyển dụng của <b>{safeCompany}</b> với vai trò: <b style='color:#1d4ed8;'>{safeRoleName}</b>.</p>
                         <p>Hệ thống đã tạo cho bạn một tài khoản đăng nhập với thông tin sau:</p>
                         <div style='background-color:#f1f5f9;border-left:4px solid #3b82f6;padding:16px;margin:20px 0;'>
-                            <p style='margin:4px 0;'><b>Email:</b> {newUser.Email}</p>
+                            <p style='margin:4px 0;'><b>Email:</b> {System.Net.WebUtility.HtmlEncode(newUser.Email)}</p>
                             <p style='margin:4px 0;'><b>Mật khẩu tạm thời:</b> <code style='background:#e2e8f0;padding:2px 8px;border-radius:4px;font-size:15px;color:#1e293b;font-weight:bold;'>{tempPassword}</code></p>
                         </div>
                         <p style='color:#e11d48;font-size:13px;'>* Vì lý do an toàn, vui lòng đăng nhập và đổi mật khẩu mới ngay trong lần truy cập đầu tiên.</p>
-                        <p style='margin-top:24px;'><a href='https://localhost:50992/Auth/Login' style='background-color:#2563eb;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;'>Truy cập hệ thống</a></p>
+                        <p style='margin-top:24px;'><a href='{loginUrl}' style='background-color:#2563eb;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;'>Truy cập hệ thống</a></p>
                     </div>";
 
                 try
@@ -382,6 +416,61 @@ namespace RMS.BLL.Services
             {
                 Success = true,
                 Message = $"Đã cập nhật vai trò thành {GetRoleDisplayName(normalizedRole)} thành công."
+            };
+        }
+
+        public async Task<CompanyMemberResultDto> UpdateMemberPermissionsAsync(int companyId, int memberUserId, List<string> groupKeys, List<string> permissionKeys, int requesterUserId)
+        {
+            var requesterMembership = _unitOfWork.CompanyMembers.GetAll()
+                .FirstOrDefault(m => m.CompanyId == companyId && m.UserId == requesterUserId);
+
+            if (requesterMembership == null || requesterMembership.CompanyRole != "ADMIN")
+            {
+                return new CompanyMemberResultDto { Success = false, Message = "Chỉ Quản trị viên (ADMIN) mới có quyền phân quyền thành viên." };
+            }
+
+            var targetMember = _unitOfWork.CompanyMembers.GetAll()
+                .FirstOrDefault(m => m.CompanyId == companyId && m.UserId == memberUserId);
+            if (targetMember == null)
+            {
+                return new CompanyMemberResultDto { Success = false, Message = "Không tìm thấy thành viên trong công ty." };
+            }
+
+            var expanded = EmployerPermissionCatalog.Expand(groupKeys, permissionKeys);
+            if (!expanded.Any())
+            {
+                return new CompanyMemberResultDto { Success = false, Message = "Vui lòng chọn ít nhất 1 quyền cho thành viên." };
+            }
+
+            var inferredRole = EmployerPermissionCatalog.InferRole(expanded);
+            if (memberUserId == requesterUserId && inferredRole != "ADMIN")
+            {
+                var adminCount = _unitOfWork.CompanyMembers.GetAll().Count(m => m.CompanyId == companyId && m.CompanyRole == "ADMIN");
+                if (adminCount <= 1)
+                {
+                    return new CompanyMemberResultDto { Success = false, Message = "Bạn là Quản trị viên duy nhất, không thể tự thu hồi quyền quản trị của chính mình." };
+                }
+            }
+
+            targetMember.PermissionsJson = System.Text.Json.JsonSerializer.Serialize(expanded);
+            targetMember.CompanyRole = inferredRole;
+            _unitOfWork.CompanyMembers.Update(targetMember);
+            _unitOfWork.Complete();
+
+            if (_notificationService != null && memberUserId != requesterUserId)
+            {
+                var company = _unitOfWork.Companies.GetById(companyId);
+                await _notificationService.CreateUserNotificationAsync(
+                    memberUserId,
+                    "Cập nhật phân quyền công ty",
+                    $"Quyền truy cập của bạn tại {company?.CompanyName ?? "doanh nghiệp"} vừa được cập nhật ({expanded.Count} quyền).",
+                    "/Employer/Member");
+            }
+
+            return new CompanyMemberResultDto
+            {
+                Success = true,
+                Message = $"Đã lưu phân quyền thành công ({expanded.Count} quyền, vai trò tương ứng: {GetRoleDisplayName(inferredRole)})."
             };
         }
 
@@ -539,6 +628,36 @@ namespace RMS.BLL.Services
                 case "HR_STAFF": return "Chuyên viên tuyển dụng (HR Staff)";
                 default: return role;
             }
+        }
+
+        private static string GenerateStrongTempPassword()
+        {
+            const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+            const string lower = "abcdefghijkmnopqrstuvwxyz";
+            const string digits = "23456789";
+            const string special = "@#$%!";
+            const string all = upper + lower + digits + special;
+
+            var chars = new char[12];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+            {
+                byte[] buf = new byte[12];
+                rng.GetBytes(buf);
+                chars[0] = upper[buf[0] % upper.Length];
+                chars[1] = lower[buf[1] % lower.Length];
+                chars[2] = digits[buf[2] % digits.Length];
+                chars[3] = special[buf[3] % special.Length];
+                for (int i = 4; i < 12; i++) chars[i] = all[buf[i] % all.Length];
+
+                // Shuffle Fisher-Yates
+                rng.GetBytes(buf);
+                for (int i = 11; i > 0; i--)
+                {
+                    int j = buf[i] % (i + 1);
+                    (chars[i], chars[j]) = (chars[j], chars[i]);
+                }
+            }
+            return new string(chars);
         }
     }
 }

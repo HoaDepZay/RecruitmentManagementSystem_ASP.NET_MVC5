@@ -65,6 +65,8 @@ namespace RMS.DAL
         public DbSet<ReportEvidence> ReportEvidences { get; set; }
         public DbSet<EntityBlacklist> EntityBlacklists { get; set; }
         public DbSet<TrustSafetySetting> TrustSafetySettings { get; set; }
+        public DbSet<PenaltyAppeal> PenaltyAppeals { get; set; }
+        public DbSet<JobOffer> JobOffers { get; set; }
 
         // AI Assistant
         public DbSet<AiConversation> AiConversations { get; set; }

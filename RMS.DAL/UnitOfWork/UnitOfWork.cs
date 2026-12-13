@@ -64,6 +64,8 @@ namespace RMS.DAL.UnitOfWork
         public IGenericRepository<ReportEvidence> ReportEvidences { get; private set; }
         public IGenericRepository<EntityBlacklist> EntityBlacklists { get; private set; }
         public IGenericRepository<TrustSafetySetting> TrustSafetySettings { get; private set; }
+        public IGenericRepository<PenaltyAppeal> PenaltyAppeals { get; private set; }
+        public IGenericRepository<JobOffer> JobOffers { get; private set; }
 
         // AI Assistant
         public IGenericRepository<AiConversation> AiConversations { get; private set; }
@@ -130,6 +132,8 @@ namespace RMS.DAL.UnitOfWork
             ReportEvidences = new GenericRepository<ReportEvidence>(_context);
             EntityBlacklists = new GenericRepository<EntityBlacklist>(_context);
             TrustSafetySettings = new GenericRepository<TrustSafetySetting>(_context);
+            PenaltyAppeals = new GenericRepository<PenaltyAppeal>(_context);
+            JobOffers = new GenericRepository<JobOffer>(_context);
 
             // AI Assistant
             AiConversations = new GenericRepository<AiConversation>(_context);

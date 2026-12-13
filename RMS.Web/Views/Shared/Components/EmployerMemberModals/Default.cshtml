@@ -16,7 +16,7 @@
      style="display: none;">
 
     <div @@click.away="showInviteModal = false"
-         class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
+         class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -56,35 +56,51 @@
 
             <div>
                 @{
-                    var roleItems = new List<DropdownItemViewModel>();
+                    var empItems = RMS.BLL.DTOs.EmployerPermissionCatalog.All
+                        .Select(p => new PermissionMatrixItem { Key = p.Key, ModuleGroup = p.ModuleGroup, Name = p.Name, Code = p.Key })
+                        .ToList();
+                    var empGroups = new List<PermissionMatrixGroup>();
                     if (isAdmin)
                     {
-                        roleItems.Add(new DropdownItemViewModel { Value = "HR_STAFF", Text = "Chuyên viên HR (HR Staff)", Icon = "user", Subtext = "Xem & xử lý hồ sơ ứng viên" });
-                        roleItems.Add(new DropdownItemViewModel { Value = "HR_MANAGER", Text = "Trưởng nhóm HR (HR Manager)", Icon = "briefcase", Subtext = "Đăng tin, mời HR Staff & quản lý hồ sơ" });
-                        roleItems.Add(new DropdownItemViewModel { Value = "ADMIN", Text = "Quản trị viên (ADMIN)", Icon = "shield-check", Subtext = "Toàn quyền công ty" });
+                        empGroups.Add(new PermissionMatrixGroup {
+                            Key = "HR_STAFF", Name = "Chuyên viên HR (HR Staff)",
+                            Description = "Xem tin tuyển dụng, xem hồ sơ & CV ứng viên, xem lịch phỏng vấn.",
+                            Items = RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["HR_STAFF"].Select(k => new PermissionMatrixGroupMember { Key = k }).ToList()
+                        });
+                        empGroups.Add(new PermissionMatrixGroup {
+                            Key = "HR_MANAGER", Name = "Trưởng nhóm HR (HR Manager)",
+                            Description = "Đăng/sửa tin, mời phỏng vấn, gửi Offer & xử lý ứng viên.",
+                            Items = RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["HR_MANAGER"].Select(k => new PermissionMatrixGroupMember { Key = k }).ToList()
+                        });
+                        empGroups.Add(new PermissionMatrixGroup {
+                            Key = "ADMIN", Name = "Quản trị viên công ty (ADMIN)",
+                            Description = "Toàn quyền quản lý hồ sơ công ty, thành viên và gói dịch vụ.",
+                            Items = RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["ADMIN"].Select(k => new PermissionMatrixGroupMember { Key = k }).ToList()
+                        });
                     }
                     else if (isHrManager)
                     {
-                        roleItems.Add(new DropdownItemViewModel { Value = "HR_STAFF", Text = "Chuyên viên HR (HR Staff)", Icon = "user", Subtext = "Xem & xử lý hồ sơ ứng viên" });
+                        empGroups.Add(new PermissionMatrixGroup {
+                            Key = "HR_STAFF", Name = "Chuyên viên HR (HR Staff)",
+                            Description = "Xem tin tuyển dụng, xem hồ sơ & CV ứng viên, xem lịch phỏng vấn.",
+                            Items = RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["HR_STAFF"].Select(k => new PermissionMatrixGroupMember { Key = k }).ToList()
+                        });
                     }
-                    var roleDropdown = new DropdownViewModel
-                    {
-                        Name = "CompanyRole",
-                        Label = "Vai trò trong công ty",
-                        Required = true,
-                        SelectedValue = "HR_STAFF",
-                        Items = roleItems,
-                        Searchable = false
-                    };
                 }
-                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", @roleDropdown)
-            </div>
-
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-xs text-slate-600 space-y-1">
-                <p class="font-bold text-slate-700">Quy định phân quyền:</p>
-                <p>• <b>Admin:</b> Toàn quyền hồ sơ công ty, phân quyền nhân sự, đăng tin và duyệt CV.</p>
-                <p>• <b>HR Manager:</b> Đăng tin tuyển dụng, xem và cập nhật trạng thái CV ứng viên.</p>
-                <p>• <b>HR Staff:</b> Xem danh sách hồ sơ ứng viên và để lại ghi chú đánh giá.</p>
+                @Html.Partial("~/Views/Shared/Components/PermissionMatrix/Default.cshtml", new PermissionMatrixViewModel {
+                    CustomItems = empItems,
+                    CustomGroups = empGroups,
+                    SelectedGroupKeys = new List<string> { "HR_STAFF" },
+                    ShowGroups = empGroups.Any(),
+                    ShowDelegateColumn = false,
+                    EnableSearch = true,
+                    GroupSectionTitle = "1. Nhóm quyền gợi ý",
+                    PermissionSectionTitle = "2. Danh sách quyền chi tiết",
+                    PermissionSectionHint = "Tick chọn nhóm quyền hoặc từng quyền lẻ tương tự phân quyền Admin.",
+                    ActionColumnTitle = "Cấp quyền",
+                    GroupInputName = "groupKeys",
+                    PermissionInputName = "permissionKeys"
+                })
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
@@ -128,18 +144,18 @@
     </div>
 </div>
 
-<!-- MODAL 2: CẬP NHẬT VAI TRÒ THÀNH VIÊN -->
+<!-- MODAL 2: PHÂN QUYỀN CHI TIẾT THÀNH VIÊN -->
 <div x-show="showEditRoleModal"
      class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
      style="display: none;">
-    <div @@click.away="showEditRoleModal = false" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+    <div @@click.away="showEditRoleModal = false" class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                     <i data-lucide="sliders" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold text-slate-800">Cập nhật vai trò</h3>
+                    <h3 class="text-lg font-bold text-slate-800">Phân quyền thành viên</h3>
                     <p class="text-xs text-slate-500" x-text="selectedUser.name + ' (' + selectedUser.email + ')'"></p>
                 </div>
             </div>
@@ -148,30 +164,55 @@
             </button>
         </div>
 
-        <form action="/Employer/Member/UpdateRole" method="post" class="mt-5 space-y-4">
+        <form action="/Employer/Member/UpdatePermissions" method="post" class="mt-5 space-y-4">
             @Html.AntiForgeryToken()
             <input type="hidden" name="memberUserId" :value="selectedUser.id" />
 
-            <div>
-                @Html.Partial("~/Views/Shared/Components/Dropdown/Default.cshtml", new DropdownViewModel {
-                    Name = "newRole",
-                    Label = "Chọn vai trò mới",
-                    Required = true,
-                    Searchable = false,
-                    AlpineModel = "selectedUser.role",
-                    Items = new List<DropdownItemViewModel> {
-                        new DropdownItemViewModel { Value = "HR_STAFF", Text = "Chuyên viên HR (HR Staff)", Icon = "user" },
-                        new DropdownItemViewModel { Value = "HR_MANAGER", Text = "Trưởng nhóm HR (HR Manager)", Icon = "briefcase" },
-                        new DropdownItemViewModel { Value = "ADMIN", Text = "Quản trị viên (ADMIN)", Icon = "shield-check" }
-                    }
-                })
+            <div class="space-y-2">
+                <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Chọn nhanh theo nhóm:</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" @@click='selectedUser.permissions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["HR_STAFF"]))'
+                            class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition">HR Staff</button>
+                    <button type="button" @@click='selectedUser.permissions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["HR_MANAGER"]))'
+                            class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition">HR Manager</button>
+                    <button type="button" @@click='selectedUser.permissions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(RMS.BLL.DTOs.EmployerPermissionCatalog.RolePresets["ADMIN"]))'
+                            class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">Toàn quyền (Admin)</button>
+                </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-80 overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase sticky top-0">
+                        <tr>
+                            <th class="p-3">Nhóm</th>
+                            <th class="p-3">Quyền hạn</th>
+                            <th class="p-3 text-center w-24">Cấp quyền</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var perm in RMS.BLL.DTOs.EmployerPermissionCatalog.All)
+                        {
+                            <tr class="hover:bg-slate-50/60">
+                                <td class="p-3 font-mono text-[11px] text-slate-500">@perm.ModuleGroup</td>
+                                <td class="p-3">
+                                    <span class="font-bold text-slate-900 block">@perm.Name</span>
+                                    <span class="text-[11px] text-slate-400 font-mono">@perm.Key</span>
+                                </td>
+                                <td class="p-3 text-center">
+                                    <input type="checkbox" name="permissionKeys" value="@perm.Key" x-model="selectedUser.permissions"
+                                           class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                 <button type="button" @@click="showEditRoleModal = false" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
                 <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-xs transition">
                     <i data-lucide="save" class="w-4 h-4"></i>
-                    <span>Lưu thay đổi</span>
+                    <span>Lưu phân quyền</span>
                 </button>
             </div>
         </form>

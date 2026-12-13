@@ -27,6 +27,13 @@ namespace RMS.Web
                 defaults: new { controller = "Home", action = "Index", id = UrlParameter.Optional },
                 namespaces: new[] { "RMS.Web.Controllers" }
             );
+
+            routes.MapRoute(
+                name: "NotFoundCatchAll",
+                url: "{*url}",
+                defaults: new { controller = "Error", action = "NotFound" },
+                namespaces: new[] { "RMS.Web.Controllers" }
+            );
         }
     }
 }

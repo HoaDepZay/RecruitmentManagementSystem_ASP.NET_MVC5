@@ -1,0 +1,78 @@
+@model List<RMS.BLL.DTOs.CompanyReviewDto>
+@using RMS.BLL.DTOs
+@{
+    Layout = "~/Areas/Employer/Views/Shared/_EmployerLayout.cshtml";
+    ViewData["Title"] = "Đánh giá Doanh nghiệp";
+    var summary = ViewBag.RatingSummary as CompanyRatingSummaryDto ?? new CompanyRatingSummaryDto();
+}
+
+<div class="space-y-6">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
+                    <i data-lucide="star" class="w-5 h-5 fill-amber-400"></i>
+                </span>
+                <span>Đánh giá từ Ứng viên</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Xem phản hồi thực tế của các ứng viên đã ứng tuyển vào doanh nghiệp của bạn.</p>
+        </div>
+
+        <div class="flex items-center gap-4 bg-amber-50/70 border border-amber-200/70 px-4 py-2.5 rounded-2xl">
+            <div class="text-center">
+                <p class="text-2xl font-black text-amber-600 leading-none">@summary.AverageRating.ToString("0.0")</p>
+                <p class="text-[11px] font-bold text-amber-700 mt-0.5">/ 5.0 sao</p>
+            </div>
+            <div class="h-8 w-px bg-amber-200"></div>
+            <div>
+                <p class="text-xs font-bold text-slate-800">@summary.TotalReviews đánh giá</p>
+                <p class="text-[11px] text-slate-500">Chế độ chỉ xem</p>
+            </div>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-xs">
+            <div class="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-amber-400">
+                <i data-lucide="message-square" class="w-8 h-8"></i>
+            </div>
+            <h4 class="text-lg font-bold text-slate-800">Chưa có đánh giá nào</h4>
+            <p class="text-sm text-slate-500 mt-1">Khi ứng viên gửi đánh giá về trải nghiệm ứng tuyển tại công ty, danh sách sẽ hiển thị tại đây.</p>
+        </div>
+    }
+    else
+    {
+        <div class="space-y-4">
+            @foreach (var r in Model)
+            {
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2.5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold text-sm">
+                                @(r.IsAnonymous ? "Ẩ" : (string.IsNullOrEmpty(r.CandidateName) ? "Ứ" : r.CandidateName.Substring(0, 1).ToUpper()))
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-900 text-sm">@(r.IsAnonymous ? "Ứng viên ẩn danh" : (r.CandidateName ?? "Ứng viên"))</p>
+                                <p class="text-[11px] text-slate-400">@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 bg-amber-50 text-amber-700 px-3 py-1 rounded-xl text-xs font-bold border border-amber-200/60">
+                            <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                            <span>@r.Rating / 5</span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(r.Title))
+                    {
+                        <h3 class="font-bold text-slate-900 text-sm">@r.Title</h3>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.Content))
+                    {
+                        <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">@r.Content</p>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -211,6 +211,7 @@
     <Compile Include="Controllers\FollowCompanyController.cs" />
     <Compile Include="Controllers\JobAlertController.cs" />
     <Compile Include="Controllers\JobController.cs" />
+    <Compile Include="Controllers\ErrorController.cs" />
     <Compile Include="Controllers\MediaController.cs" />
     <Compile Include="Controllers\ReportEvidenceController.cs" />
     <Compile Include="Areas\Candidate\Controllers\DashboardController.cs" />
@@ -228,6 +229,8 @@
     <Compile Include="Areas\Employer\Controllers\FollowersController.cs" />
     <Compile Include="Areas\Employer\Controllers\JobController.cs" />
     <Compile Include="Areas\Employer\Controllers\MemberController.cs" />
+    <Compile Include="Areas\Employer\Controllers\PenaltyController.cs" />
+    <Compile Include="Areas\Employer\Controllers\ReviewController.cs" />
     <Compile Include="Areas\Employer\Controllers\NotificationController.cs" />
     <Compile Include="Areas\Employer\Controllers\SubscriptionController.cs" />
     <Compile Include="Areas\Admin\Controllers\AccessDeniedController.cs" />
@@ -319,6 +322,7 @@
     <Content Include="Views\Company\Detail.cshtml" />
     <Content Include="Views\Company\Index.cshtml" />
     <Content Include="Views\CompanyReview\Create.cshtml" />
+    <Content Include="Views\Error\NotFound.cshtml" />
     <Content Include="Views\CompanyReview\Edit.cshtml" />
     <Content Include="Views\Job\Apply.cshtml" />
     <Content Include="Views\Job\Detail.cshtml" />
@@ -429,11 +433,14 @@
     <Content Include="Areas\Employer\Views\Job\Edit.cshtml" />
     <Content Include="Areas\Employer\Views\Job\Index.cshtml" />
     <Content Include="Areas\Employer\Views\Member\Index.cshtml" />
+    <Content Include="Areas\Employer\Views\Penalty\Index.cshtml" />
+    <Content Include="Areas\Employer\Views\Review\Index.cshtml" />
     <Content Include="Areas\Employer\Views\Shared\_EmployerLayout.cshtml" />
     <Content Include="Areas\Employer\Views\Subscription\Index.cshtml" />
     <Content Include="js\calendar.js" />
     <Content Include="js\candidate-profile.js" />
     <Content Include="js\employer-candidate-detail.js" />
+    <Content Include="js\form-guard.js" />
     <Content Include="js\employer-job-form.js" />
     <Content Include="js\home.js" />
     <Content Include="js\site-actions.js" />

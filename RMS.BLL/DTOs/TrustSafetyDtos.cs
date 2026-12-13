@@ -184,4 +184,52 @@ namespace RMS.BLL.DTOs
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
     }
+
+    public class CompanyPenaltyItemDto
+    {
+        public string TargetType { get; set; } // "JOB" | "COMPANY"
+        public int TargetId { get; set; }
+        public string TargetTitle { get; set; }
+        public string TargetStatus { get; set; }
+        public string ActionTaken { get; set; }
+        public string AdminNote { get; set; }
+        public DateTime? PenalizedAt { get; set; }
+        public int ReportCount { get; set; }
+        public string LatestReasonLabel { get; set; }
+        public bool HasPendingAppeal { get; set; }
+        public string? LatestAppealStatus { get; set; }
+        public string? LatestAppealAdminNote { get; set; }
+    }
+
+    public class PenaltyAppealDto
+    {
+        public int Id { get; set; }
+        public int CompanyId { get; set; }
+        public string CompanyName { get; set; }
+        public string TargetType { get; set; }
+        public int TargetId { get; set; }
+        public string TargetTitle { get; set; }
+        public string SubmittedByName { get; set; }
+        public string Reason { get; set; }
+        public string? EvidenceNote { get; set; }
+        public string Status { get; set; }
+        public string? AdminNote { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+    }
+
+    public class PenalizedTargetDto
+    {
+        public string TargetType { get; set; }
+        public int TargetId { get; set; }
+        public string TargetTitle { get; set; }
+        public int? CompanyId { get; set; }
+        public string CompanyName { get; set; }
+        public string? CompanyTaxCode { get; set; }
+        public string Status { get; set; }
+        public string? LatestAdminNote { get; set; }
+        public string? ActionTaken { get; set; }
+        public int ResolvedReportCount { get; set; }
+        public DateTime UpdatedAt { get; set; }
+    }
 }

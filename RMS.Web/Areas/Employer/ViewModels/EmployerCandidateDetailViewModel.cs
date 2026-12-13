@@ -11,6 +11,8 @@ namespace RMS.Web.Areas.Employer.ViewModels
         public int JobId { get; set; }
         public string JobTitle { get; set; }
         public string ApplicationStatus { get; set; }
+        public DateTime? InterviewTime { get; set; }
+        public RMS.BLL.DTOs.JobOfferDetailDto LatestOffer { get; set; }
         public DateTime AppliedAt { get; set; }
         public string CoverLetter { get; set; }
         public string EmployerNote { get; set; }

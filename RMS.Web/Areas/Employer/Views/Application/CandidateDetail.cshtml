@@ -86,25 +86,44 @@
                 }
                 else if (Model.ApplicationStatus == "INTERVIEW")
                 {
-                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Đã mời phỏng vấn</span>
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Hẹn phỏng vấn</span>
+                }
+                else if (Model.ApplicationStatus == "OFFERED")
+                {
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">Offer đang chờ ứng viên</span>
+                }
+                else if (Model.ApplicationStatus == "HIRED")
+                {
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">Hoàn thành (Đã nhận việc)</span>
                 }
                 else
                 {
-                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Từ chối</span>
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Loại / Từ chối</span>
                 }
 
-                @if (Model.ApplicationStatus != "INTERVIEW")
+                @if (Model.ApplicationStatus == "PENDING" || Model.ApplicationStatus == "VIEWED")
                 {
                     <button type="button" x-on:click="showInterviewModal = true" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
                         <i data-lucide="calendar-check" class="w-4 h-4"></i>
                         <span>Mời phỏng vấn</span>
                     </button>
                 }
-                @if (Model.ApplicationStatus != "REJECTED")
+                @if (Model.ApplicationStatus == "INTERVIEW")
+                {
+                    bool canSendOffer = !Model.InterviewTime.HasValue || DateTime.Now >= Model.InterviewTime.Value;
+                    <button type="button"
+                            @(canSendOffer ? "x-on:click=showOfferModal=true" : "disabled")
+                            title="@(canSendOffer ? "Gửi Offer sau phỏng vấn" : $"Chỉ có thể gửi Offer sau giờ phỏng vấn ({Model.InterviewTime.Value:dd/MM/yyyy HH:mm})")"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition @(canSendOffer ? "bg-sky-600 hover:bg-sky-700 text-white" : "bg-slate-200 text-slate-400 cursor-not-allowed")">
+                        <i data-lucide="mail-check" class="w-4 h-4"></i>
+                        <span>@(canSendOffer ? "Gửi Offer" : $"Chờ sau PV ({Model.InterviewTime.Value:dd/MM HH:mm})")</span>
+                    </button>
+                }
+                @if (Model.ApplicationStatus == "PENDING" || Model.ApplicationStatus == "VIEWED" || Model.ApplicationStatus == "INTERVIEW")
                 {
                     <button type="button" x-on:click="showRejectModal = true" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition">
                         <i data-lucide="user-x" class="w-4 h-4"></i>
-                        <span>Từ chối</span>
+                        <span>Loại / Từ chối</span>
                     </button>
                 }
             </div>
@@ -148,6 +167,43 @@
                     <div>
                         <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Ghi chú tuyển dụng / Lịch phỏng vấn</p>
                         <div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs text-emerald-900 leading-relaxed whitespace-pre-line">@Model.EmployerNote</div>
+                    </div>
+                }
+
+                @if (Model.LatestOffer != null)
+                {
+                    var o = Model.LatestOffer;
+                    var offerFileUrl = RMS.Web.Helpers.MediaUrlHelper.Resolve(o.AttachmentUrl) ?? o.AttachmentUrl;
+                    <div class="p-4 bg-sky-50/70 border border-sky-200 rounded-2xl space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-extrabold text-sky-900 uppercase tracking-wider flex items-center gap-1.5">
+                                <i data-lucide="file-badge" class="w-4 h-4 text-sky-600"></i>
+                                <span>Thông tin Offer đã gửi</span>
+                            </p>
+                            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold @(o.Status == "ACCEPTED" ? "bg-teal-100 text-teal-800" : o.Status == "REJECTED" ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-800")">
+                                @(o.Status == "ACCEPTED" ? "Ứng viên đã đồng ý" : o.Status == "REJECTED" ? "Ứng viên đã từ chối" : "Đang chờ ứng viên")
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700">
+                            <p><b>Mức lương:</b> @o.SalaryText (@o.SalaryType)</p>
+                            <p><b>Vị trí:</b> @o.EmploymentTypeLabel</p>
+                            @if (!string.IsNullOrWhiteSpace(o.ProbationDuration)) { <p><b>Thử việc/Thực tập:</b> @o.ProbationDuration</p> }
+                            @if (!string.IsNullOrWhiteSpace(o.ContractDuration)) { <p><b>Thời hạn HĐ:</b> @o.ContractDuration</p> }
+                            <p><b>Phòng ban:</b> @o.Department</p>
+                            @if (!string.IsNullOrWhiteSpace(o.ReportingManager)) { <p><b>Quản lý trực tiếp:</b> @o.ReportingManager</p> }
+                            <p><b>Thời gian làm việc:</b> @o.WorkingDaysPerWeek ngày/tuần @(!string.IsNullOrWhiteSpace(o.WorkingHours) ? $"({o.WorkingHours})" : "")</p>
+                            <p><b>Hình thức:</b> @o.WorkModeLabel</p>
+                            @if (!string.IsNullOrWhiteSpace(o.WorkLocation)) { <p class="sm:col-span-2"><b>Địa điểm:</b> @o.WorkLocation</p> }
+                            <p><b>Ngày bắt đầu:</b> @o.StartDate.ToString("dd/MM/yyyy")</p>
+                            @if (o.ExpiresAt.HasValue) { <p><b>Hạn phản hồi:</b> @o.ExpiresAt.Value.ToString("dd/MM/yyyy")</p> }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(offerFileUrl))
+                        {
+                            <a href="@offerFileUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 text-xs font-bold transition">
+                                <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                                <span>Tải tệp đính kèm (@(o.AttachmentName ?? "Offer/Hợp đồng"))</span>
+                            </a>
+                        }
                     </div>
                 }
             </div>
@@ -326,7 +382,7 @@
 </div>
 
 @section Scripts {
-<script src="~/js/employer-candidate-detail.js"></script>
+<script src="~/js/employer-candidate-detail.js?v=2"></script>
 <script>
     window.interviewDetailHandler = (function (factory) {
         return function () {

@@ -170,7 +170,7 @@
         var form = e.target;
         if (!form || form.tagName !== 'FORM') return;
         if (e.defaultPrevented) return;
-        if (form.hasAttribute('data-rms-noguard')) return;
+        if (form.hasAttribute('data-rms-noguard') || form.id === 'aiPromptForm' || form.id === 'aiQuickForm') return;
 
         var action = (form.getAttribute('action') || '').toLowerCase();
         var isDownload = /export|download|csv/.test(action) || form.target === '_blank';

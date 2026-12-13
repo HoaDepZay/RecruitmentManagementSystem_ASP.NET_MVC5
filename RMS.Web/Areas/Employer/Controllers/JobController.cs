@@ -10,7 +10,6 @@ using RMS.Web.Security;
 using RMS.BLL.DTOs;
 using RMS.BLL.Services;
 using RMS.Core.Interfaces;
-using RMS.Web.Helpers;
 
 namespace RMS.Web.Areas.Employer.Controllers
 {
@@ -277,6 +276,7 @@ namespace RMS.Web.Areas.Employer.Controllers
         // ==========================================
 
         [HttpGet]
+        [OutputCache(NoStore = true, Duration = 0, VaryByParam = "*")]
         public async Task<ActionResult> Candidates(int id, string status = null, int page = 1)
         {
             var (userId, companyId, currentRole) = GetUserCompanyContext();

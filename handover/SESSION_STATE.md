@@ -1,10 +1,14 @@
 # Ngữ cảnh tiếp tục công việc
 
-Cập nhật: 2026-12-12, Asia/Bangkok.
+Cập nhật: 2026-12-13, Asia/Bangkok.
 
 ## Mục tiêu / trạng thái
 
-Đã hoàn tất chuyển đổi toàn bộ `RecruitmentManagementSystem` sang **ASP.NET MVC 5 (.NET Framework 4.7.2)** tại solution `D:\RMS2\RMS2.slnx` (`RMS.Core`, `RMS.DAL`, `RMS.BLL`, `RMS.Web`) bám sát `Docs/Migration_Core_To_AspNetMvc5_Plan.md`. Build kiểm tra toàn solution với `MSBuild.exe` (`/p:Configuration=Debug /p:MvcBuildViews=true /t:Rebuild`) đạt **0 Error(s)** cho cả code C# và toàn bộ 127 Razor Views. Đã khởi chạy IIS Express (`http://localhost:57791/`) và kiểm thử thực tế trên trình duyệt cả Public, Auth, Admin (5/5 trang + SignalR 2.4.3 WebSockets), Employer (8/8 trang) và Candidate (6/6 trang) đều đạt **HTTP 200 OK**, 0 lỗi ASP.NET/console. `D:\RecruitmentManagementSystem` (.NET 8) được giữ nguyên vẹn.
+Đã hoàn tất xử lý **23 hạng mục sửa lỗi & bổ sung tính năng** cùng đợt **clean code** (loại bỏ biến thừa `roleSubtitle`, dọn `using` trùng trong 7 controller đã chỉnh, tách helper `ValidateOfferEligibility` trong `ApplicationService.cs`) trên solution ASP.NET MVC 5 (`D:\RecruitmentManagementSystem\RMS2.slnx`).
+Build `Debug` với `/p:MvcBuildViews=true` đã pass **0 Error(s)** (`RMS.Core`, `RMS.DAL`, `RMS.BLL`, `RMS.Web`) và IIS Express đã khởi động lại trên `http://localhost:57791/`.
+- **Build & View Precompile:** `MSBuild.exe RMS2.slnx /p:Configuration=Debug /p:MvcBuildViews=true /t:Build /m /v:m` hoàn tất với **0 lỗi** (code C# và toàn bộ Razor Views).
+- **Database Migration:** Đã cập nhật `CK_Applications_Status` (`PENDING, VIEWED, INTERVIEW, OFFERED, HIRED, REJECTED`), tạo bảng `dbo.Penalty_Appeals`, và thêm cột `PermissionsJson` vào `dbo.Company_Members` trên cả 2 DB (`DefaultConnection` và `LocalConnection`).
+- **Runtime Check:** Đã khởi chạy IIS Express tại `http://localhost:57791/`. Kiểm thử trình duyệt xác nhận `/`, `/Auth/Login`, `/Job`, `/Company` trả về **HTTP 200 OK**. Các trang `/Admin/*`, `/Employer/*`, `/Candidate/*` đã biên dịch sạch nhưng chưa test E2E sau đăng nhập trong trình duyệt (do chưa có thông tin đăng nhập Admin/Employer/Candidate trong phiên trình duyệt).
 
 ## Yêu cầu và ràng buộc đang giữ
 

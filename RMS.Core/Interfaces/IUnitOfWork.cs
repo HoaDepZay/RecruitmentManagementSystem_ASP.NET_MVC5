@@ -27,12 +27,14 @@ namespace RMS.Core.Interfaces
         IGenericRepository<SavedJob> SavedJobs { get; }
         IGenericRepository<Application> Applications { get; }
         IGenericRepository<ApplicationHistory> ApplicationHistories { get; }
+        IGenericRepository<JobOffer> JobOffers { get; }
         IGenericRepository<Notification> Notifications { get; }
         IGenericRepository<JobReport> JobReports { get; }
         // Trust & Safety
         IGenericRepository<ReportEvidence> ReportEvidences { get; }
         IGenericRepository<EntityBlacklist> EntityBlacklists { get; }
         IGenericRepository<TrustSafetySetting> TrustSafetySettings { get; }
+        IGenericRepository<PenaltyAppeal> PenaltyAppeals { get; }
 
         // AI Assistant
         IGenericRepository<AiConversation> AiConversations { get; }

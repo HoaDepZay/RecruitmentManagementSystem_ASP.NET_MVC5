@@ -22,6 +22,8 @@ namespace RMS.Core.Entities
         [MaxLength(50)]
         public string CompanyRole { get; set; } // 'ADMIN', 'HR_MANAGER', 'HR_STAFF'
 
+        public string? PermissionsJson { get; set; }
+
         public DateTime JoinedAt { get; set; }
 
         [ForeignKey("CompanyId")]

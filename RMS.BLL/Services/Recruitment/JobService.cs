@@ -12,11 +12,19 @@ namespace RMS.BLL.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IJobAlertService _jobAlertService;
+        private readonly IEmailService _emailService;
+        private readonly INotificationService _notificationService;
 
-        public JobService(IUnitOfWork unitOfWork, IJobAlertService jobAlertService = null)
+        public JobService(
+            IUnitOfWork unitOfWork,
+            IJobAlertService jobAlertService = null,
+            IEmailService emailService = null,
+            INotificationService notificationService = null)
         {
             _unitOfWork = unitOfWork;
             _jobAlertService = jobAlertService;
+            _emailService = emailService;
+            _notificationService = notificationService;
         }
 
         public async Task<List<EmployerJobItemDto>> GetEmployerJobsAsync(int companyId, string statusFilter = null)
@@ -261,18 +269,21 @@ namespace RMS.BLL.Services
 
             _unitOfWork.Complete();
 
-            // Quét tin mới khớp Job Alert để gửi thông báo in-app ngay trên web
+            // Quét tin mới khớp Job Alert & thông báo cho ứng viên đang theo dõi công ty
             if (_jobAlertService != null)
             {
                 try
                 {
                     await _jobAlertService.ProcessJobAlertsAsync(job.Id);
                 }
-                catch
-                {
-                    // Không làm gián đoạn luồng đăng tin nếu thông báo lỗi
-                }
+                catch { }
             }
+
+            try
+            {
+                await NotifyCompanyFollowersAsync(job);
+            }
+            catch { }
 
             return new ServiceResultDto
             {
@@ -420,6 +431,16 @@ namespace RMS.BLL.Services
                 return new ServiceResultDto { Success = false, Message = "Trạng thái không hợp lệ." };
             }
 
+            if (string.Equals(job.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(job.Status, "UNDER_REVIEW", StringComparison.OrdinalIgnoreCase))
+            {
+                return new ServiceResultDto
+                {
+                    Success = false,
+                    Message = "Tin tuyển dụng đang bị khóa hoặc tạm ẩn do vi phạm quy chế sàn, không thể tự mở lại."
+                };
+            }
+
             if (normalizedStatus == "PUBLISHED")
             {
                 var company = _unitOfWork.Companies.GetById(companyId);
@@ -442,13 +463,94 @@ namespace RMS.BLL.Services
                 };
             }
 
+            var oldStatus = job.Status;
             job.Status = normalizedStatus;
             job.UpdatedAt = DateTime.Now;
             _unitOfWork.Jobs.Update(job);
             _unitOfWork.Complete();
 
+            if (normalizedStatus == "PUBLISHED" && !string.Equals(oldStatus, "PUBLISHED", StringComparison.OrdinalIgnoreCase))
+            {
+                try { await NotifyCompanyFollowersAsync(job); } catch { }
+            }
+
             var statusMsg = normalizedStatus == "PUBLISHED" ? "Mở lại tin tuyển dụng thành công!" : "Đã đóng tin tuyển dụng thành công.";
             return new ServiceResultDto { Success = true, Message = statusMsg };
+        }
+
+        private async Task NotifyCompanyFollowersAsync(Job job)
+        {
+            if (job == null || !string.Equals(job.Status, "PUBLISHED", StringComparison.OrdinalIgnoreCase)) return;
+
+            var followers = _unitOfWork.CandidateFollowedCompanies.GetAll()
+                .Where(f => f.CompanyId == job.CompanyId)
+                .ToList();
+            if (!followers.Any()) return;
+
+            var company = _unitOfWork.Companies.GetById(job.CompanyId);
+            var companyName = company?.CompanyName ?? "Doanh nghiệp bạn theo dõi";
+
+            var candidateIds = followers.Select(f => f.CandidateId).Distinct().ToHashSet();
+            var candidates = _unitOfWork.Candidates.GetAll()
+                .Where(c => candidateIds.Contains(c.Id) && !c.IsDeleted)
+                .ToList();
+            var userIds = candidates.Select(c => c.UserId).Distinct().ToHashSet();
+            var users = _unitOfWork.Users.GetAll()
+                .Where(u => userIds.Contains(u.Id) && !u.IsDeleted)
+                .ToDictionary(u => u.Id);
+
+            var notifTitle = $"[{companyName}] vừa đăng tin tuyển dụng mới";
+            var notifContent = $"Công ty {companyName} bạn đang theo dõi vừa đăng tuyển vị trí: {job.Title} (Hạn nộp: {job.Deadline:dd/MM/yyyy}).";
+            var jobLink = $"/Job/Detail/{job.Id}";
+
+            foreach (var cand in candidates)
+            {
+                if (!users.TryGetValue(cand.UserId, out var user)) continue;
+
+                if (_notificationService != null)
+                {
+                    await _notificationService.CreateUserNotificationAsync(cand.UserId, notifTitle, notifContent, jobLink);
+                }
+                else
+                {
+                    _unitOfWork.Notifications.Add(new Notification
+                    {
+                        UserId = cand.UserId,
+                        Title = notifTitle,
+                        Content = notifContent,
+                        IsRead = false,
+                        CreatedAt = DateTime.Now
+                    });
+                }
+
+                if (_emailService != null && !string.IsNullOrWhiteSpace(user.Email))
+                {
+                    try
+                    {
+                        var subject = $"[Theo dõi công ty] {companyName} vừa tuyển dụng: {job.Title}";
+                        var body = $@"
+                            <div style='font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
+                                <h2 style='color:#00b14f;'>THÔNG BÁO VIỆC LÀM TỪ CÔNG TY BẠN THEO DÕI</h2>
+                                <p>Xin chào <b>{cand.FullName}</b>,</p>
+                                <p>Doanh nghiệp <b>{companyName}</b> mà bạn đang theo dõi trên NexusTalent vừa đăng tin tuyển dụng mới:</p>
+                                <div style='background:#f0fdf4;border-left:4px solid #00b14f;padding:14px 16px;margin:16px 0;border-radius:0 8px 8px 0;'>
+                                    <p style='margin:4px 0;font-size:15px;'><b>{job.Title}</b></p>
+                                    <p style='margin:4px 0;font-size:13px;color:#475569;'>Hạn nộp hồ sơ: {job.Deadline:dd/MM/yyyy}</p>
+                                </div>
+                                <p style='margin-top:18px;'>
+                                    <a href='http://localhost:57791/Job/Detail/{job.Id}' style='background:#00b14f;color:#fff;padding:10px 20px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;'>Xem chi tiết &amp; Ứng tuyển ngay</a>
+                                </p>
+                            </div>";
+                        await _emailService.SendEmailAsync(user.Email, subject, body);
+                    }
+                    catch { }
+                }
+            }
+
+            if (_notificationService == null)
+            {
+                _unitOfWork.Complete();
+            }
         }
 
         public async Task<ServiceResultDto> DeleteJobAsync(int jobId, int companyId, int userId)
@@ -633,12 +735,18 @@ namespace RMS.BLL.Services
         public async Task<JobDetailDto> GetPublicJobDetailAsync(int jobId, int? candidateUserId = null)
         {
             var job = _unitOfWork.Jobs.GetById(jobId);
-            if (job == null || job.IsDeleted)
+            if (job == null || job.IsDeleted
+                || string.Equals(job.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(job.Status, "UNDER_REVIEW", StringComparison.OrdinalIgnoreCase))
             {
                 return null;
             }
 
             var company = _unitOfWork.Companies.GetById(job.CompanyId);
+            if (company == null || company.IsDeleted || string.Equals(company.Status, "BLOCKED", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
             var levels = _unitOfWork.Levels.GetAll().ToDictionary(l => l.Id, l => l.Name);
 
             var catIds = _unitOfWork.JobCategories.GetAll().Where(jc => jc.JobId == job.Id).Select(jc => jc.CategoryId).ToList();

@@ -14,7 +14,7 @@ namespace RMS.Web.Controllers
     public class MediaController : Controller
     {
         private readonly IStorageService _storageService;
-        private static readonly string[] AllowedPrefixes = { "logos/", "avatars/", "licenses/" };
+        private static readonly string[] AllowedPrefixes = { "logos/", "avatars/", "licenses/", "cvs/", "resumes/", "offers/" };
 
         public MediaController(IStorageService storageService)
         {

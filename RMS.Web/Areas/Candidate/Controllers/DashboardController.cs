@@ -10,7 +10,6 @@ using RMS.Web.Security;
 using RMS.BLL.Services;
 using RMS.Core.Entities;
 using RMS.Core.Interfaces;
-using RMS.Web.Helpers;
 
 namespace RMS.Web.Areas.Candidate.Controllers
 {
@@ -89,7 +88,20 @@ namespace RMS.Web.Areas.Candidate.Controllers
             var (pagedApps, pagination) = PaginationHelper.Paginate(applications, page, 12, "blue");
             ViewBag.TotalCount = applications.Count;
             ViewBag.Pagination = pagination;
+            ViewBag.OffersByAppId = _applicationService.GetLatestOffersByApplicationIds(pagedApps.Select(a => a.ApplicationId));
             return View(pagedApps);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> RespondOffer(int applicationId, bool accept, string note = null)
+        {
+            var userId = GetCurrentUserId();
+            if (userId == 0) return Redirect("/Auth/Login");
+
+            var result = await _applicationService.RespondToOfferAsync(applicationId, userId, accept, note);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(AppliedJobs));
         }
 
         public async Task<ActionResult> InterviewInvitation(int id)

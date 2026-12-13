@@ -370,9 +370,15 @@ namespace RMS.BLL.Services
             }
 
             var normalizedStatus = (dto.NewStatus ?? string.Empty).Trim().ToUpper();
-            if (normalizedStatus != "VIEWED" && normalizedStatus != "INTERVIEW" && normalizedStatus != "REJECTED")
+            if (normalizedStatus != "VIEWED" && normalizedStatus != "INTERVIEW" && normalizedStatus != "OFFERED" && normalizedStatus != "HIRED" && normalizedStatus != "REJECTED")
             {
                 return new ServiceResultDto { Success = false, Message = "Trạng thái mới không hợp lệ." };
+            }
+
+            if (normalizedStatus == "OFFERED")
+            {
+                var offerGate = ValidateOfferEligibility(application);
+                if (offerGate != null) return offerGate;
             }
 
             var oldStatus = application.Status;
@@ -384,6 +390,16 @@ namespace RMS.BLL.Services
             {
                 historyNote = $"Mời phỏng vấn ({dto.InterviewType}): {dto.InterviewTime} tại {dto.InterviewLocation}. Ghi chú: {dto.Note}";
                 application.EmployerNote = historyNote;
+            }
+            else if (normalizedStatus == "OFFERED")
+            {
+                historyNote = string.IsNullOrWhiteSpace(dto.Note) ? "Đã gửi thư mời nhận việc (Offer)" : dto.Note;
+                application.EmployerNote = $"Đã gửi Offer: {historyNote}";
+            }
+            else if (normalizedStatus == "HIRED")
+            {
+                historyNote = string.IsNullOrWhiteSpace(dto.Note) ? "Ứng viên đã xác nhận nhận việc (Onboard)" : dto.Note;
+                application.EmployerNote = $"Đã tuyển dụng: {historyNote}";
             }
             else if (normalizedStatus == "REJECTED")
             {
@@ -440,6 +456,33 @@ namespace RMS.BLL.Services
                                     </p>
                                 </div>";
 
+                            await _emailService.SendEmailAsync(candidateUser.Email, subject, body);
+                        }
+                        else if (normalizedStatus == "OFFERED")
+                        {
+                            var subject = $"[Thư mời nhận việc / Offer] Vị trí {job.Title} - {company?.CompanyName}";
+                            var body = $@"
+                                <div style='font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:620px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
+                                    <h2 style='color:#0284c7;'>THƯ MỜI NHẬN VIỆC (OFFER)</h2>
+                                    <p>Xin chào <b>{candidate.FullName}</b>,</p>
+                                    <p>Chúc mừng bạn đã vượt qua các vòng đánh giá tại <b>{company?.CompanyName}</b> cho vị trí <b style='color:#0369a1;'>{job.Title}</b>.</p>
+                                    {(string.IsNullOrWhiteSpace(dto.Note) ? "" : $"<div style='background-color:#f0f9ff;border-left:4px solid #0284c7;padding:16px;margin:20px 0;border-radius:0 8px 8px 0;'><p style='margin:0;'>📝 <b>Chi tiết Offer:</b> {dto.Note}</p></div>")}
+                                    <p>Vui lòng phản hồi email này để xác nhận nhận việc và lịch onboard.</p>
+                                    <p style='margin-top:24px;border-top:1px solid #e2e8f0;padding-top:12px;font-size:13px;color:#64748b;'>Trân trọng,<br/><b>Đội ngũ Tuyển dụng {company?.CompanyName}</b></p>
+                                </div>";
+                            await _emailService.SendEmailAsync(candidateUser.Email, subject, body);
+                        }
+                        else if (normalizedStatus == "HIRED")
+                        {
+                            var subject = $"[Chào mừng gia nhập] Vị trí {job.Title} - {company?.CompanyName}";
+                            var body = $@"
+                                <div style='font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:620px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
+                                    <h2 style='color:#059669;'>CHÚC MỪNG TRÚNG TUYỂN</h2>
+                                    <p>Xin chào <b>{candidate.FullName}</b>,</p>
+                                    <p>Chào mừng bạn chính thức trở thành thành viên của <b>{company?.CompanyName}</b> ở vị trí <b>{job.Title}</b>!</p>
+                                    {(string.IsNullOrWhiteSpace(dto.Note) ? "" : $"<div style='background-color:#ecfdf5;border-left:4px solid #059669;padding:16px;margin:20px 0;border-radius:0 8px 8px 0;'><p style='margin:0;'>📝 <b>Ghi chú Onboard:</b> {dto.Note}</p></div>")}
+                                    <p style='margin-top:24px;border-top:1px solid #e2e8f0;padding-top:12px;font-size:13px;color:#64748b;'>Trân trọng,<br/><b>Đội ngũ Tuyển dụng {company?.CompanyName}</b></p>
+                                </div>";
                             await _emailService.SendEmailAsync(candidateUser.Email, subject, body);
                         }
                         else if (normalizedStatus == "REJECTED")
@@ -607,6 +650,311 @@ namespace RMS.BLL.Services
                 _unitOfWork.Complete();
                 return new ServiceResultDto { Success = true, Message = "Đã lưu tin tuyển dụng thành công!", Data = true };
             }
+        }
+
+        public DateTime? GetApplicationInterviewTime(int applicationId)
+        {
+            var application = _unitOfWork.Applications.GetById(applicationId);
+            if (application == null) return null;
+
+            var interviewHistory = _unitOfWork.ApplicationHistories.GetAll()
+                .Where(h => h.ApplicationId == applicationId && string.Equals(h.NewStatus, "INTERVIEW", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(h => h.CreatedAt)
+                .FirstOrDefault();
+
+            var parsed = InterviewInvitationParser.Parse(interviewHistory?.Note ?? application.EmployerNote);
+            if (!string.IsNullOrWhiteSpace(parsed.InterviewTime) && TryParseInterviewTime(parsed.InterviewTime, out var dt))
+            {
+                return dt;
+            }
+            return null;
+        }
+
+        public async Task<ServiceResultDto> RespondToOfferAsync(int applicationId, int candidateUserId, bool accept, string note = null)
+        {
+            var candidate = _unitOfWork.Candidates.GetAll()
+                .FirstOrDefault(c => c.UserId == candidateUserId && !c.IsDeleted);
+            if (candidate == null)
+            {
+                return new ServiceResultDto { Success = false, Message = "Không tìm thấy hồ sơ ứng viên." };
+            }
+
+            var application = _unitOfWork.Applications.GetById(applicationId);
+            if (application == null || application.IsDeleted || application.CandidateId != candidate.Id)
+            {
+                return new ServiceResultDto { Success = false, Message = "Không tìm thấy đơn ứng tuyển của bạn." };
+            }
+
+            if (!string.Equals(application.Status, "OFFERED", StringComparison.OrdinalIgnoreCase))
+            {
+                return new ServiceResultDto { Success = false, Message = "Đơn ứng tuyển này hiện không ở trạng thái Offer đang chờ." };
+            }
+
+            var newStatus = accept ? "HIRED" : "REJECTED";
+            var actionNote = accept
+                ? (string.IsNullOrWhiteSpace(note) ? "Ứng viên đã đồng ý nhận Offer (Hoàn thành)." : $"Ứng viên đồng ý Offer: {note.Trim()}")
+                : (string.IsNullOrWhiteSpace(note) ? "Ứng viên không đồng ý Offer." : $"Ứng viên từ chối Offer: {note.Trim()}");
+
+            application.Status = newStatus;
+            application.EmployerNote = actionNote;
+            application.UpdatedAt = DateTime.Now;
+            _unitOfWork.Applications.Update(application);
+
+            _unitOfWork.ApplicationHistories.Add(new ApplicationHistory
+            {
+                ApplicationId = application.Id,
+                OldStatus = "OFFERED",
+                NewStatus = newStatus,
+                Note = actionNote,
+                CreatedAt = DateTime.Now
+            });
+
+            var latestOffer = _unitOfWork.JobOffers.GetAll()
+                .Where(o => o.ApplicationId == application.Id && o.Status == "PENDING")
+                .OrderByDescending(o => o.CreatedAt)
+                .FirstOrDefault();
+            if (latestOffer != null)
+            {
+                latestOffer.Status = accept ? "ACCEPTED" : "REJECTED";
+                latestOffer.RespondedAt = DateTime.Now;
+                latestOffer.CandidateResponseNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+                _unitOfWork.JobOffers.Update(latestOffer);
+            }
+
+            _unitOfWork.Complete();
+
+            var job = _unitOfWork.Jobs.GetById(application.JobId);
+            if (_notificationService != null && job != null)
+            {
+                var members = _unitOfWork.CompanyMembers.GetAll().Where(m => m.CompanyId == job.CompanyId).ToList();
+                foreach (var m in members)
+                {
+                    await _notificationService.CreateUserNotificationAsync(
+                        m.UserId,
+                        accept ? "Ứng viên đã đồng ý Offer!" : "Ứng viên đã từ chối Offer",
+                        $"{candidate.FullName} đã {(accept ? "đồng ý nhận việc" : "từ chối Offer")} cho vị trí {job.Title}.",
+                        $"/Employer/Application/CandidateDetail/{application.Id}");
+                }
+            }
+
+            return new ServiceResultDto
+            {
+                Success = true,
+                Message = accept ? "Chúc mừng! Bạn đã xác nhận đồng ý Offer (Hoàn thành quy trình)." : "Đã ghi nhận bạn từ chối Offer."
+            };
+        }
+
+        private static string GetWorkModeLabel(string mode) => (mode ?? "").ToUpperInvariant() switch
+        {
+            "REMOTE" => "Làm việc từ xa (Online / Remote)",
+            "HYBRID" => "Kết hợp (Hybrid: Online & Văn phòng)",
+            _ => "Làm việc trực tiếp (Onsite)"
+        };
+
+        private static string GetEmploymentTypeLabel(string type) => (type ?? "").ToUpperInvariant() switch
+        {
+            "PROBATION" => "Thử việc",
+            "INTERN" => "Thực tập sinh",
+            "PART_TIME" => "Bán thời gian / Cộng tác viên",
+            _ => "Nhân viên chính thức"
+        };
+
+        private static JobOfferDetailDto MapOfferDto(JobOffer o) => new JobOfferDetailDto
+        {
+            Id = o.Id,
+            ApplicationId = o.ApplicationId,
+            SalaryText = o.SalaryText,
+            SalaryType = o.SalaryType,
+            WorkingDaysPerWeek = o.WorkingDaysPerWeek,
+            WorkingHours = o.WorkingHours,
+            WorkMode = o.WorkMode,
+            WorkModeLabel = GetWorkModeLabel(o.WorkMode),
+            WorkLocation = o.WorkLocation,
+            Department = o.Department,
+            EmploymentType = o.EmploymentType,
+            EmploymentTypeLabel = GetEmploymentTypeLabel(o.EmploymentType),
+            ProbationDuration = o.ProbationDuration,
+            ContractDuration = o.ContractDuration,
+            ReportingManager = o.ReportingManager,
+            StartDate = o.StartDate,
+            ExpiresAt = o.ExpiresAt,
+            Benefits = o.Benefits,
+            AdditionalNote = o.AdditionalNote,
+            AttachmentUrl = o.AttachmentUrl,
+            AttachmentName = o.AttachmentName,
+            Status = o.Status,
+            CandidateResponseNote = o.CandidateResponseNote,
+            CreatedAt = o.CreatedAt,
+            RespondedAt = o.RespondedAt
+        };
+
+        public Task<JobOfferDetailDto> GetLatestOfferForApplicationAsync(int applicationId)
+        {
+            var offer = _unitOfWork.JobOffers.GetAll()
+                .Where(o => o.ApplicationId == applicationId)
+                .OrderByDescending(o => o.CreatedAt)
+                .FirstOrDefault();
+            return Task.FromResult(offer == null ? null : MapOfferDto(offer));
+        }
+
+        public Dictionary<int, JobOfferDetailDto> GetLatestOffersByApplicationIds(IEnumerable<int> applicationIds)
+        {
+            var ids = applicationIds?.Distinct().ToHashSet() ?? new HashSet<int>();
+            if (!ids.Any()) return new Dictionary<int, JobOfferDetailDto>();
+
+            return _unitOfWork.JobOffers.GetAll()
+                .Where(o => ids.Contains(o.ApplicationId))
+                .ToList()
+                .GroupBy(o => o.ApplicationId)
+                .ToDictionary(g => g.Key, g => MapOfferDto(g.OrderByDescending(x => x.CreatedAt).First()));
+        }
+
+        private ServiceResultDto ValidateOfferEligibility(Application application)
+        {
+            if (!string.Equals(application.Status, "INTERVIEW", StringComparison.OrdinalIgnoreCase))
+            {
+                return new ServiceResultDto { Success = false, Message = "Chỉ có thể gửi Offer khi hồ sơ đang ở trạng thái Hẹn phỏng vấn." };
+            }
+            var interviewAt = GetApplicationInterviewTime(application.Id);
+            if (interviewAt.HasValue && DateTime.Now < interviewAt.Value)
+            {
+                return new ServiceResultDto
+                {
+                    Success = false,
+                    Message = $"Chỉ có thể gửi Offer sau ngày giờ phỏng vấn ({interviewAt.Value:dd/MM/yyyy HH:mm})."
+                };
+            }
+            return null;
+        }
+
+        public async Task<ServiceResultDto> SendStructuredOfferAsync(SendOfferDto dto, int companyId, int userId)
+        {
+            if (dto == null || dto.ApplicationId <= 0)
+                return new ServiceResultDto { Success = false, Message = "Dữ liệu Offer không hợp lệ." };
+
+            var application = _unitOfWork.Applications.GetById(dto.ApplicationId);
+            if (application == null || application.IsDeleted)
+                return new ServiceResultDto { Success = false, Message = "Không tìm thấy hồ sơ ứng tuyển." };
+
+            var job = _unitOfWork.Jobs.GetById(application.JobId);
+            if (job == null || job.CompanyId != companyId)
+                return new ServiceResultDto { Success = false, Message = "Bạn không có quyền thao tác trên hồ sơ này." };
+
+            var offerGate = ValidateOfferEligibility(application);
+            if (offerGate != null) return offerGate;
+
+            if (string.IsNullOrWhiteSpace(dto.SalaryText))
+                return new ServiceResultDto { Success = false, Message = "Vui lòng nhập mức lương đề xuất." };
+            if (string.IsNullOrWhiteSpace(dto.Department))
+                return new ServiceResultDto { Success = false, Message = "Vui lòng nhập phòng ban làm việc." };
+            if (dto.StartDate == default)
+                return new ServiceResultDto { Success = false, Message = "Vui lòng chọn ngày bắt đầu làm việc dự kiến." };
+
+            var empType = (dto.EmploymentType ?? "OFFICIAL").Trim().ToUpperInvariant();
+            if (empType != "OFFICIAL" && empType != "PROBATION" && empType != "INTERN" && empType != "PART_TIME")
+                empType = "OFFICIAL";
+
+            var workMode = (dto.WorkMode ?? "ONSITE").Trim().ToUpperInvariant();
+            if (workMode != "ONSITE" && workMode != "REMOTE" && workMode != "HYBRID")
+                workMode = "ONSITE";
+
+            var salaryType = string.Equals(dto.SalaryType, "NET", StringComparison.OrdinalIgnoreCase) ? "NET" : "GROSS";
+            int daysPerWeek = Math.Max(1, Math.Min(7, dto.WorkingDaysPerWeek <= 0 ? 5 : dto.WorkingDaysPerWeek));
+
+            string probation = empType == "OFFICIAL"
+                ? null
+                : (string.IsNullOrWhiteSpace(dto.ProbationDuration) ? null : dto.ProbationDuration.Trim());
+
+            var offer = new JobOffer
+            {
+                ApplicationId = application.Id,
+                CompanyId = companyId,
+                CreatedByUserId = userId,
+                SalaryText = dto.SalaryText.Trim(),
+                SalaryType = salaryType,
+                WorkingDaysPerWeek = daysPerWeek,
+                WorkingHours = string.IsNullOrWhiteSpace(dto.WorkingHours) ? null : dto.WorkingHours.Trim(),
+                WorkMode = workMode,
+                WorkLocation = string.IsNullOrWhiteSpace(dto.WorkLocation) ? null : dto.WorkLocation.Trim(),
+                Department = dto.Department.Trim(),
+                EmploymentType = empType,
+                ProbationDuration = probation,
+                ContractDuration = string.IsNullOrWhiteSpace(dto.ContractDuration) ? null : dto.ContractDuration.Trim(),
+                ReportingManager = string.IsNullOrWhiteSpace(dto.ReportingManager) ? null : dto.ReportingManager.Trim(),
+                StartDate = dto.StartDate,
+                ExpiresAt = dto.ExpiresAt,
+                Benefits = string.IsNullOrWhiteSpace(dto.Benefits) ? null : dto.Benefits.Trim(),
+                AdditionalNote = string.IsNullOrWhiteSpace(dto.AdditionalNote) ? null : dto.AdditionalNote.Trim(),
+                AttachmentUrl = dto.AttachmentUrl,
+                AttachmentName = dto.AttachmentName,
+                Status = "PENDING",
+                CreatedAt = DateTime.Now
+            };
+            _unitOfWork.JobOffers.Add(offer);
+
+            var empLabel = GetEmploymentTypeLabel(empType);
+            var modeLabel = GetWorkModeLabel(workMode);
+            var summary = $"Lương: {offer.SalaryText} ({offer.SalaryType}) • {empLabel} • Phòng: {offer.Department} • {offer.WorkingDaysPerWeek} ngày/tuần • {modeLabel} • Bắt đầu: {offer.StartDate:dd/MM/yyyy}";
+
+            application.Status = "OFFERED";
+            application.EmployerNote = summary;
+            application.UpdatedAt = DateTime.Now;
+            _unitOfWork.Applications.Update(application);
+
+            _unitOfWork.ApplicationHistories.Add(new ApplicationHistory
+            {
+                ApplicationId = application.Id,
+                OldStatus = "INTERVIEW",
+                NewStatus = "OFFERED",
+                Note = summary,
+                CreatedAt = DateTime.Now
+            });
+
+            var candidate = _unitOfWork.Candidates.GetById(application.CandidateId);
+            var candidateUser = candidate != null ? _unitOfWork.Users.GetById(candidate.UserId) : null;
+            var company = _unitOfWork.Companies.GetById(companyId);
+
+            if (_notificationService != null && candidate != null)
+            {
+                await _notificationService.CreateUserNotificationAsync(
+                    candidate.UserId,
+                    "Bạn nhận được Thư mời nhận việc (Offer)!",
+                    $"{company?.CompanyName} đã gửi Offer cho vị trí {job.Title}. Mức lương: {offer.SalaryText} ({offer.SalaryType}). Vui lòng phản hồi!",
+                    "/Candidate/Dashboard/AppliedJobs");
+            }
+
+            _unitOfWork.Complete();
+
+            if (dto.SendEmail && candidateUser != null && !string.IsNullOrWhiteSpace(candidateUser.Email))
+            {
+                try
+                {
+                    var subject = $"[Thư mời nhận việc / Offer] Vị trí {job.Title} - {company?.CompanyName}";
+                    var body = $@"
+                        <div style='font-family:Arial,sans-serif;line-height:1.6;color:#333;max-width:640px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
+                            <h2 style='color:#0284c7;'>THƯ MỜI NHẬN VIỆC (OFFICIAL OFFER)</h2>
+                            <p>Xin chào <b>{candidate.FullName}</b>,</p>
+                            <p><b>{company?.CompanyName}</b> trân trọng gửi đến bạn thư mời nhận việc cho vị trí <b style='color:#0369a1;'>{job.Title}</b> với các điều kiện chi tiết sau:</p>
+                            <div style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:16px;margin:16px 0;'>
+                                <p style='margin:4px 0;'><b>• Mức lương:</b> {offer.SalaryText} ({offer.SalaryType})</p>
+                                <p style='margin:4px 0;'><b>• Vị trí / Chức vụ:</b> {empLabel}</p>
+                                {(string.IsNullOrWhiteSpace(offer.ProbationDuration) ? "" : $"<p style='margin:4px 0;'><b>• Thời gian thử việc/thực tập:</b> {offer.ProbationDuration}</p>")}
+                                {(string.IsNullOrWhiteSpace(offer.ContractDuration) ? "" : $"<p style='margin:4px 0;'><b>• Thời hạn hợp đồng:</b> {offer.ContractDuration}</p>")}
+                                <p style='margin:4px 0;'><b>• Phòng ban:</b> {offer.Department}</p>
+                                {(string.IsNullOrWhiteSpace(offer.ReportingManager) ? "" : $"<p style='margin:4px 0;'><b>• Người quản lý trực tiếp:</b> {offer.ReportingManager}</p>")}
+                                <p style='margin:4px 0;'><b>• Thời gian làm việc:</b> {offer.WorkingDaysPerWeek} ngày/tuần {(string.IsNullOrWhiteSpace(offer.WorkingHours) ? "" : $"({offer.WorkingHours})")}</p>
+                                <p style='margin:4px 0;'><b>• Hình thức &amp; Địa điểm:</b> {modeLabel}{(string.IsNullOrWhiteSpace(offer.WorkLocation) ? "" : $" — {offer.WorkLocation}")}</p>
+                                <p style='margin:4px 0;'><b>• Ngày bắt đầu dự kiến:</b> {offer.StartDate:dd/MM/yyyy}</p>
+                                {(offer.ExpiresAt.HasValue ? $"<p style='margin:4px 0;'><b>• Hạn phản hồi Offer:</b> {offer.ExpiresAt.Value:dd/MM/yyyy}</p>" : "")}
+                            </div>
+                            <p>Vui lòng đăng nhập hệ thống NexusTalent (mục <b>Việc làm đã ứng tuyển</b>) để xác nhận Đồng ý hoặc Từ chối Offer này.</p>
+                        </div>";
+                    await _emailService.SendEmailAsync(candidateUser.Email, subject, body);
+                }
+                catch { }
+            }
+
+            return new ServiceResultDto { Success = true, Message = "Đã gửi Thư mời nhận việc (Offer) chi tiết đến ứng viên thành công!" };
         }
     }
 }

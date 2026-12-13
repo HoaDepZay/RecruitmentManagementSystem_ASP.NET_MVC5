@@ -21,5 +21,22 @@ namespace RMS.Web
             RMS.Web.DbSeeder.Seed();
             BackgroundJobsRunner.Start();
         }
+
+        protected void Application_Error(object sender, EventArgs e)
+        {
+            var ex = Server.GetLastError();
+            if (ex is HttpException httpEx && httpEx.GetHttpCode() == 404)
+            {
+                Server.ClearError();
+                Response.Clear();
+                Response.StatusCode = 404;
+                Response.TrySkipIisCustomErrors = true;
+                var rd = new RouteData();
+                rd.Values["controller"] = "Error";
+                rd.Values["action"] = "NotFound";
+                IController controller = new RMS.Web.Controllers.ErrorController();
+                controller.Execute(new RequestContext(new HttpContextWrapper(Context), rd));
+            }
+        }
     }
 }

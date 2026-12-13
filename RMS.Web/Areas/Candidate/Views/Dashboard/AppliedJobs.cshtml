@@ -2,6 +2,7 @@
 @{
     Layout = "~/Areas/Candidate/Views/Shared/_CandidateLayout.cshtml";
     ViewData["Title"] = "Việc Làm Đã Ứng Tuyển";
+    var offersMap = ViewBag.OffersByAppId as Dictionary<int, RMS.BLL.DTOs.JobOfferDetailDto> ?? new Dictionary<int, RMS.BLL.DTOs.JobOfferDetailDto>();
 }
 
 <div class="flex-1 space-y-6" x-data="{
@@ -62,6 +63,12 @@
                 <button type="button" @@click="statusFilter = 'INTERVIEW'"
                         :class="statusFilter === 'INTERVIEW' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
                         class="px-3 py-2 rounded-xl text-xs font-bold transition">Phỏng vấn</button>
+                <button type="button" @@click="statusFilter = 'OFFERED'"
+                        :class="statusFilter === 'OFFERED' ? 'bg-sky-600 text-white shadow-sm' : 'bg-sky-50 text-sky-700 hover:bg-sky-100'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Nhận Offer</button>
+                <button type="button" @@click="statusFilter = 'HIRED'"
+                        :class="statusFilter === 'HIRED' ? 'bg-teal-600 text-white shadow-sm' : 'bg-teal-50 text-teal-700 hover:bg-teal-100'"
+                        class="px-3 py-2 rounded-xl text-xs font-bold transition">Đã nhận việc</button>
                 <button type="button" @@click="statusFilter = 'REJECTED'"
                         :class="statusFilter === 'REJECTED' ? 'bg-rose-600 text-white shadow-sm' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'"
                         class="px-3 py-2 rounded-xl text-xs font-bold transition">Chưa phù hợp</button>
@@ -118,6 +125,20 @@
                                     <span>Mời phỏng vấn</span>
                                 </span>
                             }
+                            else if (app.Status == "OFFERED")
+                            {
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                    <i data-lucide="mail-check" class="w-3.5 h-3.5"></i>
+                                    <span>Offer đang chờ</span>
+                                </span>
+                            }
+                            else if (app.Status == "HIRED")
+                            {
+                                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                                    <span>Hoàn thành</span>
+                                </span>
+                            }
                             else
                             {
                                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
@@ -128,7 +149,69 @@
                         </div>
                     </div>
 
-                    @if (app.Status == "INTERVIEW")
+                    @if (app.Status == "OFFERED")
+                    {
+                        offersMap.TryGetValue(app.ApplicationId, out var offer);
+                        var offerFileUrl = offer != null ? (RMS.Web.Helpers.MediaUrlHelper.Resolve(offer.AttachmentUrl) ?? offer.AttachmentUrl) : null;
+                        <div class="mt-4 pt-4 border-t border-sky-100" onclick="event.stopPropagation()">
+                            <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <p class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+                                        <i data-lucide="mail-check" class="w-4 h-4 text-sky-600"></i>
+                                        <span>Nhà tuyển dụng đã gửi Thư mời nhận việc (Offer) — Đang chờ phản hồi của bạn</span>
+                                    </p>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <form method="post" action="/Candidate/Dashboard/RespondOffer" onsubmit="return confirm('Xác nhận đồng ý nhận Offer và hoàn thành quy trình ứng tuyển?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="applicationId" value="@app.ApplicationId" />
+                                            <input type="hidden" name="accept" value="true" />
+                                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">
+                                                Đồng ý Offer
+                                            </button>
+                                        </form>
+                                        <form method="post" action="/Candidate/Dashboard/RespondOffer" onsubmit="return confirm('Xác nhận không đồng ý Offer này?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="applicationId" value="@app.ApplicationId" />
+                                            <input type="hidden" name="accept" value="false" />
+                                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">
+                                                Không đồng ý
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                @if (offer != null)
+                                {
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-slate-700 bg-white/80 p-3 rounded-xl border border-sky-100">
+                                        <p><b>Lương:</b> @offer.SalaryText (@offer.SalaryType)</p>
+                                        <p><b>Vị trí:</b> @offer.EmploymentTypeLabel</p>
+                                        @if (!string.IsNullOrWhiteSpace(offer.ProbationDuration)) { <p><b>Thử việc/Thực tập:</b> @offer.ProbationDuration</p> }
+                                        @if (!string.IsNullOrWhiteSpace(offer.ContractDuration)) { <p><b>Thời hạn HĐ:</b> @offer.ContractDuration</p> }
+                                        <p><b>Phòng ban:</b> @offer.Department</p>
+                                        @if (!string.IsNullOrWhiteSpace(offer.ReportingManager)) { <p><b>Quản lý:</b> @offer.ReportingManager</p> }
+                                        <p><b>Làm việc:</b> @offer.WorkingDaysPerWeek ngày/tuần @(!string.IsNullOrWhiteSpace(offer.WorkingHours) ? $"({offer.WorkingHours})" : "")</p>
+                                        <p><b>Hình thức:</b> @offer.WorkModeLabel</p>
+                                        <p><b>Ngày bắt đầu:</b> @offer.StartDate.ToString("dd/MM/yyyy")</p>
+                                        @if (!string.IsNullOrWhiteSpace(offer.WorkLocation)) { <p class="sm:col-span-2"><b>Địa điểm:</b> @offer.WorkLocation</p> }
+                                        @if (offer.ExpiresAt.HasValue) { <p><b>Hạn phản hồi:</b> @offer.ExpiresAt.Value.ToString("dd/MM/yyyy")</p> }
+                                        @if (!string.IsNullOrWhiteSpace(offer.Benefits)) { <p class="sm:col-span-3"><b>Phúc lợi:</b> @offer.Benefits</p> }
+                                        @if (!string.IsNullOrWhiteSpace(offer.AdditionalNote)) { <p class="sm:col-span-3"><b>Ghi chú:</b> @offer.AdditionalNote</p> }
+                                    </div>
+                                    if (!string.IsNullOrWhiteSpace(offerFileUrl))
+                                    {
+                                        <a href="@offerFileUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 text-xs font-bold transition">
+                                            <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                                            <span>Tải tệp đính kèm (@(offer.AttachmentName ?? "Offer/Hợp đồng"))</span>
+                                        </a>
+                                    }
+                                }
+                                else if (!string.IsNullOrWhiteSpace(app.EmployerNote))
+                                {
+                                    <p class="text-xs text-slate-700">@app.EmployerNote</p>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (app.Status == "INTERVIEW")
                     {
                         <div class="mt-4 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 text-sm text-emerald-900">
                             <i data-lucide="calendar-check" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
@@ -141,7 +224,69 @@
                         <div class="mt-4 pt-4 border-t border-gray-100">
                             <div class="p-3.5 rounded-xl border text-xs @calloutColor space-y-1">
                                 <p class="font-bold flex items-center gap-1.5">
-                                    @if (app.Status == "INTERVIEW")
+                                    @if (app.Status == "OFFERED")
+                    {
+                        offersMap.TryGetValue(app.ApplicationId, out var offer);
+                        var offerFileUrl = offer != null ? (RMS.Web.Helpers.MediaUrlHelper.Resolve(offer.AttachmentUrl) ?? offer.AttachmentUrl) : null;
+                        <div class="mt-4 pt-4 border-t border-sky-100" onclick="event.stopPropagation()">
+                            <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <p class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+                                        <i data-lucide="mail-check" class="w-4 h-4 text-sky-600"></i>
+                                        <span>Nhà tuyển dụng đã gửi Thư mời nhận việc (Offer) — Đang chờ phản hồi của bạn</span>
+                                    </p>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <form method="post" action="/Candidate/Dashboard/RespondOffer" onsubmit="return confirm('Xác nhận đồng ý nhận Offer và hoàn thành quy trình ứng tuyển?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="applicationId" value="@app.ApplicationId" />
+                                            <input type="hidden" name="accept" value="true" />
+                                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">
+                                                Đồng ý Offer
+                                            </button>
+                                        </form>
+                                        <form method="post" action="/Candidate/Dashboard/RespondOffer" onsubmit="return confirm('Xác nhận không đồng ý Offer này?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="applicationId" value="@app.ApplicationId" />
+                                            <input type="hidden" name="accept" value="false" />
+                                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">
+                                                Không đồng ý
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                @if (offer != null)
+                                {
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-slate-700 bg-white/80 p-3 rounded-xl border border-sky-100">
+                                        <p><b>Lương:</b> @offer.SalaryText (@offer.SalaryType)</p>
+                                        <p><b>Vị trí:</b> @offer.EmploymentTypeLabel</p>
+                                        @if (!string.IsNullOrWhiteSpace(offer.ProbationDuration)) { <p><b>Thử việc/Thực tập:</b> @offer.ProbationDuration</p> }
+                                        @if (!string.IsNullOrWhiteSpace(offer.ContractDuration)) { <p><b>Thời hạn HĐ:</b> @offer.ContractDuration</p> }
+                                        <p><b>Phòng ban:</b> @offer.Department</p>
+                                        @if (!string.IsNullOrWhiteSpace(offer.ReportingManager)) { <p><b>Quản lý:</b> @offer.ReportingManager</p> }
+                                        <p><b>Làm việc:</b> @offer.WorkingDaysPerWeek ngày/tuần @(!string.IsNullOrWhiteSpace(offer.WorkingHours) ? $"({offer.WorkingHours})" : "")</p>
+                                        <p><b>Hình thức:</b> @offer.WorkModeLabel</p>
+                                        <p><b>Ngày bắt đầu:</b> @offer.StartDate.ToString("dd/MM/yyyy")</p>
+                                        @if (!string.IsNullOrWhiteSpace(offer.WorkLocation)) { <p class="sm:col-span-2"><b>Địa điểm:</b> @offer.WorkLocation</p> }
+                                        @if (offer.ExpiresAt.HasValue) { <p><b>Hạn phản hồi:</b> @offer.ExpiresAt.Value.ToString("dd/MM/yyyy")</p> }
+                                        @if (!string.IsNullOrWhiteSpace(offer.Benefits)) { <p class="sm:col-span-3"><b>Phúc lợi:</b> @offer.Benefits</p> }
+                                        @if (!string.IsNullOrWhiteSpace(offer.AdditionalNote)) { <p class="sm:col-span-3"><b>Ghi chú:</b> @offer.AdditionalNote</p> }
+                                    </div>
+                                    if (!string.IsNullOrWhiteSpace(offerFileUrl))
+                                    {
+                                        <a href="@offerFileUrl" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 text-xs font-bold transition">
+                                            <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                                            <span>Tải tệp đính kèm (@(offer.AttachmentName ?? "Offer/Hợp đồng"))</span>
+                                        </a>
+                                    }
+                                }
+                                else if (!string.IsNullOrWhiteSpace(app.EmployerNote))
+                                {
+                                    <p class="text-xs text-slate-700">@app.EmployerNote</p>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (app.Status == "INTERVIEW")
                                     {
                                         <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
                                         <span>Lịch hẹn phỏng vấn & Ghi chú từ NTD:</span>

@@ -611,28 +611,39 @@
         }
 
         function finishTurn(res) {
-            if (res.conversationId) currentConvId = res.conversationId;
+            const ok = res.success ?? res.Success;
+            const convId = res.conversationId ?? res.ConversationId;
+            const reply = res.reply ?? res.Reply;
+            const errMsg = res.errorMessage ?? res.ErrorMessage;
+            const tools = res.toolsCalled ?? res.ToolsCalled;
+            const quota = res.quota ?? res.Quota;
+
+            if (convId) currentConvId = convId;
             if (!streamingBody) {
-                appendMessage('ASSISTANT', res.success ? res.reply : ('⚠️ ' + (res.errorMessage || res.reply)), res.toolsCalled);
+                appendMessage('ASSISTANT', ok ? reply : ('⚠️ ' + (errMsg || reply || 'Không thể xử lý yêu cầu.')), tools);
             } else {
                 const parentWrap = streamingBody.closest('.group');
                 if (parentWrap) {
                     const copyBtn = parentWrap.querySelector('[data-copy]');
                     if (copyBtn) copyBtn.setAttribute('data-copy', streamingText);
-                    if (res.toolsCalled && res.toolsCalled.length > 0) {
+                    if (tools && tools.length > 0) {
                         const toolsSlot = parentWrap.querySelector('.js-tools-slot');
                         if (toolsSlot) {
-                            toolsSlot.innerHTML = '<i data-lucide="database" class="w-3 h-3"></i><span>' + escapeHtml(res.toolsCalled.join(' · ')) + '</span>';
+                            toolsSlot.innerHTML = '<i data-lucide="database" class="w-3 h-3"></i><span>' + escapeHtml(tools.join(' · ')) + '</span>';
                             if (typeof lucide !== 'undefined') lucide.createIcons({ root: toolsSlot });
                         }
                     }
                 }
             }
 
-            if (res.quota) {
-                document.getElementById('quotaMsgText').textContent = `${res.quota.usedMessagesToday} / ${res.quota.effectiveDailyMessages} lượt`;
-                document.getElementById('quotaTokenText').textContent = `${res.quota.usedTokensToday.toLocaleString()} / ${res.quota.effectiveDailyTokens.toLocaleString()} tokens`;
-                const pct = res.quota.effectiveDailyTokens > 0 ? Math.min(100, Math.round(res.quota.usedTokensToday * 100 / res.quota.effectiveDailyTokens)) : 0;
+            if (quota) {
+                const usedMsgs = quota.usedMessagesToday ?? quota.UsedMessagesToday ?? 0;
+                const effMsgs = quota.effectiveDailyMessages ?? quota.EffectiveDailyMessages ?? 0;
+                const usedToks = quota.usedTokensToday ?? quota.UsedTokensToday ?? 0;
+                const effToks = quota.effectiveDailyTokens ?? quota.EffectiveDailyTokens ?? 0;
+                document.getElementById('quotaMsgText').textContent = `${usedMsgs} / ${effMsgs} lượt`;
+                document.getElementById('quotaTokenText').textContent = `${usedToks.toLocaleString()} / ${effToks.toLocaleString()} tokens`;
+                const pct = effToks > 0 ? Math.min(100, Math.round(usedToks * 100 / effToks)) : 0;
                 document.getElementById('quotaBar').style.width = pct + '%';
             }
             resetSendingState();
@@ -678,13 +689,16 @@
 
             try {
                 const token = document.querySelector('#aiPromptForm input[name="__RequestVerificationToken"]').value;
+                const bodyParams = new URLSearchParams();
+                bodyParams.append('__RequestVerificationToken', token);
+                if (currentConvId) bodyParams.append('conversationId', currentConvId);
+                bodyParams.append('message', msg);
+
                 const resp = await fetch('/Admin/AiAssistant/SendMessage', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'RequestVerificationToken': token
-                    },
-                    body: JSON.stringify({ conversationId: currentConvId, message: msg })
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: bodyParams.toString()
                 });
                 const res = await resp.json();
                 finishTurn(res);
@@ -697,9 +711,14 @@
         async function archiveConversation(id, btn) {
             if (!confirm('Ẩn cuộc trò chuyện này?')) return;
             const token = document.querySelector('#aiPromptForm input[name="__RequestVerificationToken"]').value;
-            const resp = await fetch('/Admin/AiAssistant/ArchiveConversation?conversationId=' + id, {
+            const bodyParams = new URLSearchParams();
+            bodyParams.append('__RequestVerificationToken', token);
+            bodyParams.append('conversationId', id);
+            const resp = await fetch('/Admin/AiAssistant/ArchiveConversation', {
                 method: 'POST',
-                headers: { 'RequestVerificationToken': token }
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: bodyParams.toString()
             });
             const data = await resp.json();
             if (data.success) {

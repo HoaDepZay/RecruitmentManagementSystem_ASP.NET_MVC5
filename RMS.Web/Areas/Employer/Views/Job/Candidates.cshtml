@@ -110,6 +110,12 @@
         <a href="/Employer/Job/Candidates/@job.Id?status=INTERVIEW" class="px-4 py-2 rounded-xl text-xs font-bold transition @(currentStatus == "INTERVIEW" ? "bg-emerald-600 text-white shadow-sm" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200")">
             Mời phỏng vấn
         </a>
+        <a href="/Employer/Job/Candidates/@job.Id?status=OFFERED" class="px-4 py-2 rounded-xl text-xs font-bold transition @(currentStatus == "OFFERED" ? "bg-sky-600 text-white shadow-sm" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200")">
+            Đã gửi Offer
+        </a>
+        <a href="/Employer/Job/Candidates/@job.Id?status=HIRED" class="px-4 py-2 rounded-xl text-xs font-bold transition @(currentStatus == "HIRED" ? "bg-teal-600 text-white shadow-sm" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200")">
+            Đã nhận việc
+        </a>
         <a href="/Employer/Job/Candidates/@job.Id?status=REJECTED" class="px-4 py-2 rounded-xl text-xs font-bold transition @(currentStatus == "REJECTED" ? "bg-rose-600 text-white shadow-sm" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200")">
             Đã từ chối
         </a>
@@ -183,6 +189,18 @@
                                             <i data-lucide="calendar-check" class="w-3 h-3 text-emerald-600"></i> Mời phỏng vấn
                                         </span>
                                     }
+                                    else if (item.Status == "OFFERED")
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                            <i data-lucide="mail-check" class="w-3 h-3 text-sky-600"></i> Đã gửi Offer
+                                        </span>
+                                    }
+                                    else if (item.Status == "HIRED")
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                                            <i data-lucide="award" class="w-3 h-3 text-teal-600"></i> Đã nhận việc
+                                        </span>
+                                    }
                                     else
                                     {
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
@@ -202,3 +220,6 @@
 
     @Html.Partial("~/Views/Shared/Components/EmployerJobCandidatesModals/Default.cshtml", job.Id)
 </div>
+<script>
+    window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
+</script>
